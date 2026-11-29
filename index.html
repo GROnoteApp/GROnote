@@ -1727,18 +1727,20 @@
             let contentBottom = NaN;
 
             if (plantsActive) {
-                const items = Array.from(document.querySelectorAll(
-                    '#view-plants #plants-grid .plant-card, #view-plants #plants-grid article, #view-plants #plants-grid > div'
-                )).filter(el => {
-                    const rect = el.getBoundingClientRect();
-                    const css = getComputedStyle(el);
-                    return css.display !== 'none' && css.visibility !== 'hidden' && rect.height > 0;
-                });
-                const last = items[items.length - 1];
+                /* Use the last plant card actually visible above the fixed bottom
+                   navigation, not the final card in the full off-screen list. */
+                const navTop = nav.getBoundingClientRect().top;
+                const cards = Array.from(document.querySelectorAll('#view-plants #plants-grid .plant-card'))
+                    .map(el => el.getBoundingClientRect())
+                    .filter(rect => rect.width > 0 && rect.height > 0 && rect.top < navTop - 8 && rect.bottom > 0)
+                    .sort((a, b) => a.bottom - b.bottom);
+                const lastVisibleCard = cards[cards.length - 1];
                 const empty = document.getElementById('plants-empty');
-                const emptyVisible = empty && getComputedStyle(empty).display !== 'none' && empty.getBoundingClientRect().height > 0;
-                contentBottom = last ? last.getBoundingClientRect().bottom
-                    : (emptyVisible ? empty.getBoundingClientRect().bottom : plants.getBoundingClientRect().bottom);
+                const emptyRect = empty ? empty.getBoundingClientRect() : null;
+                const emptyVisible = emptyRect && getComputedStyle(empty).display !== 'none'
+                    && emptyRect.height > 0 && emptyRect.top < navTop - 8 && emptyRect.bottom > 0;
+                contentBottom = lastVisibleCard ? Math.min(lastVisibleCard.bottom, navTop - 28)
+                    : (emptyVisible ? Math.min(emptyRect.bottom, navTop - 28) : 16);
             } else {
                 const feedback = footer.querySelector('button:first-child');
                 if (feedback && getComputedStyle(feedback).display !== 'none') {
