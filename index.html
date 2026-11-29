@@ -4930,5 +4930,14 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 }
 </style>
 
+<style id="gronote-mobile-settings-button-spacing">
+@media screen and (max-width: 640px) {
+    /* Use one consistent gap wherever Settings action buttons share a row or grid. */
+    #view-settings :is(.flex, .inline-flex, .grid):has(> button) {
+        gap: 12px !important;
+    }
+}
+</style>
+
 </body>
 </html>
