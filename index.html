@@ -1607,8 +1607,8 @@
             display: flex !important;
             flex-direction: row !important;
             align-items: center !important;
-            justify-content: space-between !important;
-            gap: 12px !important;
+            justify-content: flex-start !important;
+            gap: 10px !important;
             width: 100vw !important;
             max-width: none !important;
             margin-left: calc(50% - 50vw) !important;
@@ -1623,7 +1623,7 @@
             align-items: center !important;
             justify-content: center !important;
             flex: 0 0 auto !important;
-            margin: 0 0 0 auto !important;
+            margin: 0 !important;
             align-self: center !important;
             visibility: visible !important;
         }
@@ -4930,14 +4930,23 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 }
 </style>
 
-<style id="gronote-mobile-settings-button-spacing">
-@media screen and (max-width: 640px) {
-    /* Use one consistent gap wherever Settings action buttons share a row or grid. */
-    #view-settings :is(.flex, .inline-flex, .grid):has(> button) {
-        gap: 12px !important;
+<style id="gronote-settings-button-spacing">
+/* Keep Settings action buttons consistently spaced on desktop and mobile. */
+#view-settings :is(.flex, .inline-flex, .grid):has(> button) {
+    gap: 10px !important;
+}
+/* The Settings footer contains Feedback & comments and the desktop Log out button. */
+#app-feedback-footer {
+    gap: 10px !important;
+}
+@media screen and (min-width: 641px) {
+    #app-feedback-footer.gronote-settings-active {
+        justify-content: flex-start !important;
+    }
+    #app-feedback-footer.gronote-settings-active > #desktop-footer-logout {
+        margin: 0 !important;
     }
 }
-</style>
 
 </body>
 </html>
