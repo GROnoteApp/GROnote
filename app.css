@@ -572,11 +572,21 @@ textarea {
             min-height: 46px;
         }
         #main-navigation-tabs button[aria-current="page"] {
-            background: #e4eadf !important;
-            color: #294b34 !important;
-            border: 1px solid #d7dfd0 !important;
-            box-shadow: 0 1px 3px rgba(40,65,43,.08) !important;
+            background: #294b34 !important;
+            background-color: #294b34 !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            border: 1px solid #294b34 !important;
+            border-color: #294b34 !important;
+            box-shadow: none !important;
             font-weight: 600 !important;
+        }
+        #main-navigation-tabs button[aria-current="page"] span,
+        #main-navigation-tabs button[aria-current="page"] i,
+        #main-navigation-tabs button[aria-current="page"] img {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            filter: brightness(0) invert(1) !important;
         }
         #main-navigation-tabs button[aria-current="false"] {
             background: transparent !important;
