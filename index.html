@@ -1710,6 +1710,12 @@
             }
 
             footerWatermark.style.setProperty('display', 'none', 'important');
+            /* Do not show the footer watermark over the Add Plant / Edit Plant modal. */
+            const plantModal = document.getElementById('plant-modal');
+            if (plantModal && !plantModal.classList.contains('hidden') && getComputedStyle(plantModal).display !== 'none') {
+                mobileWatermark.style.setProperty('display', 'none', 'important');
+                return;
+            }
             /* Keep the mobile slogan out of the way while the user is scrolling.
                It returns once scrolling has paused briefly. */
             if (isScrolling) {
