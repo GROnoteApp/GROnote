@@ -2499,7 +2499,7 @@
             });
             const activeTab = document.getElementById(`tab-${tabId}`);
             if (activeTab) {
-                activeTab.className = "flex-1 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 bg-[#e4eadf] border border-[#d7dfd0] text-[#294b34] shadow-sm font-semibold";
+                activeTab.className = "flex-1 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 bg-[#294b34] border border-[#294b34] text-white shadow-sm font-semibold";
                 activeTab.setAttribute('aria-current', 'page');
             }
         }
