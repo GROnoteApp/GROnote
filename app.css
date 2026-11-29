@@ -1755,7 +1755,7 @@ textarea {
         /* Match the page canvas to the pale background behind the Plants / NFC Scan / Add Plant buttons. */
         html, body {
             background-color: #f7f6f0 !important;
-            background: var(--gronote-page) !important;
+            background: #f7f6f0 !important;
         }
         body, main, #main-navigation-tabs, #main-navigation-tabs::before,
         #view-plants, #view-scanner, #view-settings {
@@ -2370,8 +2370,8 @@ textarea {
             padding: 0 0 6px !important;
             margin-top: 0 !important;
             margin-bottom: 0 !important;
-            background: var(--gronote-page) !important;
-            background-color: var(--gronote-page) !important;
+            background: #f7f6f0 !important;
+            background-color: #f7f6f0 !important;
             isolation: isolate !important;
             box-shadow: 0 8px 10px -10px rgba(35, 59, 39, .25) !important;
         }
@@ -4408,6 +4408,32 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
     }
 
 
+/* Extracted from index.html: mobile-active-navigation-match */
+/* Keep the selected mobile destination in GROnote dark green, not pink. */
+    @media (max-width: 768px) {
+        #main-navigation-tabs > button[aria-current="page"],
+        #main-navigation-tabs > button[aria-current="page"]:hover,
+        #main-navigation-tabs > button[aria-current="page"]:active,
+        #main-navigation-tabs > button[aria-current="page"]:focus {
+            background: #294b34 !important;
+            background-color: #294b34 !important;
+            border: 1px solid #294b34 !important;
+            border-color: #294b34 !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            box-shadow: none !important;
+        }
+        #main-navigation-tabs > button[aria-current="page"] img,
+        #main-navigation-tabs > button[aria-current="page"] i,
+        #main-navigation-tabs > button[aria-current="page"] span {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+        }
+        #main-navigation-tabs > button[aria-current="page"] img {
+            filter: brightness(0) invert(1) !important;
+        }
+    }
+
 /* Extracted from index.html: plant-library-settings-text-colours */
 /* Keep every Plant Library text element consistent with the desktop Garden Fresh palette. */
     #my-plant-library-settings,
@@ -4544,23 +4570,3 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
     border-color: var(--gronote-border);
 }
 
-/* Shared selected-navigation appearance: identical active-state colours on every viewport. */
-#main-navigation-tabs > button[aria-current="page"],
-#main-navigation-tabs > button[aria-current="page"]:hover,
-#main-navigation-tabs > button[aria-current="page"]:active,
-#main-navigation-tabs > button[aria-current="page"]:focus {
-    background: var(--gronote-green) !important;
-    background-color: var(--gronote-green) !important;
-    border-color: var(--gronote-green) !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-}
-#main-navigation-tabs > button[aria-current="page"] img,
-#main-navigation-tabs > button[aria-current="page"] i,
-#main-navigation-tabs > button[aria-current="page"] span {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-}
-#main-navigation-tabs > button[aria-current="page"] img {
-    filter: brightness(0) invert(1) !important;
-}
