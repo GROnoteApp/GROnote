@@ -1351,6 +1351,30 @@
             </div>
         </div>
 
+<style id="settings-collapsed-cleanup">
+    /* Keep collapsed Settings sections as simple headings; restore their cards when expanded. */
+    #view-settings > details:not([open]) {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+    }
+    #view-settings > details:not([open]) > summary > i.fa-chevron-down {
+        display: none !important;
+    }
+    #view-settings #growing-locations-settings:has(> #growing-locations-toggle[aria-expanded="false"]),
+    #view-settings #my-plant-library-settings:has(> #my-plant-library-toggle[aria-expanded="false"]) {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+    }
+    #view-settings #growing-locations-toggle[aria-expanded="false"] > #growing-locations-chevron,
+    #view-settings #my-plant-library-toggle[aria-expanded="false"] > span > #my-plant-library-chevron {
+        display: none !important;
+    }
+</style>
+
         <!-- TAB 3: SETTINGS -->
         <div id="view-settings" class="hidden space-y-4" style="display: none !important;">
             <!-- Quick account controls: keep sign-out visible at the top of Settings while signed in. -->
