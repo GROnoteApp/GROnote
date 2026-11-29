@@ -1562,6 +1562,9 @@
        Keep the original Settings logout control available on mobile. */
     #desktop-footer-logout { display: none !important; }
     @media screen and (min-width: 641px) {
+        main.gronote-settings-active #app-feedback-footer > #desktop-footer-logout {
+            display: inline-flex !important;
+        }
         #app-feedback-footer {
             display: flex !important;
             flex-direction: row !important;
