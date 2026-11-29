@@ -4884,5 +4884,36 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
 
 
 
+
+<style id="gronote-mobile-settings-logout-position">
+@media screen and (max-width: 640px) {
+    /* Keep mobile sign-out after the complete Settings section, not above its controls. */
+    #settings-account-session button[onclick="handleSupabaseSignOut()"] {
+        display: none !important;
+    }
+    #app-feedback-footer {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 12px !important;
+    }
+    #app-feedback-footer > #desktop-footer-logout {
+        display: inline-flex !important;
+        position: static !important;
+        transform: none !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        margin: 0 !important;
+        order: 2 !important;
+    }
+    #app-feedback-footer > button:first-child {
+        order: 1 !important;
+        align-self: flex-start !important;
+    }
+}
+</style>
+
 </body>
 </html>
