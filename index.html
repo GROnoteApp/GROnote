@@ -1743,20 +1743,21 @@
             let contentBottom = NaN;
 
             if (plantsActive) {
-                /* Use the last plant card actually visible above the fixed bottom
-                   navigation, not the final card in the full off-screen list. */
-                const navTop = nav.getBoundingClientRect().top;
-                const cards = Array.from(document.querySelectorAll('#view-plants #plants-grid .plant-card'))
-                    .map(el => el.getBoundingClientRect())
-                    .filter(rect => rect.width > 0 && rect.height > 0 && rect.top < navTop - 8 && rect.bottom > 0)
-                    .sort((a, b) => a.bottom - b.bottom);
-                const lastVisibleCard = cards[cards.length - 1];
-                const empty = document.getElementById('plants-empty');
-                const emptyRect = empty ? empty.getBoundingClientRect() : null;
-                const emptyVisible = emptyRect && getComputedStyle(empty).display !== 'none'
-                    && emptyRect.height > 0 && emptyRect.top < navTop - 8 && emptyRect.bottom > 0;
-                contentBottom = lastVisibleCard ? Math.min(lastVisibleCard.bottom, navTop - 28)
-                    : (emptyVisible ? Math.min(emptyRect.bottom, navTop - 28) : 16);
+                /* Only show the watermark once the actual final plant card has
+                   been scrolled fully into view above the fixed navigation. */
+                const cards = Array.from(document.querySelectorAll('#view-plants #plants-grid .plant-card'));
+                const lastPlantCard = cards[cards.length - 1];
+                if (!lastPlantCard) {
+                    mobileWatermark.style.setProperty('display', 'none', 'important');
+                    return;
+                }
+                const lastRect = lastPlantCard.getBoundingClientRect();
+                if (lastRect.width <= 0 || lastRect.height <= 0
+                    || lastRect.top < 0 || lastRect.bottom > navTop - 12) {
+                    mobileWatermark.style.setProperty('display', 'none', 'important');
+                    return;
+                }
+                contentBottom = lastRect.bottom;
             } else {
                 const feedback = footer.querySelector('button:first-child');
                 if (feedback && getComputedStyle(feedback).display !== 'none') {
