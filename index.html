@@ -4931,26 +4931,13 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 </style>
 
 <style id="gronote-settings-button-spacing">
-/* Give every Settings action button one consistent size on desktop and mobile. */
-#view-settings button:not(#growing-locations-toggle):not(#my-plant-library-toggle),
-#app-feedback-footer.gronote-settings-active > button {
-    box-sizing: border-box !important;
-    height: 42px !important;
-    min-height: 42px !important;
-    margin: 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    line-height: 1.2 !important;
-}
-/* Use a true 10px gap between buttons in every Settings button group. */
+/* Keep Settings action buttons consistently spaced on desktop and mobile. */
 #view-settings :is(.flex, .inline-flex, .grid):has(> button) {
-    column-gap: 10px !important;
-    row-gap: 10px !important;
+    gap: 10px !important;
 }
+/* The Settings footer contains Feedback & comments and the desktop Log out button. */
 #app-feedback-footer {
-    column-gap: 10px !important;
-    row-gap: 10px !important;
+    gap: 10px !important;
 }
 @media screen and (min-width: 641px) {
     #app-feedback-footer.gronote-settings-active {
@@ -4959,6 +4946,11 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
     #app-feedback-footer.gronote-settings-active > #desktop-footer-logout {
         margin: 0 !important;
     }
+}
+/* Add a consistent 10px space beneath every Settings action button, including the footer actions. */
+#view-settings button,
+#app-feedback-footer.gronote-settings-active > button {
+    margin-bottom: 10px !important;
 }
 </style>
 
