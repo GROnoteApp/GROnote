@@ -1,3 +1,10 @@
+/* GROnote always uses its light Garden Fresh palette, including native mobile controls. */
+:root,
+html,
+body {
+    color-scheme: light !important;
+}
+
 
         /* Match the browser's first painted frame and PWA launch surface on mobile. */
         html, body { background-color: #294b34; }
