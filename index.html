@@ -1610,23 +1610,24 @@
             justify-content: flex-start !important;
             gap: 10px !important;
             width: 100% !important;
-            max-width: 56rem !important;
+            max-width: 100% !important;
             margin-left: 0 !important;
-            margin-right: auto !important;
-            padding-left: 16px !important;
-            padding-right: 16px !important;
+            margin-right: 0 !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
             box-sizing: border-box !important;
         }
-        #app-feedback-footer > #desktop-footer-logout,
-        #app-feedback-footer.gronote-settings-active > button:first-child {
+        #app-feedback-footer > button:first-child,
+        #app-feedback-footer > #desktop-footer-logout {
             position: static !important;
+            display: inline-flex !important;
             transform: none !important;
             align-items: center !important;
             justify-content: center !important;
-            flex: 0 0 auto !important;
+            flex: 0 0 100% !important;
             width: 100% !important;
-            min-width: 0 !important;
-            max-width: none !important;
+            min-width: 100% !important;
+            max-width: 100% !important;
             box-sizing: border-box !important;
             margin: 0 !important;
             align-self: stretch !important;
