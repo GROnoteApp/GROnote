@@ -4923,7 +4923,9 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
 
 <style id="gronote-hide-feedback-on-plants-page">
 /* Feedback remains available elsewhere, but is omitted while the Plants tab is active. */
-body:has(#view-plants:not(.hidden)) #app-feedback-footer > button:first-child {
+body:has(#view-plants:not(.hidden)) #app-feedback-footer > button:first-child,
+body:has(#view-plants:not(.hidden)) #app-feedback-footer > #desktop-footer-logout,
+body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="handleSupabaseSignOut()"] {
     display: none !important;
 }
 </style>
