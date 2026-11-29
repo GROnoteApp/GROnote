@@ -503,7 +503,9 @@ textarea {
         #cloud-sync-badge {
             background: #294b34 !important;
             color: #ffffff !important;
-            border-color: rgba(255, 255, 255, .8) !important;
+            border: 0 !important;
+            outline: 0 !important;
+            box-shadow: none !important;
         }
         #cloud-sync-badge #header-scanner-mode-icon,
         #cloud-sync-badge #cloud-sync-icon,
