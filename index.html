@@ -1155,7 +1155,12 @@
                 </div>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
-
+                <span id="cloud-sync-badge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/30 text-white border border-amber-300/40 flex items-center space-x-1 shrink-0" title="Storage Status">
+                                <span id="header-scanner-mode-icon" class="flex items-center justify-center" style="color:#f2a6c1;" title="Scanning mode: NFC" aria-label="Scanning mode: NFC">
+                                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="" class="w-3 h-3 object-contain" style="filter:brightness(0) saturate(100%) invert(79%) sepia(18%) saturate(590%) hue-rotate(292deg) brightness(101%) contrast(91%);" />
+                                </span>
+                                <i id="cloud-sync-icon" class="fa-solid fa-hard-drive"></i>
+                            </span>
             </div>
         </div>
     </header>
@@ -1354,13 +1359,7 @@
                     <div class="min-w-0 flex-1">
                         <!-- Cloud connection status; account username/email is intentionally not displayed. -->
                         <div class="flex items-center justify-end gap-2 min-w-0">
-                            <span id="cloud-sync-badge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/30 text-amber-100 border border-amber-300/40 flex items-center space-x-1 shrink-0" title="Storage Status">
-                                <span id="header-scanner-mode-icon" class="flex items-center justify-center" style="color:#f2a6c1;" title="Scanning mode: NFC" aria-label="Scanning mode: NFC">
-                                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="" class="w-3 h-3 object-contain" style="filter:brightness(0) saturate(100%) invert(79%) sepia(18%) saturate(590%) hue-rotate(292deg) brightness(101%) contrast(91%);" />
-                                </span>
-                                <i id="cloud-sync-icon" class="fa-solid fa-hard-drive"></i>
-                                <span id="cloud-sync-text">Local Storage</span>
-                            </span>
+                            
                         </div>
                     </div>
                     <button type="button" onclick="handleSupabaseSignOut()" class="shrink-0 rounded-xl bg-emerald-900 text-white px-4 py-2.5 text-sm font-semibold hover:bg-emerald-800 transition">
@@ -4666,6 +4665,11 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
     --gronote-border: #e2e8f0;
     --gronote-accent: #059669;
 }
+
+/* Header cloud status pill uses icon-only presentation. */
+#app-header #cloud-sync-badge { color: #ffffff !important; }
+#app-header #cloud-sync-badge * { color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; }
+#app-header #header-scanner-mode-icon img { filter: brightness(0) invert(1) !important; }
 
 /* On mobile, push the cloud status pill to the right edge of the account heading row. */
 @media (max-width: 639px) {
