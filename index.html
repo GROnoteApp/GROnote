@@ -4455,5 +4455,21 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
     box-shadow: none !important;
 }
 </style>
+
+<style id="feed-reminder-modal-scroll-fix">
+    /* Keep the full feed schedule editor and its action buttons reachable on short/mobile screens. */
+    #feed-reminder-manage-modal > div {
+        max-height: calc(100vh - 2rem) !important;
+        max-height: calc(100dvh - 2rem) !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+    #feed-reminder-manage-modal > div > div.p-5 {
+        padding-bottom: max(1.25rem, env(safe-area-inset-bottom)) !important;
+    }
+</style>
+
 </body>
 </html>
