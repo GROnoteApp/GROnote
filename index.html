@@ -1697,7 +1697,8 @@
             const settings = document.getElementById('view-settings');
             const plantsActive = !!plants && !plants.classList.contains('hidden');
             const settingsActive = !!settings && !settings.classList.contains('hidden');
-            const mobile = window.matchMedia('(max-width: 640px)').matches;
+            /* Match the app's mobile breakpoint so this also works on wider phones. */
+            const mobile = window.matchMedia('(max-width: 767px)').matches;
 
             if (!mobile) {
                 mobileWatermark.style.setProperty('display', 'none', 'important');
@@ -1712,17 +1713,7 @@
             }
 
             const nav = document.getElementById('main-navigation-tabs');
-            if (!nav) {
-                mobileWatermark.style.setProperty('display', 'block', 'important');
-                mobileWatermark.style.setProperty('position', 'fixed', 'important');
-                mobileWatermark.style.setProperty('top', '50%', 'important');
-                mobileWatermark.style.setProperty('left', '16px', 'important');
-                mobileWatermark.style.setProperty('right', '16px', 'important');
-                mobileWatermark.style.setProperty('transform', 'translateY(-50%)', 'important');
-                return;
-            }
-
-            const navBottom = nav.getBoundingClientRect().bottom;
+            const navBottom = nav ? nav.getBoundingClientRect().bottom : 0;
             let targetY;
             if (plantsActive) {
                 /* Compost is a view within the Plants page, so it uses the same placement. */
@@ -1750,7 +1741,13 @@
                 return;
             }
 
-            const y = Math.max(navBottom + 34, (navBottom + targetY) / 2);
+            /* Keep the slogan inside the visible screen even when the last card or
+               feedback button is further down the scrollable page. */
+            const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+            const safeTop = Math.min(viewportHeight - 36, Math.max(0, navBottom + 24));
+            const safeBottom = Math.max(safeTop + 24, viewportHeight - 24);
+            const visibleTargetY = Math.min(safeBottom, Math.max(safeTop + 24, targetY));
+            const y = Math.min(safeBottom - 12, Math.max(safeTop + 12, (safeTop + visibleTargetY) / 2));
             Object.entries({
                 display: 'block',
                 position: 'fixed',
