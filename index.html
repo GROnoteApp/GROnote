@@ -4938,23 +4938,15 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 </style>
 
 <style id="gronote-settings-button-spacing">
-/* Keep Settings action buttons consistently spaced on desktop and mobile. */
+/* Give Settings action groups the same spacing on desktop and mobile. */
 #view-settings :is(.flex, .inline-flex, .grid):has(> button) {
     gap: 10px !important;
 }
-/* The Settings footer contains Feedback & comments and the desktop Log out button. */
-#app-feedback-footer {
-    gap: 10px !important;
+/* Normalize vertically stacked action groups, including dynamically rendered controls. */
+#view-settings :is(.space-y-1, .space-y-2, .space-y-3, .space-y-4):has(button) > * + * {
+    margin-top: 10px !important;
 }
-@media screen and (min-width: 641px) {
-    #app-feedback-footer.gronote-settings-active {
-        justify-content: flex-start !important;
-    }
-    #app-feedback-footer.gronote-settings-active > #desktop-footer-logout {
-        margin: 0 !important;
-    }
-}
-/* Keep all Settings action buttons, including the footer actions, the same height. */
+/* All Settings actions and both footer actions share one fixed button height. */
 #view-settings button:not(#growing-locations-toggle):not(#my-plant-library-toggle),
 #app-feedback-footer.gronote-settings-active > button,
 #app-feedback-footer > #desktop-footer-logout {
@@ -4963,10 +4955,20 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
     box-sizing: border-box !important;
     align-items: center !important;
 }
-/* Preserve the established spacing beneath Settings action buttons. */
-#view-settings button,
-#app-feedback-footer.gronote-settings-active > button {
-    margin-bottom: 10px !important;
+/* Remove inconsistent per-button margins; spacing belongs to the parent action group. */
+#view-settings button:not(#growing-locations-toggle):not(#my-plant-library-toggle),
+#app-feedback-footer.gronote-settings-active > button,
+#app-feedback-footer > #desktop-footer-logout {
+    margin-block: 0 !important;
+}
+/* Keep the footer actions separated by the same 10px on both layouts. */
+#app-feedback-footer {
+    gap: 10px !important;
+}
+@media screen and (min-width: 641px) {
+    #app-feedback-footer.gronote-settings-active {
+        justify-content: flex-start !important;
+    }
 }
 </style>
 
