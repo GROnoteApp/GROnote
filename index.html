@@ -4954,7 +4954,16 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
         margin: 0 !important;
     }
 }
-/* Add a consistent 10px space beneath every Settings action button, including the footer actions. */
+/* Keep all Settings action buttons, including the footer actions, the same height. */
+#view-settings button:not(#growing-locations-toggle):not(#my-plant-library-toggle),
+#app-feedback-footer.gronote-settings-active > button,
+#app-feedback-footer > #desktop-footer-logout {
+    height: 42px !important;
+    min-height: 42px !important;
+    box-sizing: border-box !important;
+    align-items: center !important;
+}
+/* Preserve the established spacing beneath Settings action buttons. */
 #view-settings button,
 #app-feedback-footer.gronote-settings-active > button {
     margin-bottom: 10px !important;
