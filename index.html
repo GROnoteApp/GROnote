@@ -1691,11 +1691,23 @@
 
                 let targetY = null;
                 if (plantsView && !plantsView.classList.contains('hidden')) {
-                    const cards = Array.from(document.querySelectorAll('#plants-grid .plant-card'));
+                    /* Include both grid and list layouts, and ignore cards that are currently hidden. */
+                    const cards = Array.from(document.querySelectorAll(
+                        '#plants-grid .plant-card, #plants-grid article, #plants-grid > div'
+                    )).filter(card => {
+                        const rect = card.getBoundingClientRect();
+                        const style = getComputedStyle(card);
+                        return style.display !== 'none' && style.visibility !== 'hidden' && rect.height > 0;
+                    });
                     const lastCard = cards[cards.length - 1];
                     const emptyState = document.getElementById('plants-empty');
-                    const target = lastCard || (emptyState && getComputedStyle(emptyState).display !== 'none' ? emptyState : null);
-                    if (target) targetY = target.getBoundingClientRect().bottom;
+                    const emptyVisible = emptyState && getComputedStyle(emptyState).display !== 'none';
+                    const target = lastCard || (emptyVisible ? emptyState : null);
+                    /* Always retain a usable lower boundary, even when the plant list is empty
+                       or its cards are rendered with a different wrapper. */
+                    targetY = target
+                        ? target.getBoundingClientRect().bottom
+                        : plantsView.getBoundingClientRect().bottom;
                 } else if (settingsView && !settingsView.classList.contains('hidden')) {
                     const feedbackButton = document.querySelector('#app-feedback-footer > button:first-child');
                     if (feedbackButton && getComputedStyle(feedbackButton).display !== 'none') {
