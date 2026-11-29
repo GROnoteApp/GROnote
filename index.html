@@ -1654,7 +1654,28 @@
         <button id="desktop-footer-logout" type="button" onclick="handleSupabaseSignOut()" class="shrink-0 rounded-xl bg-emerald-900 text-white px-4 py-3 text-sm font-semibold transition">
             Log out
         </button>
+        <p id="gronote-footer-watermark" aria-hidden="true">GROW. RECORD. REMEMBER.</p>
     </footer>
+    <style id="gronote-footer-watermark-style">
+        /* Repeat the login-screen slogan as a subtle footer watermark on Plants and Settings only. */
+        #gronote-footer-watermark {
+            display: none;
+            width: 100%;
+            margin: 8px 0 0;
+            color: rgba(41, 75, 52, 0.38);
+            text-align: center;
+            font-size: 10px;
+            line-height: 1.4;
+            font-weight: 600;
+            letter-spacing: 0.22em;
+            pointer-events: none;
+            user-select: none;
+        }
+        body:has(#view-plants:not(.hidden)) #gronote-footer-watermark,
+        body:has(#view-settings:not(.hidden)) #gronote-footer-watermark {
+            display: block;
+        }
+    </style>
 
 
     </main>
