@@ -1873,8 +1873,20 @@ textarea {
             #main-navigation-tabs button:hover {
                 background: rgba(228, 234, 223, .75) !important;
             }
-            #main-navigation-tabs button[aria-current="page"]:hover {
-                background: #e4eadf !important;
+            #main-navigation-tabs button[aria-current="page"],
+            #main-navigation-tabs button[aria-current="page"]:hover,
+            #main-navigation-tabs button[aria-current="page"]:active,
+            #main-navigation-tabs button[aria-current="page"]:focus {
+                background: #294b34 !important;
+                background-color: #294b34 !important;
+                border-color: #294b34 !important;
+                color: #ffffff !important;
+                -webkit-text-fill-color: #ffffff !important;
+            }
+            #main-navigation-tabs button[aria-current="page"] span,
+            #main-navigation-tabs button[aria-current="page"] i {
+                color: #ffffff !important;
+                -webkit-text-fill-color: #ffffff !important;
             }
         }
 
