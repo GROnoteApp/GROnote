@@ -4668,6 +4668,16 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
     --gronote-accent: #059669;
 }
 
+/* Keep every cloud status pill label and icon white, including the NFC scanner mark. */
+#cloud-sync-badge,
+#cloud-sync-badge * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+#cloud-sync-badge #header-scanner-mode-icon img {
+    filter: brightness(0) invert(1) !important;
+}
+
 /* Settings panels share the same surface, border and text palette on desktop and mobile. */
 #scanner-preference-settings,
 #settings-account-session,
