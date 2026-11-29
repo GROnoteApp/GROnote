@@ -1712,7 +1712,11 @@
             footerWatermark.style.setProperty('display', 'none', 'important');
             /* Do not show the footer watermark over the Add Plant / Edit Plant modal. */
             const plantModal = document.getElementById('plant-modal');
-            if (plantModal && !plantModal.classList.contains('hidden') && getComputedStyle(plantModal).display !== 'none') {
+            const addPlantTab = document.getElementById('tab-add-plant');
+            const addPlantActive = !!addPlantTab && addPlantTab.getAttribute('aria-current') === 'page';
+            const plantModalOpen = !!plantModal && !plantModal.classList.contains('hidden')
+                && getComputedStyle(plantModal).display !== 'none';
+            if (addPlantActive || plantModalOpen) {
                 mobileWatermark.style.setProperty('display', 'none', 'important');
                 return;
             }
