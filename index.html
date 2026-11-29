@@ -4512,12 +4512,17 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
 <style id="mobile-active-navigation-match">
     /* Keep the selected mobile destination in GROnote dark green, not pink. */
     @media (max-width: 768px) {
-        #main-navigation-tabs > button[aria-current="page"] {
+        #main-navigation-tabs > button[aria-current="page"],
+        #main-navigation-tabs > button[aria-current="page"]:hover,
+        #main-navigation-tabs > button[aria-current="page"]:active,
+        #main-navigation-tabs > button[aria-current="page"]:focus {
             background: #294b34 !important;
             background-color: #294b34 !important;
+            border: 1px solid #294b34 !important;
             border-color: #294b34 !important;
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
+            box-shadow: none !important;
         }
         #main-navigation-tabs > button[aria-current="page"] img,
         #main-navigation-tabs > button[aria-current="page"] i,
