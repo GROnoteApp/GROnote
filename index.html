@@ -1558,19 +1558,32 @@
         <!-- Feedback footer -->
 
 <style id="desktop-logout-feedback-row">
-    @media (min-width: 641px) {
-        /* The app footer is the desktop home for the logout action. */
-        #desktop-footer-logout {
-            display: inline-flex !important;
-            align-items: center;
-            justify-content: center;
+    /* Desktop: move the Settings account-session logout action into the
+       same footer row as Feedback & comments. Keep the mobile layout intact. */
+    #desktop-footer-logout { display: none !important; }
+    @media screen and (min-width: 641px) {
+        #app-feedback-footer {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 12px !important;
         }
-        #auth-logged-in button[onclick="handleSupabaseSignOut()"] {
+        #app-feedback-footer > #desktop-footer-logout {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            flex: 0 0 auto !important;
+            visibility: visible !important;
+        }
+        #settings-account-session button[onclick="handleSupabaseSignOut()"] {
             display: none !important;
         }
     }
-    @media (max-width: 639px) {
-        #desktop-footer-logout { display: none !important; }
+    @media screen and (max-width: 640px) {
+        #app-feedback-footer > #desktop-footer-logout {
+            display: none !important;
+        }
     }
 </style>
     <footer id="app-feedback-footer" class="w-full max-w-4xl ml-0 mr-auto px-4 pb-5 pt-3 flex items-center justify-between gap-3">
@@ -1580,7 +1593,7 @@
                 Feedback &amp; comments
             </span>
         </button>
-        <button id="desktop-footer-logout" type="button" onclick="handleSupabaseSignOut()" class="hidden shrink-0 rounded-xl bg-emerald-900 text-white px-4 py-3 text-sm font-semibold transition">
+        <button id="desktop-footer-logout" type="button" onclick="handleSupabaseSignOut()" class="shrink-0 rounded-xl bg-emerald-900 text-white px-4 py-3 text-sm font-semibold transition">
             Log out
         </button>
     </footer>
