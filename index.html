@@ -1404,7 +1404,7 @@
             <!-- Scanner Preference Settings -->
             <details id="scanner-preference-settings" class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm group">
                 <summary class="list-none cursor-pointer flex items-center justify-between [&::-webkit-details-marker]:hidden">
-                    <h3 class="text-base font-bold flex items-center gap-2"><i class="fa-solid fa-qrcode text-emerald-600"></i><span>Scanner Preference</span></h3>
+                    <h3 class="text-base font-bold flex items-center gap-2"><svg class="gronote-settings-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg><span>Scanner Preference</span></h3>
                     <i class="fa-solid fa-chevron-down text-slate-400 text-xs ml-3 transition-transform group-open:rotate-180" aria-hidden="true"></i>
                 </summary>
                 <div class="mt-4 space-y-3">
@@ -1428,7 +1428,7 @@
             <details class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm group">
                 <summary class="list-none cursor-pointer flex items-center justify-between [&::-webkit-details-marker]:hidden">
                     <h3 class="text-base font-bold flex items-center space-x-2">
-                        <i class="fa-solid fa-paintbrush text-emerald-600"></i>
+                        <svg class="gronote-settings-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
                         <span>Profile</span>
                     </h3>
                     <i class="fa-solid fa-chevron-down text-slate-400 text-xs ml-3 transition-transform group-open:rotate-180" aria-hidden="true"></i>
@@ -1456,7 +1456,7 @@
             <div id="growing-locations-settings" class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
                 <button id="growing-locations-toggle" type="button" aria-expanded="false" aria-controls="growing-locations-content" class="w-full flex items-center justify-between gap-3 text-left cursor-pointer">
                     <span class="min-w-0">
-                        <span class="text-base font-bold flex items-center gap-2"><i class="fa-solid fa-location-dot text-emerald-600"></i><span class="text-slate-900 dark:text-slate-100">Growing Locations</span></span>
+                        <span class="text-base font-bold flex items-center gap-2"><svg class="gronote-settings-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/><path d="M12 10.5a2.5 2.5 0 1 0 5 0c0-1.4-2.5-4-2.5-4S12 9.1 12 10.5Z"/></svg><span class="text-slate-900 dark:text-slate-100">Growing Locations</span></span>
                         
                     </span>
                     <i id="growing-locations-chevron" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform" aria-hidden="true"></i>
@@ -1503,7 +1503,7 @@
             <div id="my-plant-library-settings" class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
                 <button id="my-plant-library-toggle" type="button" aria-expanded="false" aria-controls="my-plant-library-content" class="w-full flex items-center justify-between gap-3 text-left cursor-pointer">
                     <span class="min-w-0">
-                        <span class="text-base font-bold flex items-center gap-2"><i class="fa-solid fa-book-open text-emerald-600"></i><span class="text-slate-900 dark:text-slate-100">Plant Library</span></span>
+                        <span class="text-base font-bold flex items-center gap-2"><svg class="gronote-settings-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7v14M12 7c-2-2-5-3-9-2v14c4-1 7 0 9 2M12 7c2-2 5-3 9-2v14c-4-1-7 0-9 2"/><path d="M17 3v5l-2-1-2 1V3"/></svg><span class="text-slate-900 dark:text-slate-100">Plant Library</span></span>
                         
                     </span>
                     <span class="flex items-center gap-2 flex-shrink-0">
@@ -1556,7 +1556,7 @@
                     <div class="flex items-center justify-between flex-1 gap-3">
                     <div>
                         <h3 class="text-base font-bold flex items-center space-x-2">
-                            <i class="fa-solid fa-cloud text-emerald-600"></i>
+                            <svg class="gronote-settings-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 8.5 4.75 4.75 0 0 0 7 18Z"/></svg>
                             <span>Cloud Sync & Administration</span>
                         </h3>
 
@@ -4850,6 +4850,24 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
 #view-settings #my-plant-library-settings > #my-plant-library-toggle > span > span:first-child > i {
     color: #294b34 !important;
     -webkit-text-fill-color: #294b34 !important;
+}
+</style>
+
+
+<style id="gronote-settings-heading-icons">
+#view-settings .gronote-settings-heading-icon {
+    width: 19px !important;
+    height: 19px !important;
+    min-width: 19px !important;
+    flex: 0 0 19px !important;
+    display: inline-block !important;
+    color: #294b34 !important;
+    stroke: #294b34 !important;
+    fill: none !important;
+    stroke-width: 1.8 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+    vertical-align: middle !important;
 }
 </style>
 
