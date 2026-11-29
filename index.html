@@ -1678,100 +1678,111 @@
     </style>
     <script id="gronote-mobile-watermark-centering">
     (() => {
-        const watermark = document.getElementById('gronote-footer-watermark');
+        const footerWatermark = document.getElementById('gronote-footer-watermark');
         const footer = document.getElementById('app-feedback-footer');
-        if (!watermark || !footer) return;
+        if (!footerWatermark || !footer) return;
 
-        const updateWatermarkPosition = () => {
-            const plantsView = document.getElementById('view-plants');
-            const settingsView = document.getElementById('view-settings');
-            const plantsActive = !!plantsView && !plantsView.classList.contains('hidden');
-            const settingsActive = !!settingsView && !settingsView.classList.contains('hidden');
+        /* Use a separate mobile overlay; leave the desktop footer element in place. */
+        let mobileWatermark = document.getElementById('gronote-mobile-watermark');
+        if (!mobileWatermark) {
+            mobileWatermark = document.createElement('p');
+            mobileWatermark.id = 'gronote-mobile-watermark';
+            mobileWatermark.textContent = 'GROW. RECORD. REMEMBER.';
+            mobileWatermark.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(mobileWatermark);
+        }
+
+        const update = () => {
+            const plants = document.getElementById('view-plants');
+            const settings = document.getElementById('view-settings');
+            const plantsActive = !!plants && !plants.classList.contains('hidden');
+            const settingsActive = !!settings && !settings.classList.contains('hidden');
             const mobile = window.matchMedia('(max-width: 640px)').matches;
 
             if (!mobile) {
-                if (watermark.parentElement !== footer) footer.appendChild(watermark);
-                ['position', 'left', 'right', 'width', 'top', 'transform', 'margin', 'z-index', 'display', 'color', 'font-size', 'letter-spacing', 'text-align'].forEach(property => watermark.style.removeProperty(property));
-                watermark.style.display = (plantsActive || settingsActive) ? 'block' : 'none';
+                mobileWatermark.style.setProperty('display', 'none', 'important');
+                footerWatermark.style.display = (plantsActive || settingsActive) ? 'block' : 'none';
                 return;
             }
 
-            /* Keep the mobile slogan outside main/footer so ancestor layout and clipping cannot hide it. */
-            if (watermark.parentElement !== document.body) document.body.appendChild(watermark);
+            footerWatermark.style.setProperty('display', 'none', 'important');
             if (!plantsActive && !settingsActive) {
-                watermark.style.setProperty('display', 'none', 'important');
+                mobileWatermark.style.setProperty('display', 'none', 'important');
                 return;
             }
 
             const nav = document.getElementById('main-navigation-tabs');
             if (!nav) {
-                watermark.style.setProperty('display', 'none', 'important');
+                mobileWatermark.style.setProperty('display', 'block', 'important');
+                mobileWatermark.style.setProperty('position', 'fixed', 'important');
+                mobileWatermark.style.setProperty('top', '50%', 'important');
+                mobileWatermark.style.setProperty('left', '16px', 'important');
+                mobileWatermark.style.setProperty('right', '16px', 'important');
+                mobileWatermark.style.setProperty('transform', 'translateY(-50%)', 'important');
                 return;
             }
-            const navBottom = nav.getBoundingClientRect().bottom;
-            let targetY = null;
 
+            const navBottom = nav.getBoundingClientRect().bottom;
+            let targetY;
             if (plantsActive) {
-                const cards = Array.from(document.querySelectorAll('#view-plants #plants-grid .plant-card'))
-                    .filter(card => {
-                        const rect = card.getBoundingClientRect();
-                        const style = getComputedStyle(card);
-                        return style.display !== 'none' && style.visibility !== 'hidden' && rect.height > 0;
+                /* Compost is a view within the Plants page, so it uses the same placement. */
+                const visibleCards = Array.from(document.querySelectorAll('#view-plants #plants-grid .plant-card, #view-plants #plants-grid article'))
+                    .filter(el => {
+                        const rect = el.getBoundingClientRect();
+                        const css = getComputedStyle(el);
+                        return css.display !== 'none' && css.visibility !== 'hidden' && rect.height > 0;
                     });
-                const lastCard = cards[cards.length - 1];
-                const emptyState = document.getElementById('plants-empty');
-                const emptyVisible = emptyState && getComputedStyle(emptyState).display !== 'none' && emptyState.getBoundingClientRect().height > 0;
+                const last = visibleCards[visibleCards.length - 1];
                 const grid = document.getElementById('plants-grid');
-                const target = lastCard || (emptyVisible ? emptyState : grid);
-                targetY = target ? target.getBoundingClientRect().bottom : plantsView.getBoundingClientRect().bottom;
+                const empty = document.getElementById('plants-empty');
+                const emptyVisible = empty && getComputedStyle(empty).display !== 'none' && empty.getBoundingClientRect().height > 0;
+                const target = last || (emptyVisible ? empty : grid);
+                targetY = target ? target.getBoundingClientRect().bottom : plants.getBoundingClientRect().bottom;
             } else {
-                const feedbackButton = footer.querySelector('button:first-child');
-                if (feedbackButton && getComputedStyle(feedbackButton).display !== 'none') {
-                    targetY = feedbackButton.getBoundingClientRect().top;
-                }
+                const feedback = footer.querySelector('button:first-child');
+                targetY = feedback && getComputedStyle(feedback).display !== 'none'
+                    ? feedback.getBoundingClientRect().top
+                    : settings.getBoundingClientRect().bottom;
             }
 
             if (!Number.isFinite(navBottom) || !Number.isFinite(targetY)) {
-                watermark.style.setProperty('display', 'none', 'important');
+                mobileWatermark.style.setProperty('display', 'none', 'important');
                 return;
             }
 
-            const midpoint = navBottom + Math.max(24, (targetY - navBottom) / 2);
-            watermark.style.setProperty('display', 'block', 'important');
-            watermark.style.setProperty('position', 'fixed', 'important');
-            watermark.style.setProperty('left', '16px', 'important');
-            watermark.style.setProperty('right', '16px', 'important');
-            watermark.style.setProperty('width', 'auto', 'important');
-            watermark.style.setProperty('top', midpoint + 'px', 'important');
-            watermark.style.setProperty('transform', 'translateY(-50%)', 'important');
-            watermark.style.setProperty('margin', '0', 'important');
-            watermark.style.setProperty('z-index', '1000', 'important');
-            watermark.style.setProperty('color', 'rgba(41,75,52,0.62)', 'important');
-            watermark.style.setProperty('font-size', '10px', 'important');
-            watermark.style.setProperty('font-weight', '600', 'important');
-            watermark.style.setProperty('letter-spacing', '0.22em', 'important');
-            watermark.style.setProperty('text-align', 'center', 'important');
-            watermark.style.setProperty('line-height', '1.4', 'important');
-            watermark.style.setProperty('pointer-events', 'none', 'important');
+            const y = Math.max(navBottom + 34, (navBottom + targetY) / 2);
+            Object.entries({
+                display: 'block',
+                position: 'fixed',
+                left: '16px',
+                right: '16px',
+                width: 'auto',
+                top: y + 'px',
+                transform: 'translateY(-50%)',
+                margin: '0',
+                'z-index': '10000',
+                color: 'rgba(41,75,52,0.68)',
+                'font-size': '10px',
+                'font-weight': '600',
+                'letter-spacing': '0.22em',
+                'text-align': 'center',
+                'line-height': '1.4',
+                'pointer-events': 'none',
+                'user-select': 'none'
+            }).forEach(([property, value]) => mobileWatermark.style.setProperty(property, value, 'important'));
         };
 
-        let frame = 0;
-        const scheduleUpdate = () => {
-            cancelAnimationFrame(frame);
-            frame = requestAnimationFrame(updateWatermarkPosition);
+        let raf = 0;
+        const schedule = () => {
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(update);
         };
-        window.addEventListener('resize', scheduleUpdate, { passive: true });
-        window.addEventListener('scroll', scheduleUpdate, { passive: true });
-        document.addEventListener('DOMContentLoaded', scheduleUpdate);
-        window.addEventListener('load', scheduleUpdate, { once: true });
-        const observe = (element, options) => {
-            if (element) new MutationObserver(scheduleUpdate).observe(element, options);
-        };
-        observe(document.getElementById('plants-grid'), { childList: true, subtree: true, attributes: true });
-        observe(document.getElementById('main-navigation-tabs'), { attributes: true, attributeFilter: ['class', 'style'] });
-        observe(document.getElementById('view-plants'), { attributes: true, attributeFilter: ['class', 'style'] });
-        observe(document.getElementById('view-settings'), { attributes: true, attributeFilter: ['class', 'style'] });
-        scheduleUpdate();
+        window.addEventListener('resize', schedule, { passive: true });
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('load', schedule, { once: true });
+        const observer = new MutationObserver(schedule);
+        observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
+        schedule();
     })();
     </script>
 
