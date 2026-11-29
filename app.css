@@ -1847,11 +1847,12 @@ textarea {
                 font-size: 19px !important;
                 object-fit: contain !important;
             }
+            /* Match the desktop selected-tab treatment: pale green surface and GROnote green text. */
             #main-navigation-tabs button[aria-current="page"] {
-                background: #c6537b !important;
-                border-color: #c6537b !important;
-                color: #fff !important;
-                box-shadow: 0 2px 7px rgba(198, 83, 123, .25) !important;
+                background: #e4eadf !important;
+                border-color: #d7dfd0 !important;
+                color: #294b34 !important;
+                box-shadow: 0 1px 2px rgba(41, 75, 52, .10) !important;
             }
             #main-navigation-tabs button[aria-current="page"] img {
                 filter: brightness(0) invert(1) !important;
@@ -1862,10 +1863,10 @@ textarea {
                 color: #526653 !important;
             }
             #main-navigation-tabs button:hover {
-                background: rgba(198, 83, 123, .09) !important;
+                background: rgba(228, 234, 223, .75) !important;
             }
             #main-navigation-tabs button[aria-current="page"]:hover {
-                background: #a63d65 !important;
+                background: #e4eadf !important;
             }
         }
 
