@@ -1767,8 +1767,10 @@
                 }
             }
 
-            const gapTop = Math.max(16, Math.min(navTop - 18, Number.isFinite(contentBottom) ? contentBottom : 16));
-            const gapBottom = Math.max(gapTop + 18, navTop - 18);
+            /* Centre the watermark precisely halfway between the last plant
+               card (or Settings content) and the top edge of the navigation. */
+            const gapTop = Number.isFinite(contentBottom) ? contentBottom : 16;
+            const gapBottom = navTop;
             const y = (gapTop + gapBottom) / 2;
 
             Object.entries({
