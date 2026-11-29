@@ -1617,15 +1617,21 @@
             padding-right: 16px !important;
             box-sizing: border-box !important;
         }
-        #app-feedback-footer > #desktop-footer-logout {
+        #app-feedback-footer > #desktop-footer-logout,
+        #app-feedback-footer.gronote-settings-active > button:first-child {
             position: static !important;
             transform: none !important;
             align-items: center !important;
             justify-content: center !important;
-            flex: 0 0 auto !important;
+            flex: 0 0 200px !important;
+            width: 200px !important;
+            min-width: 200px !important;
+            max-width: 200px !important;
+            box-sizing: border-box !important;
             margin: 0 !important;
             align-self: center !important;
             visibility: visible !important;
+            text-align: center !important;
         }
         #settings-account-session button[onclick="handleSupabaseSignOut()"] {
             display: none !important;
