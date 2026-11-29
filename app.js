@@ -7055,7 +7055,7 @@
                             return '<span class="inline-flex items-center space-x-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-[#c6537b]/15 text-[#c6537b] dark:bg-[#c6537b]/25 dark:text-[#f2a6c1] border border-[#c6537b]/40 whitespace-nowrap"><i class="fa-regular fa-bell"></i><span>Repeat feed · ' + escapeHtml(reminderLabel) + '</span></span>';
                         })() : ''}
                         <details class="relative">
-                            <summary aria-label="Growth log options" title="More options" class="list-none cursor-pointer rounded-lg p-2 text-[#294b34] bg-transparent border-0 shadow-none [&::-webkit-details-marker]:hidden">
+                            <summary aria-label="Growth log options" title="More options" class="list-none cursor-pointer rounded-lg p-2 text-[#294b34] bg-white border border-slate-200 shadow-sm [&::-webkit-details-marker]:hidden">
                                 <i class="fa-solid fa-ellipsis-vertical"></i>
                             </summary>
                             <div class="absolute right-0 top-full z-30 mt-1 min-w-36 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg">
