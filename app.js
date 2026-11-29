@@ -858,7 +858,7 @@
             const label = document.getElementById('cloud-sync-text');
             const connStatus = document.getElementById('supabase-connection-status');
 
-            if (!badge || !icon || !label) return;
+            if (!badge || !icon) return;
 
             // Never show a cloud-success state when the browser reports no network.
             if (!navigator.onLine) {
@@ -866,7 +866,7 @@
                 text = 'Offline · Local Only';
             }
 
-            label.textContent = text;
+            if (label) label.textContent = text;
             if (mode === 'cloud') {
                 badge.className = "text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/30 text-emerald-100 border border-emerald-300/40 flex items-center space-x-1";
                 icon.className = "fa-solid fa-cloud";
