@@ -1847,12 +1847,20 @@ textarea {
                 font-size: 19px !important;
                 object-fit: contain !important;
             }
-            /* Match the desktop selected-tab treatment: pale green surface and GROnote green text. */
+            /* Match the desktop selected-tab treatment: GROnote dark green with white content. */
             #main-navigation-tabs button[aria-current="page"] {
-                background: #e4eadf !important;
-                border-color: #d7dfd0 !important;
-                color: #294b34 !important;
-                box-shadow: 0 1px 2px rgba(41, 75, 52, .10) !important;
+                background: #294b34 !important;
+                background-color: #294b34 !important;
+                border-color: #294b34 !important;
+                color: #ffffff !important;
+                -webkit-text-fill-color: #ffffff !important;
+                box-shadow: 0 1px 2px rgba(41, 75, 52, .18) !important;
+            }
+            #main-navigation-tabs button[aria-current="page"] img,
+            #main-navigation-tabs button[aria-current="page"] i,
+            #main-navigation-tabs button[aria-current="page"] span {
+                color: #ffffff !important;
+                -webkit-text-fill-color: #ffffff !important;
             }
             #main-navigation-tabs button[aria-current="page"] img {
                 filter: brightness(0) invert(1) !important;
