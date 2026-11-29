@@ -4471,5 +4471,56 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
     }
 </style>
 
+
+<style id="journal-match-desktop-light-palette">
+    /* The Plant Journal should use the same light palette on phones as it does on desktop.
+       Override only dark-mode utility classes inside the journal; leave the rest of the app untouched. */
+    #journal-modal .dark\\:bg-slate-900,
+    #journal-modal .dark\\:bg-slate-900\\/40,
+    #journal-modal .dark\\:bg-slate-900\\/60,
+    #journal-modal .dark\\:bg-slate-900\\/80,
+    #journal-modal .dark\\:bg-slate-950\\/30,
+    #journal-modal .dark\\:bg-slate-800 {
+        background-color: #ffffff !important;
+    }
+    #journal-modal .dark\\:bg-emerald-900\\/50 {
+        background-color: #d1fae5 !important;
+    }
+    #journal-modal .dark\\:bg-\\[\\#c6537b\\]\\/25 {
+        background-color: rgba(198, 83, 123, .15) !important;
+    }
+    #journal-modal .dark\\:text-slate-100,
+    #journal-modal .dark\\:text-slate-200,
+    #journal-modal .dark\\:text-slate-300 {
+        color: #334155 !important;
+    }
+    #journal-modal .dark\\:text-slate-400 {
+        color: #64748b !important;
+    }
+    #journal-modal .dark\\:text-emerald-300 {
+        color: #047857 !important;
+    }
+    #journal-modal .dark\\:text-pink-200 {
+        color: #9d174d !important;
+    }
+    #journal-modal .dark\\:text-\\[\\#f2a6c1\\] {
+        color: #c6537b !important;
+    }
+    #journal-modal .dark\\:border-slate-700,
+    #journal-modal .dark\\:border-slate-600 {
+        border-color: #e2e8f0 !important;
+    }
+    #journal-modal .dark\\:border-emerald-800\\/50,
+    #journal-modal .dark\\:border-emerald-800\\/60 {
+        border-color: #a7f3d0 !important;
+    }
+    #journal-modal .dark\\:border-pink-700 {
+        border-color: #fbcfe8 !important;
+    }
+    #journal-modal .dark\\:before\\:border-slate-700::before {
+        border-color: #e2e8f0 !important;
+    }
+</style>
+
 </body>
 </html>
