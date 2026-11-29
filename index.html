@@ -1675,21 +1675,43 @@
         body:has(#view-settings:not(.hidden)) #gronote-footer-watermark {
             display: block;
         }
+        #gronote-mobile-watermark {
+            display: none;
+            width: 100%;
+            box-sizing: border-box;
+            margin: 12px 0 22px;
+            padding: 0 8px;
+            color: rgba(41, 75, 52, 0.68);
+            text-align: center;
+            font-size: 10px;
+            line-height: 1.4;
+            font-weight: 600;
+            letter-spacing: 0.22em;
+            pointer-events: none;
+            user-select: none;
+        }
+        @media (max-width: 767px) {
+            #gronote-mobile-watermark {
+                display: block;
+            }
+        }
     </style>
     <script id="gronote-mobile-watermark-centering">
     (() => {
         const footerWatermark = document.getElementById('gronote-footer-watermark');
         const footer = document.getElementById('app-feedback-footer');
-        if (!footerWatermark || !footer) return;
+        const nav = document.getElementById('main-navigation-tabs');
+        if (!footerWatermark || !footer || !nav) return;
 
-        /* Use a separate mobile overlay; leave the desktop footer element in place. */
+        /* Keep the mobile slogan in its own dedicated strip directly below navigation.
+           This avoids fixed-position calculations placing it over the navigation controls. */
         let mobileWatermark = document.getElementById('gronote-mobile-watermark');
         if (!mobileWatermark) {
             mobileWatermark = document.createElement('p');
             mobileWatermark.id = 'gronote-mobile-watermark';
             mobileWatermark.textContent = 'GROW. RECORD. REMEMBER.';
             mobileWatermark.setAttribute('aria-hidden', 'true');
-            document.body.appendChild(mobileWatermark);
+            nav.insertAdjacentElement('afterend', mobileWatermark);
         }
 
         const update = () => {
@@ -1697,89 +1719,22 @@
             const settings = document.getElementById('view-settings');
             const plantsActive = !!plants && !plants.classList.contains('hidden');
             const settingsActive = !!settings && !settings.classList.contains('hidden');
-            /* Match the app's mobile breakpoint so this also works on wider phones. */
             const mobile = window.matchMedia('(max-width: 767px)').matches;
 
-            if (!mobile) {
-                mobileWatermark.style.setProperty('display', 'none', 'important');
-                footerWatermark.style.display = (plantsActive || settingsActive) ? 'block' : 'none';
+            if (mobile) {
+                footerWatermark.style.setProperty('display', 'none', 'important');
+                mobileWatermark.style.setProperty('display', (plantsActive || settingsActive) ? 'block' : 'none', 'important');
                 return;
             }
 
-            footerWatermark.style.setProperty('display', 'none', 'important');
-            if (!plantsActive && !settingsActive) {
-                mobileWatermark.style.setProperty('display', 'none', 'important');
-                return;
-            }
-
-            const nav = document.getElementById('main-navigation-tabs');
-            const navBottom = nav ? nav.getBoundingClientRect().bottom : 0;
-            let targetY;
-            if (plantsActive) {
-                /* Compost is a view within the Plants page, so it uses the same placement. */
-                const visibleCards = Array.from(document.querySelectorAll('#view-plants #plants-grid .plant-card, #view-plants #plants-grid article'))
-                    .filter(el => {
-                        const rect = el.getBoundingClientRect();
-                        const css = getComputedStyle(el);
-                        return css.display !== 'none' && css.visibility !== 'hidden' && rect.height > 0;
-                    });
-                const last = visibleCards[visibleCards.length - 1];
-                const grid = document.getElementById('plants-grid');
-                const empty = document.getElementById('plants-empty');
-                const emptyVisible = empty && getComputedStyle(empty).display !== 'none' && empty.getBoundingClientRect().height > 0;
-                const target = last || (emptyVisible ? empty : grid);
-                targetY = target ? target.getBoundingClientRect().bottom : plants.getBoundingClientRect().bottom;
-            } else {
-                const feedback = footer.querySelector('button:first-child');
-                targetY = feedback && getComputedStyle(feedback).display !== 'none'
-                    ? feedback.getBoundingClientRect().top
-                    : settings.getBoundingClientRect().bottom;
-            }
-
-            if (!Number.isFinite(navBottom) || !Number.isFinite(targetY)) {
-                mobileWatermark.style.setProperty('display', 'none', 'important');
-                return;
-            }
-
-            /* Keep the slogan inside the visible screen even when the last card or
-               feedback button is further down the scrollable page. */
-            const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-            const safeTop = Math.min(viewportHeight - 36, Math.max(0, navBottom + 24));
-            const safeBottom = Math.max(safeTop + 24, viewportHeight - 24);
-            const visibleTargetY = Math.min(safeBottom, Math.max(safeTop + 24, targetY));
-            const y = Math.min(safeBottom - 12, Math.max(safeTop + 12, (safeTop + visibleTargetY) / 2));
-            Object.entries({
-                display: 'block',
-                position: 'fixed',
-                left: '16px',
-                right: '16px',
-                width: 'auto',
-                top: y + 'px',
-                transform: 'translateY(-50%)',
-                margin: '0',
-                'z-index': '10000',
-                color: 'rgba(41,75,52,0.68)',
-                'font-size': '10px',
-                'font-weight': '600',
-                'letter-spacing': '0.22em',
-                'text-align': 'center',
-                'line-height': '1.4',
-                'pointer-events': 'none',
-                'user-select': 'none'
-            }).forEach(([property, value]) => mobileWatermark.style.setProperty(property, value, 'important'));
+            mobileWatermark.style.setProperty('display', 'none', 'important');
+            footerWatermark.style.display = (plantsActive || settingsActive) ? 'block' : 'none';
         };
 
-        let raf = 0;
-        const schedule = () => {
-            cancelAnimationFrame(raf);
-            raf = requestAnimationFrame(update);
-        };
-        window.addEventListener('resize', schedule, { passive: true });
-        window.addEventListener('scroll', schedule, { passive: true });
-        window.addEventListener('load', schedule, { once: true });
-        const observer = new MutationObserver(schedule);
+        const observer = new MutationObserver(update);
         observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
-        schedule();
+        window.addEventListener('resize', update, { passive: true });
+        update();
     })();
     </script>
 
