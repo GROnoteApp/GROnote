@@ -2246,7 +2246,13 @@
             appSettings.theme = 'light';
             appSettings.accentColor = 'green';
             appSettings.appearancePreset = 'garden';
+            // Keep the light Garden Fresh palette consistent on every device.
+            // Remove legacy dark-mode classes from both roots: Tailwind's dark
+            // utilities activate when either html or body carries the class.
             document.documentElement.classList.remove('dark');
+            document.body.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+            document.body.style.colorScheme = 'light';
             document.body.dataset.accent = 'green';
             document.body.dataset.theme = 'light';
         }
