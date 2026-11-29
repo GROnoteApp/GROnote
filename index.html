@@ -1353,7 +1353,30 @@
 
 
 
-        <!-- TAB 3: SETTINGS -->
+        <style id="settings-collapsed-heading-height">
+    /* Give every collapsed Settings heading card the same overall height and alignment. */
+    #view-settings > details:not([open]),
+    #view-settings #growing-locations-settings:has(> #growing-locations-toggle[aria-expanded="false"]),
+    #view-settings #my-plant-library-settings:has(> #my-plant-library-toggle[aria-expanded="false"]) {
+        box-sizing: border-box !important;
+        min-height: 64px !important;
+        padding: 16px !important;
+    }
+    #view-settings > details:not([open]) > summary,
+    #view-settings #growing-locations-settings > #growing-locations-toggle,
+    #view-settings #my-plant-library-settings > #my-plant-library-toggle {
+        min-height: 32px;
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+    }
+    #view-settings > details:not([open]) > summary {
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+</style>
+
+<!-- TAB 3: SETTINGS -->
         <div id="view-settings" class="hidden space-y-4" style="display: none !important;">
             <!-- Quick account controls: keep sign-out visible at the top of Settings while signed in. -->
             <section id="settings-account-session" class="hidden">
