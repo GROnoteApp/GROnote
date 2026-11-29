@@ -4604,5 +4604,74 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
         -webkit-text-fill-color: #526653 !important;
     }
 </style>
+
+<style id="gronote-shared-visual-foundation">
+/*
+ * GROnote shared visual foundation.
+ * Visual rules live here and apply at every viewport. Responsive styles elsewhere
+ * should control layout and sizing only, not duplicate colours or typography.
+ */
+:root {
+    --gronote-page: #f7f6f0;
+    --gronote-surface: #ffffff;
+    --gronote-modal: #fffef9;
+    --gronote-green: #294b34;
+    --gronote-green-hover: #203d2a;
+    --gronote-green-soft: #e4eadf;
+    --gronote-green-soft-text: #31583b;
+    --gronote-text: #0f172a;
+    --gronote-text-secondary: #334155;
+    --gronote-muted: #64748b;
+    --gronote-border: #e2e8f0;
+    --gronote-accent: #059669;
+}
+
+/* Settings panels share the same surface, border and text palette on desktop and mobile. */
+#scanner-preference-settings,
+#settings-account-session,
+#growing-locations-settings,
+#my-plant-library-settings {
+    background-color: var(--gronote-surface) !important;
+    border-color: var(--gronote-border) !important;
+    color: var(--gronote-text) !important;
+}
+#scanner-preference-settings h3,
+#settings-account-session h3,
+#growing-locations-settings #growing-locations-toggle > span > span:first-child,
+#my-plant-library-settings > button > span > span:first-child {
+    color: var(--gronote-text) !important;
+    -webkit-text-fill-color: var(--gronote-text) !important;
+}
+#growing-locations-settings #growing-locations-toggle > span > span:first-child > i,
+#my-plant-library-settings .fa-book-open,
+#settings-account-session h3 > i {
+    color: var(--gronote-accent) !important;
+    -webkit-text-fill-color: var(--gronote-accent) !important;
+}
+#growing-locations-settings #growing-locations-toggle > span > span:last-child,
+#growing-locations-settings #growing-locations-content > p,
+#growing-locations-settings #growing-locations-content label > span:first-child > span:last-child,
+#my-plant-library-settings > button > span > span:last-child,
+#my-plant-library-settings > #my-plant-library-content > p {
+    color: var(--gronote-muted) !important;
+    -webkit-text-fill-color: var(--gronote-muted) !important;
+}
+#growing-locations-settings #growing-locations-content label > span:first-child > span:first-child {
+    color: var(--gronote-text-secondary) !important;
+    -webkit-text-fill-color: var(--gronote-text-secondary) !important;
+}
+#growing-locations-settings #setting-location-header-weather + span > span:first-child {
+    background-color: var(--gronote-green) !important;
+}
+#growing-locations-settings #setting-location-header-weather:checked + span > span:first-child {
+    background-color: var(--gronote-green) !important;
+}
+#growing-locations-settings #growing-locations-content input,
+#growing-locations-settings #growing-locations-content select,
+#my-plant-library-settings input {
+    color: var(--gronote-text-secondary);
+    border-color: var(--gronote-border);
+}
+</style>
 </body>
 </html>
