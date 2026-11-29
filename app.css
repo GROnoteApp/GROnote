@@ -2112,23 +2112,4 @@ textarea {
 }
 
 
-/* Growing Locations settings copy: match the desktop Tailwind text colours at every viewport. */
-#growing-locations-settings #growing-locations-toggle > span > span:first-child,
-#growing-locations-settings #growing-locations-toggle > span > span:first-child > span {
-    color: #0f172a !important;
-    -webkit-text-fill-color: #0f172a !important;
-}
-#growing-locations-settings #growing-locations-toggle > span > span:first-child > i {
-    color: #059669 !important;
-    -webkit-text-fill-color: #059669 !important;
-}
-#growing-locations-settings #growing-locations-toggle > span > span:last-child,
-#growing-locations-settings #growing-locations-content > p,
-#growing-locations-settings #growing-locations-content label > span:first-child > span:last-child {
-    color: #64748b !important;
-    -webkit-text-fill-color: #64748b !important;
-}
-#growing-locations-settings #growing-locations-content label > span:first-child > span:first-child {
-    color: #334155 !important;
-    -webkit-text-fill-color: #334155 !important;
-}
+
