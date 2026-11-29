@@ -1679,62 +1679,80 @@
     <script id="gronote-mobile-watermark-centering">
     (() => {
         const watermark = document.getElementById('gronote-footer-watermark');
-        if (!watermark) return;
+        const footer = document.getElementById('app-feedback-footer');
+        if (!watermark || !footer) return;
 
         const updateWatermarkPosition = () => {
             const plantsView = document.getElementById('view-plants');
             const settingsView = document.getElementById('view-settings');
             const plantsActive = !!plantsView && !plantsView.classList.contains('hidden');
             const settingsActive = !!settingsView && !settingsView.classList.contains('hidden');
+            const mobile = window.matchMedia('(max-width: 640px)').matches;
 
-            /* Set visibility directly: do not rely on CSS :has() support or footer button visibility. */
-            watermark.style.setProperty('display', (plantsActive || settingsActive) ? 'block' : 'none', 'important');
-            if (!plantsActive && !settingsActive) return;
+            if (!mobile) {
+                if (watermark.parentElement !== footer) footer.appendChild(watermark);
+                ['position', 'left', 'right', 'width', 'top', 'transform', 'margin', 'z-index', 'display', 'color', 'font-size', 'letter-spacing', 'text-align'].forEach(property => watermark.style.removeProperty(property));
+                watermark.style.display = (plantsActive || settingsActive) ? 'block' : 'none';
+                return;
+            }
 
-            if (window.matchMedia('(max-width: 640px)').matches) {
-                const nav = document.getElementById('main-navigation-tabs');
-                const navBottom = nav?.getBoundingClientRect().bottom;
-                if (!Number.isFinite(navBottom)) return;
+            /* Keep the mobile slogan outside main/footer so ancestor layout and clipping cannot hide it. */
+            if (watermark.parentElement !== document.body) document.body.appendChild(watermark);
+            if (!plantsActive && !settingsActive) {
+                watermark.style.setProperty('display', 'none', 'important');
+                return;
+            }
 
-                let targetY = null;
-                if (plantsView && !plantsView.classList.contains('hidden')) {
-                    /* Include both grid and list layouts, and ignore cards that are currently hidden. */
-                    const cards = Array.from(document.querySelectorAll(
-                        '#plants-grid .plant-card, #plants-grid article, #plants-grid > div'
-                    )).filter(card => {
+            const nav = document.getElementById('main-navigation-tabs');
+            if (!nav) {
+                watermark.style.setProperty('display', 'none', 'important');
+                return;
+            }
+            const navBottom = nav.getBoundingClientRect().bottom;
+            let targetY = null;
+
+            if (plantsActive) {
+                const cards = Array.from(document.querySelectorAll('#view-plants #plants-grid .plant-card'))
+                    .filter(card => {
                         const rect = card.getBoundingClientRect();
                         const style = getComputedStyle(card);
                         return style.display !== 'none' && style.visibility !== 'hidden' && rect.height > 0;
                     });
-                    const lastCard = cards[cards.length - 1];
-                    const emptyState = document.getElementById('plants-empty');
-                    const emptyVisible = emptyState && getComputedStyle(emptyState).display !== 'none';
-                    const target = lastCard || (emptyVisible ? emptyState : null);
-                    /* Always retain a usable lower boundary, even when the plant list is empty
-                       or its cards are rendered with a different wrapper. */
-                    targetY = target
-                        ? target.getBoundingClientRect().bottom
-                        : plantsView.getBoundingClientRect().bottom;
-                } else if (settingsView && !settingsView.classList.contains('hidden')) {
-                    const feedbackButton = document.querySelector('#app-feedback-footer > button:first-child');
-                    if (feedbackButton && getComputedStyle(feedbackButton).display !== 'none') {
-                        targetY = feedbackButton.getBoundingClientRect().top;
-                    }
-                }
-
-                if (Number.isFinite(targetY)) {
-                    watermark.style.setProperty('position', 'fixed', 'important');
-                    watermark.style.setProperty('left', '16px', 'important');
-                    watermark.style.setProperty('right', '16px', 'important');
-                    watermark.style.setProperty('width', 'auto', 'important');
-                    watermark.style.setProperty('top', ((navBottom + targetY) / 2) + 'px', 'important');
-                    watermark.style.setProperty('transform', 'translateY(-50%)', 'important');
-                    watermark.style.setProperty('margin', '0', 'important');
-                    watermark.style.setProperty('z-index', '1', 'important');
-                }
+                const lastCard = cards[cards.length - 1];
+                const emptyState = document.getElementById('plants-empty');
+                const emptyVisible = emptyState && getComputedStyle(emptyState).display !== 'none' && emptyState.getBoundingClientRect().height > 0;
+                const grid = document.getElementById('plants-grid');
+                const target = lastCard || (emptyVisible ? emptyState : grid);
+                targetY = target ? target.getBoundingClientRect().bottom : plantsView.getBoundingClientRect().bottom;
             } else {
-                ['position', 'left', 'right', 'width', 'top', 'transform', 'margin', 'z-index'].forEach(property => watermark.style.removeProperty(property));
+                const feedbackButton = footer.querySelector('button:first-child');
+                if (feedbackButton && getComputedStyle(feedbackButton).display !== 'none') {
+                    targetY = feedbackButton.getBoundingClientRect().top;
+                }
             }
+
+            if (!Number.isFinite(navBottom) || !Number.isFinite(targetY)) {
+                watermark.style.setProperty('display', 'none', 'important');
+                return;
+            }
+
+            const midpoint = navBottom + Math.max(24, (targetY - navBottom) / 2);
+            watermark.style.setProperty('display', 'block', 'important');
+            watermark.style.setProperty('position', 'fixed', 'important');
+            watermark.style.setProperty('left', '16px', 'important');
+            watermark.style.setProperty('right', '16px', 'important');
+            watermark.style.setProperty('width', 'auto', 'important');
+            watermark.style.setProperty('top', midpoint + 'px', 'important');
+            watermark.style.setProperty('transform', 'translateY(-50%)', 'important');
+            watermark.style.setProperty('margin', '0', 'important');
+            watermark.style.setProperty('z-index', '1000', 'important');
+            watermark.style.setProperty('color', 'rgba(41,75,52,0.62)', 'important');
+            watermark.style.setProperty('font-size', '10px', 'important');
+            watermark.style.setProperty('font-weight', '600', 'important');
+            watermark.style.setProperty('letter-spacing', '0.22em', 'important');
+            watermark.style.setProperty('text-align', 'center', 'important');
+            watermark.style.setProperty('line-height', '1.4', 'important');
+            watermark.style.setProperty('pointer-events', 'none', 'important');
         };
 
         let frame = 0;
@@ -1745,15 +1763,15 @@
         window.addEventListener('resize', scheduleUpdate, { passive: true });
         window.addEventListener('scroll', scheduleUpdate, { passive: true });
         document.addEventListener('DOMContentLoaded', scheduleUpdate);
-        const grid = document.getElementById('plants-grid');
-        if (grid) new MutationObserver(scheduleUpdate).observe(grid, { childList: true, subtree: true, attributes: true });
-        const nav = document.getElementById('main-navigation-tabs');
-        if (nav) new MutationObserver(scheduleUpdate).observe(nav, { attributes: true, attributeFilter: ['class', 'style'] });
-        const plants = document.getElementById('view-plants');
-        const settings = document.getElementById('view-settings');
-        [plants, settings].filter(Boolean).forEach(view => new MutationObserver(scheduleUpdate).observe(view, { attributes: true, attributeFilter: ['class', 'style'] }));
-        scheduleUpdate();
         window.addEventListener('load', scheduleUpdate, { once: true });
+        const observe = (element, options) => {
+            if (element) new MutationObserver(scheduleUpdate).observe(element, options);
+        };
+        observe(document.getElementById('plants-grid'), { childList: true, subtree: true, attributes: true });
+        observe(document.getElementById('main-navigation-tabs'), { attributes: true, attributeFilter: ['class', 'style'] });
+        observe(document.getElementById('view-plants'), { attributes: true, attributeFilter: ['class', 'style'] });
+        observe(document.getElementById('view-settings'), { attributes: true, attributeFilter: ['class', 'style'] });
+        scheduleUpdate();
     })();
     </script>
 
