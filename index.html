@@ -5149,3 +5149,51 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 
 </body>
 </html>
+
+
+<style id="mobile-plant-journal-fullscreen">
+@media (max-width: 767px) {
+    /* Let the Plant Journal use the entire mobile viewport instead of floating as a card. */
+    #journal-modal {
+        inset: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        max-height: 100vh !important;
+        max-height: 100dvh !important;
+        overflow: hidden !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        -webkit-backdrop-filter: none !important;
+    }
+    #journal-modal > div {
+        width: 100% !important;
+        max-width: none !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+    }
+    #journal-modal > div > #journal-header {
+        flex: 0 0 auto !important;
+        padding-top: max(0.5rem, env(safe-area-inset-top)) !important;
+    }
+    #journal-modal > div > .overflow-y-auto {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        height: auto !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 1rem !important;
+        padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
+    }
+}
+</style>
