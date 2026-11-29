@@ -1687,7 +1687,6 @@
         const footer = document.getElementById('app-feedback-footer');
         if (!footerWatermark || !footer) return;
 
-        /* The mobile slogan is a body-level overlay, never a child of the navigation. */
         let mobileWatermark = document.getElementById('gronote-mobile-watermark');
         if (!mobileWatermark) {
             mobileWatermark = document.createElement('p');
@@ -1700,8 +1699,8 @@
         const update = () => {
             const plants = document.getElementById('view-plants');
             const settings = document.getElementById('view-settings');
-            const plantsActive = !!plants && !plants.classList.contains('hidden');
-            const settingsActive = !!settings && !settings.classList.contains('hidden');
+            const plantsActive = !!plants && !plants.classList.contains('hidden') && getComputedStyle(plants).display !== 'none';
+            const settingsActive = !!settings && !settings.classList.contains('hidden') && getComputedStyle(settings).display !== 'none';
             const mobile = window.matchMedia('(max-width: 767px)').matches;
 
             if (!mobile) {
@@ -1722,10 +1721,12 @@
                 return;
             }
 
-            const navBottom = nav.getBoundingClientRect().bottom;
-            let targetTop = NaN;
+            /* Mobile navigation is fixed to the BOTTOM of the screen. Centre the
+               slogan in the free space immediately above it, below the relevant content. */
+            const navTop = nav.getBoundingClientRect().top;
+            let contentBottom = NaN;
+
             if (plantsActive) {
-                /* Compost is part of Plants; use the top of the final visible plant/list item. */
                 const items = Array.from(document.querySelectorAll(
                     '#view-plants #plants-grid .plant-card, #view-plants #plants-grid article, #view-plants #plants-grid > div'
                 )).filter(el => {
@@ -1736,22 +1737,20 @@
                 const last = items[items.length - 1];
                 const empty = document.getElementById('plants-empty');
                 const emptyVisible = empty && getComputedStyle(empty).display !== 'none' && empty.getBoundingClientRect().height > 0;
-                targetTop = last ? last.getBoundingClientRect().top
-                    : (emptyVisible ? empty.getBoundingClientRect().top : plants.getBoundingClientRect().bottom);
+                contentBottom = last ? last.getBoundingClientRect().bottom
+                    : (emptyVisible ? empty.getBoundingClientRect().bottom : plants.getBoundingClientRect().bottom);
             } else {
                 const feedback = footer.querySelector('button:first-child');
                 if (feedback && getComputedStyle(feedback).display !== 'none') {
-                    targetTop = feedback.getBoundingClientRect().top;
+                    contentBottom = feedback.getBoundingClientRect().bottom;
                 } else {
-                    targetTop = settings.getBoundingClientRect().bottom;
+                    contentBottom = settings.getBoundingClientRect().bottom;
                 }
             }
 
-            const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-            const lower = Math.min(viewportHeight - 28, navBottom + 42);
-            const upper = Math.max(lower + 18, viewportHeight - 24);
-            const target = Number.isFinite(targetTop) ? Math.min(upper, Math.max(lower + 18, targetTop)) : upper;
-            const y = Math.max(lower + 9, Math.min(upper - 9, (lower + target) / 2));
+            const gapTop = Math.max(16, Math.min(navTop - 18, Number.isFinite(contentBottom) ? contentBottom : 16));
+            const gapBottom = Math.max(gapTop + 18, navTop - 18);
+            const y = (gapTop + gapBottom) / 2;
 
             Object.entries({
                 display: 'block',
@@ -1762,7 +1761,7 @@
                 top: y + 'px',
                 transform: 'translateY(-50%)',
                 margin: '0',
-                'z-index': '10000',
+                'z-index': '999',
                 color: 'rgba(41,75,52,0.68)',
                 'font-size': '10px',
                 'font-weight': '600',
