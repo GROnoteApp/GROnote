@@ -4946,12 +4946,12 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 #view-settings :is(.space-y-1, .space-y-2, .space-y-3, .space-y-4):has(button) > * + * {
     margin-top: 10px !important;
 }
-/* All Settings actions and both footer actions share one fixed button height. */
+/* Match every Settings action button to the Log out and Feedback & comments button height. */
 #view-settings button:not(#growing-locations-toggle):not(#my-plant-library-toggle),
-#app-feedback-footer.gronote-settings-active > button,
+#app-feedback-footer > button,
 #app-feedback-footer > #desktop-footer-logout {
-    height: 42px !important;
-    min-height: 42px !important;
+    height: 44px !important;
+    min-height: 44px !important;
     box-sizing: border-box !important;
     align-items: center !important;
 }
