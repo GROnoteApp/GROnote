@@ -2889,8 +2889,8 @@
         function switchTab(tabId) {
             // The desktop footer logout action belongs to Settings only; the shared
             // Feedback & comments footer remains available on every page.
-            const appMain = document.querySelector('main');
-            if (appMain) appMain.classList.toggle('gronote-settings-active', tabId === 'settings');
+            const feedbackFooter = document.getElementById('app-feedback-footer');
+            if (feedbackFooter) feedbackFooter.classList.toggle('gronote-settings-active', tabId === 'settings');
             // Remember the selected page so returning to the browser tab or refreshing
             // the app restores the same main section on desktop and mobile.
             try {
