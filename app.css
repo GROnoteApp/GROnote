@@ -2100,3 +2100,16 @@ textarea {
         }
 
         
+
+/* Plant Journal variety pill: keep the mobile appearance identical to desktop. */
+@media (max-width: 767px) {
+    #journal-modal #journal-variety,
+    #journal-variety {
+        background: #e4eadf !important;
+        background-color: #e4eadf !important;
+        color: #31583b !important;
+        -webkit-text-fill-color: #31583b !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+    }
+}
