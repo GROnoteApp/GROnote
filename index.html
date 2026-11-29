@@ -4668,6 +4668,13 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
     --gronote-accent: #059669;
 }
 
+/* On mobile, push the cloud status pill to the right edge of the account heading row. */
+@media (max-width: 639px) {
+    #settings-account-session h3 #cloud-sync-badge {
+        margin-left: auto !important;
+    }
+}
+
 /* Keep every cloud status pill label and icon white, including the NFC scanner mark. */
 #cloud-sync-badge,
 #cloud-sync-badge * {
