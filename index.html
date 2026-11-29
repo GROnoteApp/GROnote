@@ -694,6 +694,46 @@
         background-color: #294b32 !important;
         color: #ffffff !important;
     }
+
+<style id="feed-reminder-controls-visible">
+    /* Keep every action and repeat-schedule control visible on the feed reminder panel. */
+    #feed-reminder-manage-modal .p-5 > button,
+    #feed-reminder-manage-modal #feed-reminder-manage-edit button {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        min-height: 42px !important;
+        align-items: center !important;
+        color: #294b34 !important;
+        border: 1px solid #cbd5c5 !important;
+        background: #fffef9 !important;
+        background-color: #fffef9 !important;
+    }
+    #feed-reminder-manage-modal #feed-reminder-manage-edit button,
+    #feed-reminder-manage-modal .p-5 > button:last-child {
+        justify-content: center !important;
+        color: #ffffff !important;
+        border-color: #294b34 !important;
+        background: #294b34 !important;
+        background-color: #294b34 !important;
+    }
+    #feed-reminder-manage-modal #feed-reminder-manage-interval,
+    #feed-reminder-manage-modal #feed-reminder-manage-unit {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        min-height: 42px !important;
+        color: #294b34 !important;
+        background: #ffffff !important;
+        border: 1px solid #aab9a7 !important;
+        box-shadow: none !important;
+    }
+    #feed-reminder-manage-modal #feed-reminder-manage-edit label {
+        display: block !important;
+        visibility: visible !important;
+        color: #294b34 !important;
+    }
+</style>
 </style>
 <style id="feed-reminder-wavy-close">
     /* Match Add Plant pink close tab, extending below the wavy divider. */
