@@ -4881,5 +4881,39 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
 }
 </style>
 
+
+<style id="gronote-settings-centered-collapsed-headings">
+/* Center the title and icon in every collapsed Settings section, on desktop and mobile. */
+#view-settings > details:not([open]) > summary {
+    justify-content: center !important;
+}
+#view-settings > details:not([open]) > summary > h3 {
+    width: 100% !important;
+    justify-content: center !important;
+    margin-inline: auto !important;
+}
+#view-settings > details:not([open]) > summary > div {
+    width: 100% !important;
+    flex: 1 1 100% !important;
+    justify-content: center !important;
+}
+#view-settings > details:not([open]) > summary > div > div {
+    width: 100% !important;
+}
+#view-settings > details:not([open]) > summary > div h3 {
+    width: 100% !important;
+    justify-content: center !important;
+}
+#view-settings #growing-locations-settings:has(> #growing-locations-toggle[aria-expanded="false"]) > #growing-locations-toggle,
+#view-settings #my-plant-library-settings:has(> #my-plant-library-toggle[aria-expanded="false"]) > #my-plant-library-toggle {
+    justify-content: center !important;
+}
+#view-settings #growing-locations-settings:has(> #growing-locations-toggle[aria-expanded="false"]) > #growing-locations-toggle > span,
+#view-settings #my-plant-library-settings:has(> #my-plant-library-toggle[aria-expanded="false"]) > #my-plant-library-toggle > span:first-child {
+    width: auto !important;
+    flex: 0 0 auto !important;
+}
+</style>
+
 </body>
 </html>
