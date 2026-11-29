@@ -1563,20 +1563,26 @@
     #desktop-footer-logout { display: none !important; }
     @media screen and (min-width: 641px) {
         #app-feedback-footer {
+            position: relative !important;
             display: flex !important;
             flex-direction: row !important;
             align-items: center !important;
-            justify-content: space-between !important;
+            justify-content: flex-start !important;
             gap: 12px !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+            box-sizing: border-box !important;
         }
         #app-feedback-footer > #desktop-footer-logout {
+            position: absolute !important;
+            top: 50% !important;
+            right: 0 !important;
+            transform: translateY(-50%) !important;
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
             flex: 0 0 auto !important;
-            margin-left: auto !important;
-            margin-right: 0 !important;
-            align-self: center !important;
+            margin: 0 !important;
             visibility: visible !important;
         }
         #settings-account-session button[onclick="handleSupabaseSignOut()"] {
