@@ -1556,12 +1556,32 @@
 
 
         <!-- Feedback footer -->
-    <footer id="app-feedback-footer" class="w-full max-w-4xl ml-0 mr-auto px-4 pb-5 pt-3 flex justify-start">
+
+<style id="desktop-logout-feedback-row">
+    @media (min-width: 640px) {
+        /* Keep the desktop logout action alongside Feedback & comments. */
+        body:has(#auth-logged-in:not(.hidden)) #desktop-footer-logout {
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+        }
+        #auth-logged-in button[onclick="handleSupabaseSignOut()"] {
+            display: none !important;
+        }
+    }
+    @media (max-width: 639px) {
+        #desktop-footer-logout { display: none !important; }
+    }
+</style>
+    <footer id="app-feedback-footer" class="w-full max-w-4xl ml-0 mr-auto px-4 pb-5 pt-3 flex items-center justify-between gap-3">
         <button type="button" onclick="openFeedbackModal()" class="w-auto rounded-2xl border px-4 py-3 shadow-sm flex items-center justify-start gap-3 text-left transition">
             <span class="flex items-center gap-2 font-semibold text-sm">
                 <i class="fa-regular fa-comments" aria-hidden="true" style="color:#294b34;"></i>
                 Feedback &amp; comments
             </span>
+        </button>
+        <button id="desktop-footer-logout" type="button" onclick="handleSupabaseSignOut()" class="hidden shrink-0 rounded-xl bg-emerald-900 text-white px-4 py-3 text-sm font-semibold transition">
+            Log out
         </button>
     </footer>
 
