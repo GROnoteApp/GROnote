@@ -5593,3 +5593,24 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 }
 </style>
 
+
+
+<style id="gronote-settings-right-arrows">
+/* Add a simple right-facing arrow to each of the five Settings section controls. */
+#view-settings #growing-locations-settings > #growing-locations-toggle::after,
+#view-settings #my-plant-library-settings > #my-plant-library-toggle::after,
+#view-settings #scanner-preference-settings > summary::after,
+#view-settings #profile-settings > summary::after,
+#view-settings #supabase-cloud-admin-settings > summary::after {
+    content: ">" !important;
+    display: inline-block !important;
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    padding-left: 12px !important;
+    color: #294b34 !important;
+    -webkit-text-fill-color: #294b34 !important;
+    font-size: 18px !important;
+    font-weight: 400 !important;
+    line-height: 1 !important;
+}
+</style>
