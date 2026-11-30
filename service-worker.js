@@ -1,14 +1,13 @@
-const CACHE_NAME = 'gronote-shell-v102';
+const CACHE_NAME = 'gronote-shell-v103';
 const APP_SHELL = [
     './',
     './index.html',
     './app.js?v=20261130-2',
     './app.css',
     './manifest.webmanifest',
-    './gronote-app-icon-192.svg?v=3',
-    './gronote-app-icon-192.png?v=1',
     './leaf-icon-v2.svg',
-    './gronote-android-splash-icon.png?v=10',
+    './gronote-android-icon.svg?v=1',
+    './GROnote%20Leaf%20Stamp%20Logo%20white.png',
     './Leaf-Stamp-Logo-Dark-Green.png',
     './Leaf%20Stamp%20Logo%20green.png?v=2',
     './GROnote%20Leaf%20Stamp%20Logo%20white.png?v=8',
