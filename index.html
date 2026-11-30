@@ -1465,7 +1465,7 @@
             </details>
 
             <!-- App Branding Settings -->
-            <details class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm group">
+            <details id="profile-settings" class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm group">
                 <summary class="list-none cursor-pointer flex items-center justify-between [&::-webkit-details-marker]:hidden">
                     <h3 class="text-base font-bold flex items-center space-x-2">
                         <svg class="gronote-settings-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
@@ -1633,6 +1633,37 @@
                 </div>
                 </div>
             </details>
+            <script id="gronote-settings-category-groups">
+                (() => {
+                    const settings = document.getElementById('view-settings');
+                    if (!settings || settings.dataset.categoryGroupsBound) return;
+                    const groups = [
+                        ['YOUR GARDEN', ['growing-locations-settings', 'my-plant-library-settings']],
+                        ['PREFERENCES', ['scanner-preference-settings', 'profile-settings']],
+                        ['ACCOUNT & DATA', ['supabase-cloud-admin-settings']]
+                    ];
+                    const fragment = document.createDocumentFragment();
+                    groups.forEach(([heading, ids]) => {
+                        const section = document.createElement('section');
+                        section.className = 'space-y-3';
+                        const title = document.createElement('h3');
+                        title.className = 'px-1 pt-2 text-sm font-semibold tracking-wide';
+                        title.style.color = '#4b5563';
+                        title.textContent = heading;
+                        section.appendChild(title);
+                        ids.forEach(id => {
+                            const panel = document.getElementById(id);
+                            if (panel) section.appendChild(panel);
+                        });
+                        fragment.appendChild(section);
+                    });
+                    const session = document.getElementById('settings-account-session');
+                    const insertionPoint = session ? session.nextSibling : document.getElementById('scanner-preference-settings');
+                    if (insertionPoint) settings.insertBefore(fragment, insertionPoint);
+                    else settings.appendChild(fragment);
+                    settings.dataset.categoryGroupsBound = 'true';
+                })();
+            </script>
         </div>
 
 
