@@ -38,7 +38,13 @@ Deno.serve(async (req: Request) => {
       return Response.json({ error: "Feedback service is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
     if (allowed !== true) return Response.json({ error: "You have reached the feedback limit. Please try again later." }, { status: 429, headers: corsHeaders });
-    const body = await req.json();
+    const contentLength = Number(req.headers.get("content-length") || 0);
+    if (contentLength > 7340032) return Response.json({ error: "Request is too large" }, { status: 413, headers: corsHeaders });
+    const rawBody = await req.text();
+    if (rawBody.length > 7340032) return Response.json({ error: "Request is too large" }, { status: 413, headers: corsHeaders });
+    let body: any;
+    try { body = JSON.parse(rawBody); }
+    catch { return Response.json({ error: "Invalid request" }, { status: 400, headers: corsHeaders }); }
     const message = typeof body?.message === "string" ? body.message.trim() : "";
     if (body?.website) return Response.json({ ok: true }, { headers: corsHeaders }); // honeypot
     if (!message || message.length > 5000) {
@@ -57,14 +63,23 @@ Deno.serve(async (req: Request) => {
         return Response.json({ error: "Please attach a valid PNG, JPG or WebP screenshot." }, { status: 400, headers: corsHeaders });
       }
       let decodedBytes = 0;
+      let decoded = "";
       try {
-        decodedBytes = atob(content).length;
+        decoded = atob(content);
+        decodedBytes = decoded.length;
       } catch {
         return Response.json({ error: "The screenshot file could not be read. Please try attaching it again." }, { status: 400, headers: corsHeaders });
       }
       if (decodedBytes > maxScreenshotBytes) {
         return Response.json({ error: "The screenshot must be 5 MB or smaller." }, { status: 400, headers: corsHeaders });
       }
+      const signature = Array.from(decoded.slice(0, 12)).map(char => char.charCodeAt(0));
+      const validSignature =
+        (contentType === "image/png" && signature.slice(0, 8).join(",") === "137,80,78,71,13,10,26,10") ||
+        (contentType === "image/jpeg" && signature[0] === 255 && signature[1] === 216 && signature[2] === 255) ||
+        (contentType === "image/webp" && signature.slice(0, 4).join(",") === "82,73,70,70" && signature.slice(8, 12).join(",") === "87,69,66,80");
+      if (!validSignature) return Response.json({ error: "The screenshot content does not match its image type." }, { status: 400, headers: corsHeaders });
+
       const extension = contentType === "image/jpeg" ? ".jpg" : contentType === "image/webp" ? ".webp" : ".png";
       const safeFilename = /\.(png|jpe?g|webp)$/i.test(filename) ? filename : filename + extension;
       attachments.push({ filename: safeFilename, content });
