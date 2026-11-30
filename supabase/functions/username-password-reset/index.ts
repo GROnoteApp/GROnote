@@ -19,7 +19,13 @@ Deno.serve(async (req: Request) => {
   if (!service) return reply({ error: "Password reset service is not configured" }, 500);
 
   try {
-    const body = await req.json();
+    const contentLength = Number(req.headers.get("content-length") || 0);
+    if (contentLength > 8192) return reply({ error: "Request is too large" }, 413);
+    const rawBody = await req.text();
+    if (rawBody.length > 8192) return reply({ error: "Request is too large" }, 413);
+    let body: any;
+    try { body = JSON.parse(rawBody); }
+    catch { return reply({ error: "Invalid request" }, 400); }
     const usernameKey = String(body?.username || "").trim().toLowerCase();
     const requestedRedirect = String(body?.redirectTo || "");
     const requestOrigin = req.headers.get("origin");
