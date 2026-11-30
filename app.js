@@ -1321,21 +1321,32 @@
             if (adminNote) adminNote.textContent = isAdmin ? 'Administrator access confirmed. You can manage gardener accounts below.' : (isLoggedIn ? 'This account does not have administrator permissions.' : 'Connect to Supabase and sign in with the administrator account to unlock account management.');
             if (isAdmin) setTimeout(() => refreshFloraAdminUsers(), 0);
 
-            if (isFloraInviteFlow) {
-                if (loggedOutSec) loggedOutSec.classList.add('hidden');
-                if (loggedInSec) loggedInSec.classList.add('hidden');
-                if (invitePanel) invitePanel.classList.remove('hidden');
+            // Set both the Tailwind class and the native hidden/display state.
+            // The signed-in panel also has flex utilities, which can override .hidden
+            // depending on the generated stylesheet order.
+            const showLogin = !isLoggedIn && !isFloraInviteFlow;
+            const showSignedIn = !!isLoggedIn && !isFloraInviteFlow;
+            const showInvite = !!isFloraInviteFlow;
+            if (loggedOutSec) {
+                loggedOutSec.classList.toggle('hidden', !showLogin);
+                loggedOutSec.hidden = !showLogin;
+                loggedOutSec.style.setProperty('display', showLogin ? '' : 'none', 'important');
+            }
+            if (loggedInSec) {
+                loggedInSec.classList.toggle('hidden', !showSignedIn);
+                loggedInSec.hidden = !showSignedIn;
+                loggedInSec.style.setProperty('display', showSignedIn ? 'flex' : 'none', 'important');
+            }
+            if (invitePanel) {
+                invitePanel.classList.toggle('hidden', !showInvite);
+                invitePanel.hidden = !showInvite;
+                invitePanel.style.setProperty('display', showInvite ? '' : 'none', 'important');
+            }
+            if (showInvite) {
                 const inviteEmail = document.getElementById('flora-invite-email');
                 if (inviteEmail) inviteEmail.textContent = currentUser?.email || '';
-            } else if (isLoggedIn) {
-                if (loggedOutSec) loggedOutSec.classList.add('hidden');
-                if (loggedInSec) loggedInSec.classList.remove('hidden');
-                if (invitePanel) invitePanel.classList.add('hidden');
-                if (emailDisp) emailDisp.textContent = email;
-            } else {
-                if (loggedOutSec) loggedOutSec.classList.remove('hidden');
-                if (loggedInSec) loggedInSec.classList.add('hidden');
-                if (invitePanel) invitePanel.classList.add('hidden');
+            } else if (showSignedIn && emailDisp) {
+                emailDisp.textContent = email || currentUser?.email || '';
             }
         }
 
@@ -1419,8 +1430,14 @@
                 if (!data?.session || !data?.user) {
                     throw new Error('The sign-in service did not return an active session. Please try again.');
                 }
-                // Suppress mobile interstitials immediately, before the auth-state
-                // listener finishes restoring this account's garden data.
+                // Apply the authenticated UI immediately as well as through the
+                // auth-state listener. This covers a fast sign-in that completes while
+                // the initial listener registration is still finishing.
+                currentUser = data.user;
+                activateFloraAccountStorage(currentUser.id);
+                updateAuthUI(true, currentUser.email);
+                updateSyncBadge('cloud', 'Cloud Connected');
+                // Suppress mobile interstitials immediately, before garden data loads.
                 document.documentElement.classList.add('flora-authenticated');
                 switchTab('plants');
                 // Stay on the current page. The Supabase SIGNED_IN listener restores
