@@ -1399,11 +1399,6 @@
                         <button type="button" onclick="handleSupabaseSignOut()" class="shrink-0 rounded-xl bg-emerald-900 text-white px-4 py-2.5 text-sm font-semibold hover:bg-emerald-800 transition">
                             Log out
                         </button>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap text-right">
-                            Last synced <span id="settings-last-synced" class="font-medium text-[#294b34] dark:text-emerald-200">Not synced yet</span>
-                            <span class="mx-1" aria-hidden="true">·</span>
-                            Version <span id="settings-app-version" class="font-medium text-[#294b34] dark:text-emerald-200" aria-live="polite">Checking…</span>
-                        </p>
                     </div>
                 </div>
             </section>
@@ -1661,8 +1656,29 @@
         <button id="desktop-footer-logout" type="button" onclick="handleSupabaseSignOut()" class="shrink-0 rounded-xl bg-emerald-900 text-white px-4 py-3 text-sm font-semibold transition">
             Log out
         </button>
+        <p id="app-footer-sync-info" class="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap text-right">
+            Last synced <span id="settings-last-synced" class="font-medium text-[#294b34] dark:text-emerald-200">Not synced yet</span>
+            <span class="mx-1" aria-hidden="true">·</span>
+            Version <span id="settings-app-version" class="font-medium text-[#294b34] dark:text-emerald-200" aria-live="polite">Checking…</span>
+        </p>
         <p id="gronote-footer-watermark" aria-hidden="true">GROW. RECORD. REMEMBER.</p>
     </footer>
+    <style id="gronote-footer-sync-info-position">
+        #app-footer-sync-info { display: none; }
+        #app-feedback-footer.gronote-settings-active #app-footer-sync-info {
+            display: block !important;
+            width: 100%;
+            margin: -6px 0 0;
+            text-align: center;
+            order: 2;
+        }
+        @media screen and (max-width: 640px) {
+            #app-feedback-footer.gronote-settings-active > #desktop-footer-logout { order: 1 !important; }
+            #app-feedback-footer.gronote-settings-active > #app-footer-sync-info { order: 2 !important; }
+            #app-feedback-footer.gronote-settings-active > button:first-child { order: 3 !important; }
+            #app-feedback-footer.gronote-settings-active > #gronote-footer-watermark { order: 4 !important; }
+        }
+    </style>
     <style id="gronote-footer-watermark-style">
         /* Repeat the login-screen slogan as a subtle footer watermark on Plants and Settings only. */
         #gronote-footer-watermark {
