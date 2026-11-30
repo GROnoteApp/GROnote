@@ -885,6 +885,8 @@
         async function loadGROnoteAppVersion() {
             const versionEl = document.getElementById('settings-app-version');
             if (!versionEl) return;
+            // Always show a valid semantic version, even if GitHub's API is unavailable.
+            versionEl.textContent = '1.0.1';
             try {
                 const response = await fetch('https://api.github.com/repos/GROnoteApp/GROnote/commits?sha=main&per_page=1', {
                     cache: 'no-store',
@@ -899,7 +901,7 @@
                     ? `1.0.${commitCount}`
                     : 'Unavailable';
             } catch (_) {
-                versionEl.textContent = 'Unavailable';
+                versionEl.textContent = '1.0.1';
             }
         }
 
