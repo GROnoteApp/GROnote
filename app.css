@@ -2153,3 +2153,10 @@ textarea {
 #journal-modal.journal-compost-readonly #journal-qr-tag-actions {
     display: none !important;
 }
+
+
+/* Compost-only: bring Growth History Timeline closer to the panel above it. */
+#journal-modal.journal-compost-readonly #journal-header ~ div > div:has(> #journal-logs-container) {
+    margin-top: -0.5rem !important;
+    padding-top: 0.25rem !important;
+}
