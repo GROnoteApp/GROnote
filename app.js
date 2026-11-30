@@ -733,6 +733,20 @@
                 const { data: { session: storedSession } } = await supabaseClient.auth.getSession();
                 let session = storedSession;
 
+                // Email-change confirmation must verify the new address but must not
+                // leave the browser signed in. Clear the confirmation session and show
+                // the normal GROnote login screen so the gardener signs in with the
+                // newly confirmed email address.
+                const isEmailChangeConfirmation = new URLSearchParams(window.location.search)
+                    .get('email-change-confirmed') === '1';
+                if (isEmailChangeConfirmation) {
+                    const { error: signOutError } = await supabaseClient.auth.signOut({ scope: 'local' });
+                    if (signOutError) console.warn('GROnote email-change confirmation sign-out:', signOutError);
+                    currentUser = null;
+                    session = null;
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                }
+
                 // Paint the signed-in gardener's own device cache immediately.
                 // Network refresh, cloud reconciliation and offline uploads continue afterwards.
                 if (session?.user && !isFloraInviteFlow) {
@@ -2438,7 +2452,11 @@
             }
 
             try {
-                const redirectTo = window.location.origin + window.location.pathname;
+                const emailChangeRedirect = new URL(window.location.href);
+                emailChangeRedirect.search = '';
+                emailChangeRedirect.hash = '';
+                emailChangeRedirect.searchParams.set('email-change-confirmed', '1');
+                const redirectTo = emailChangeRedirect.toString();
                 const { data, error } = await supabaseClient.auth.updateUser(
                     { email: requestedEmail },
                     { emailRedirectTo: redirectTo }
