@@ -4200,6 +4200,8 @@
                 if (locationSelect) locationSelect.classList.add('hidden');
                 renderPlantLocationControls();
             }
+            const settingsTab = document.getElementById('tab-settings');
+            if (settingsTab) settingsTab.classList.toggle('hidden', archiveView === 'archived');
             const activeTab = document.getElementById('active-plants-tab');
             const archivedTab = document.getElementById('archived-plants-tab');
             if (archivedTab) {
