@@ -233,6 +233,10 @@
             publishableKey: 'sb_publishable_PKEQJvNbnKkpINoB-CckuA_OjPVU1O1'
         });
         let currentUser = null;
+        let floraMfaGatePromise = null;
+        let floraMfaPendingFactorId = null;
+        let floraIdleTimer = null;
+        const FLORA_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
         let floraAuthRestoreGeneration = 0;
         function floraAccountStorageKey(key, userId = currentUser?.id) { return userId ? key + '_' + userId : key; }
         function getFloraAccountItem(key) { return localStorage.getItem(floraAccountStorageKey(key)); }
@@ -740,6 +744,221 @@
             document.getElementById('gronote-email-change-pending-login')?.addEventListener('click', () => overlay.remove());
         }
 
+
+        function stopGROnoteIdleProtection() {
+            if (floraIdleTimer) window.clearTimeout(floraIdleTimer);
+            floraIdleTimer = null;
+            try { sessionStorage.removeItem('gronote_last_activity'); } catch (_) {}
+        }
+
+        async function expireGROnoteIdleSession() {
+            stopGROnoteIdleProtection();
+            if (!supabaseClient || !currentUser) return;
+            try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (error) {
+                console.warn('GROnote idle sign-out:', error);
+            }
+            currentUser = null;
+            ++floraAuthRestoreGeneration;
+            resetFloraAccountStateForSignedOut();
+            plants = [];
+            renderPlants();
+            updateAuthUI(false);
+            updateSyncBadge('cloud', 'Session expired');
+            alert('For your security, GROnote signed you out after 30 minutes of inactivity. Please sign in again.');
+        }
+
+        function startGROnoteIdleProtection() {
+            if (!currentUser) return;
+            const now = Date.now();
+            let last = now;
+            try { last = Number(sessionStorage.getItem('gronote_last_activity')) || now; } catch (_) {}
+            if (now - last >= FLORA_IDLE_TIMEOUT_MS) {
+                void expireGROnoteIdleSession();
+                return;
+            }
+            const reset = () => {
+                if (!currentUser) return;
+                try { sessionStorage.setItem('gronote_last_activity', String(Date.now())); } catch (_) {}
+                if (floraIdleTimer) window.clearTimeout(floraIdleTimer);
+                floraIdleTimer = window.setTimeout(expireGROnoteIdleSession, FLORA_IDLE_TIMEOUT_MS);
+            };
+            if (!window.__gronoteIdleEventsBound) {
+                window.__gronoteIdleEventsBound = true;
+                ['pointerdown', 'keydown', 'touchstart', 'wheel', 'click'].forEach(name =>
+                    window.addEventListener(name, reset, { passive: true })
+                );
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState !== 'visible' || !currentUser) return;
+                    let stamp = Date.now();
+                    try { stamp = Number(sessionStorage.getItem('gronote_last_activity')) || stamp; } catch (_) {}
+                    if (Date.now() - stamp >= FLORA_IDLE_TIMEOUT_MS) void expireGROnoteIdleSession();
+                    else reset();
+                });
+            }
+            reset();
+        }
+
+        async function ensureGROnoteMfaVerified() {
+            if (!supabaseClient) return false;
+            if (floraMfaGatePromise) return floraMfaGatePromise;
+            floraMfaGatePromise = (async () => {
+                const assuranceResult = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+                if (assuranceResult.error) throw assuranceResult.error;
+                const assurance = assuranceResult.data;
+                if (assurance?.nextLevel !== 'aal2' || assurance?.currentLevel === 'aal2') return true;
+
+                const factorsResult = await supabaseClient.auth.mfa.listFactors();
+                if (factorsResult.error) throw factorsResult.error;
+                const factor = (factorsResult.data?.totp || []).find(item => item.status === 'verified');
+                if (!factor) throw new Error('A verified authenticator is required for this account. Please contact GROnote support.');
+
+                const challenge = await supabaseClient.auth.mfa.challenge({ factorId: factor.id });
+                if (challenge.error) throw challenge.error;
+
+                return await new Promise(resolve => {
+                    const overlay = document.createElement('div');
+                    overlay.id = 'gronote-mfa-gate';
+                    overlay.setAttribute('role', 'dialog');
+                    overlay.setAttribute('aria-modal', 'true');
+                    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#f7f6f0;';
+                    overlay.innerHTML = '<div style="width:min(100%,420px);padding:28px;border:1px solid #d7ddd3;border-radius:20px;background:#fffef9;box-shadow:0 16px 48px rgba(0,0,0,.12);font-family:system-ui,sans-serif;color:#243b2b"><h2 style="font-size:22px;font-weight:700;margin:0 0 8px">Two-step verification</h2><p style="font-size:14px;line-height:1.5;margin:0 0 18px">Enter the six-digit code from your authenticator app to open your GROnote journal.</p><label for="gronote-mfa-gate-code" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Authenticator code</label><input id="gronote-mfa-gate-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="width:100%;box-sizing:border-box;padding:13px;border:1px solid #b9c6b9;border-radius:10px;font-size:20px;letter-spacing:5px;text-align:center"><p id="gronote-mfa-gate-error" role="alert" style="min-height:20px;color:#b42318;font-size:13px;margin:8px 0"></p><button id="gronote-mfa-gate-submit" type="button" style="width:100%;padding:12px;border-radius:10px;background:#174a2c;color:white;font-weight:700">Verify and continue</button><button id="gronote-mfa-gate-cancel" type="button" style="width:100%;padding:10px;margin-top:8px;color:#385341;font-size:13px">Sign out</button></div>';
+                    document.body.appendChild(overlay);
+                    const input = overlay.querySelector('#gronote-mfa-gate-code');
+                    const submit = overlay.querySelector('#gronote-mfa-gate-submit');
+                    const errorBox = overlay.querySelector('#gronote-mfa-gate-error');
+                    let done = false;
+                    const finish = value => {
+                        if (done) return;
+                        done = true;
+                        overlay.remove();
+                        resolve(value);
+                    };
+                    const verify = async () => {
+                        const code = input.value.replace(/\D/g, '');
+                        if (!/^\d{6}$/.test(code)) {
+                            errorBox.textContent = 'Enter the six-digit code from your authenticator app.';
+                            input.focus();
+                            return;
+                        }
+                        submit.disabled = true;
+                        submit.textContent = 'Checking…';
+                        try {
+                            const result = await supabaseClient.auth.mfa.verify({
+                                factorId: factor.id,
+                                challengeId: challenge.data.id,
+                                code
+                            });
+                            if (result.error) throw result.error;
+                            const assuranceCheck = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+                            if (assuranceCheck.data?.currentLevel !== 'aal2') throw new Error('Verification could not be confirmed. Please try again.');
+                            finish(true);
+                        } catch (error) {
+                            errorBox.textContent = error.message || 'That code could not be verified.';
+                            input.value = '';
+                            submit.disabled = false;
+                            submit.textContent = 'Verify and continue';
+                            input.focus();
+                        }
+                    };
+                    submit.addEventListener('click', verify);
+                    input.addEventListener('keydown', event => { if (event.key === 'Enter') verify(); });
+                    overlay.querySelector('#gronote-mfa-gate-cancel').addEventListener('click', async () => {
+                        try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
+                        finish(false);
+                    });
+                    input.focus();
+                });
+            })();
+            try { return await floraMfaGatePromise; }
+            finally { floraMfaGatePromise = null; }
+        }
+
+        async function refreshGROnoteMfaSettings() {
+            const status = document.getElementById('gronote-mfa-status');
+            const removeButton = document.getElementById('gronote-mfa-remove');
+            if (!supabaseClient || !currentUser) {
+                if (status) status.textContent = 'Sign in to manage two-step verification.';
+                return;
+            }
+            const result = await supabaseClient.auth.mfa.listFactors();
+            if (result.error) {
+                if (status) status.textContent = 'Could not load authenticator settings: ' + result.error.message;
+                return;
+            }
+            const verified = (result.data?.totp || []).filter(factor => factor.status === 'verified');
+            if (status) status.textContent = verified.length
+                ? 'Authenticator app enabled. Your journal and photographs require two-step verification.'
+                : 'Two-step verification is currently off. You can enable it with an authenticator app.';
+            if (removeButton) removeButton.classList.toggle('hidden', !verified.length);
+        }
+
+        async function startGROnoteMfaEnrollment() {
+            if (!supabaseClient || !currentUser) return alert('Please sign in first.');
+            const status = document.getElementById('gronote-mfa-status');
+            try {
+                const result = await supabaseClient.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'GROnote authenticator' });
+                if (result.error) throw result.error;
+                floraMfaPendingFactorId = result.data.id;
+                const qr = document.getElementById('gronote-mfa-qr');
+                const secret = document.getElementById('gronote-mfa-secret');
+                if (qr) {
+                    qr.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(result.data.totp.qr_code);
+                    qr.classList.remove('hidden');
+                }
+                if (secret) secret.textContent = result.data.totp.secret;
+                document.getElementById('gronote-mfa-setup')?.classList.remove('hidden');
+                if (status) status.textContent = 'Scan the QR code with your authenticator app, then enter its six-digit code to finish setup.';
+            } catch (error) {
+                if (status) status.textContent = 'Could not start authenticator setup: ' + error.message;
+            }
+        }
+
+        async function verifyGROnoteMfaEnrollment() {
+            const status = document.getElementById('gronote-mfa-status');
+            const input = document.getElementById('gronote-mfa-enrol-code');
+            const code = (input?.value || '').replace(/\D/g, '');
+            if (!floraMfaPendingFactorId || !/^\d{6}$/.test(code)) {
+                if (status) status.textContent = 'Enter the six-digit code from your authenticator app.';
+                return;
+            }
+            try {
+                const challenge = await supabaseClient.auth.mfa.challenge({ factorId: floraMfaPendingFactorId });
+                if (challenge.error) throw challenge.error;
+                const result = await supabaseClient.auth.mfa.verify({
+                    factorId: floraMfaPendingFactorId,
+                    challengeId: challenge.data.id,
+                    code
+                });
+                if (result.error) throw result.error;
+                floraMfaPendingFactorId = null;
+                document.getElementById('gronote-mfa-setup')?.classList.add('hidden');
+                if (input) input.value = '';
+                await supabaseClient.auth.refreshSession();
+                await refreshGROnoteMfaSettings();
+                if (status) status.textContent = 'Two-step verification is enabled. Your next sign-in will require an authenticator code.';
+            } catch (error) {
+                if (status) status.textContent = 'Could not verify that code: ' + error.message;
+            }
+        }
+
+        async function removeGROnoteMfaFactor() {
+            if (!supabaseClient || !currentUser) return;
+            if (!confirm('Turn off two-step verification? Your account will no longer require an authenticator code.')) return;
+            try {
+                const result = await supabaseClient.auth.mfa.listFactors();
+                if (result.error) throw result.error;
+                const factor = (result.data?.totp || []).find(item => item.status === 'verified');
+                if (!factor) return;
+                const removed = await supabaseClient.auth.mfa.unenroll({ factorId: factor.id });
+                if (removed.error) throw removed.error;
+                await supabaseClient.auth.refreshSession();
+                await refreshGROnoteMfaSettings();
+            } catch (error) {
+                const status = document.getElementById('gronote-mfa-status');
+                if (status) status.textContent = 'Could not turn off two-step verification: ' + error.message;
+            }
+        }
+
         async function checkSupabaseSession() {
             if (!supabaseClient) return;
             if (!window.__gronoteEmailRefreshBound) {
@@ -753,6 +972,11 @@
                 const restoreGeneration = ++floraAuthRestoreGeneration;
                 const { data: { session: storedSession } } = await supabaseClient.auth.getSession();
                 let session = storedSession;
+                if (session?.user && !isFloraInviteFlow) {
+                    const mfaOk = await ensureGROnoteMfaVerified();
+                    if (!mfaOk) session = null;
+                    else startGROnoteIdleProtection();
+                }
 
                 // Supabase uses the same redirect shape for both secure email-change
                 // links. Its first-confirmation response asks the user to confirm the
@@ -870,6 +1094,9 @@
                         return;
                     }
                     if (session && session.user) {
+                        const mfaOk = await ensureGROnoteMfaVerified();
+                        if (!mfaOk) return;
+                        startGROnoteIdleProtection();
                         currentUser = session.user;
                         const emailInput = document.getElementById('setting-login-email');
                         if (emailInput) emailInput.value = currentUser.email || '';
@@ -1477,6 +1704,7 @@
             if (adminTools) adminTools.classList.toggle('hidden', !isAdmin);
             if (adminNote) adminNote.textContent = isAdmin ? 'Administrator access confirmed. You can manage gardener accounts below.' : (isLoggedIn ? 'This account does not have administrator permissions.' : 'Connect to Supabase and sign in with the administrator account to unlock account management.');
             if (isAdmin) setTimeout(() => refreshFloraAdminUsers(), 0);
+            if (isLoggedIn) setTimeout(() => refreshGROnoteMfaSettings(), 0);
 
             // Set both the Tailwind class and the native hidden/display state.
             // The signed-in panel also has flex utilities, which can override .hidden
@@ -1587,6 +1815,9 @@
                 if (!data?.session || !data?.user) {
                     throw new Error('The sign-in service did not return an active session. Please try again.');
                 }
+                const mfaOk = await ensureGROnoteMfaVerified();
+                if (!mfaOk) return;
+                startGROnoteIdleProtection();
                 // Apply the authenticated UI immediately as well as through the
                 // auth-state listener. This covers a fast sign-in that completes while
                 // the initial listener registration is still finishing.
@@ -1789,6 +2020,7 @@
 
         async function handleSupabaseSignOut() {
             if (!supabaseClient) return;
+            stopGROnoteIdleProtection();
             // Read this before signing out; the preference controls whether the email is retained.
             const rememberMe = document.getElementById('auth-remember-me')?.checked !== false;
 
