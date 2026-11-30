@@ -2127,3 +2127,16 @@ textarea {
 #journal-modal.journal-compost-readonly #journal-logs-container details {
     display: none !important;
 }
+
+
+/* Compost-only journal tidy-up: retain the top wave, remove the repeated
+   section waves, and hide actions that should not be available in Compost. */
+#journal-modal.journal-compost-readonly #journal-header ~ div > div.border-t.border-slate-200::before,
+#journal-modal.journal-compost-readonly #journal-header ~ div > div[class*="border-t"][class*="border-slate-200"]::before {
+    content: none !important;
+    display: none !important;
+}
+#journal-modal.journal-compost-readonly #journal-header-actions button[onclick*="duplicatePlantJournal"],
+#journal-modal.journal-compost-readonly #journal-header-actions button[onclick*="openAiGrowingGuide"] {
+    display: none !important;
+}
