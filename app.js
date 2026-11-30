@@ -697,8 +697,37 @@
             }
         }
 
+        async function refreshGROnoteSignInEmail() {
+            if (!supabaseClient || !currentUser || document.visibilityState === 'hidden') return;
+            const requestedUserId = currentUser.id;
+            try {
+                // Refresh the auth token first so a confirmed email change is reflected
+                // in the authoritative user record, rather than an older cached session.
+                const { error: refreshError } = await supabaseClient.auth.refreshSession();
+                if (refreshError) throw refreshError;
+                const { data, error } = await supabaseClient.auth.getUser();
+                if (error) throw error;
+                if (!data?.user || currentUser?.id !== requestedUserId) return;
+                currentUser = data.user;
+                const confirmedEmail = currentUser.email || '';
+                const emailInput = document.getElementById('setting-login-email');
+                if (emailInput) emailInput.value = confirmedEmail;
+                appSettings.notificationEmail = confirmedEmail;
+                setFloraAccountItem('flora_settings', JSON.stringify(appSettings));
+            } catch (error) {
+                console.warn('GROnote sign-in email refresh failed:', error);
+            }
+        }
+
         async function checkSupabaseSession() {
             if (!supabaseClient) return;
+            if (!window.__gronoteEmailRefreshBound) {
+                window.__gronoteEmailRefreshBound = true;
+                window.addEventListener('focus', refreshGROnoteSignInEmail);
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') refreshGROnoteSignInEmail();
+                });
+            }
             try {
                 const restoreGeneration = ++floraAuthRestoreGeneration;
                 const { data: { session: storedSession } } = await supabaseClient.auth.getSession();
@@ -799,6 +828,8 @@
                     }
                     if (session && session.user) {
                         currentUser = session.user;
+                        const emailInput = document.getElementById('setting-login-email');
+                        if (emailInput) emailInput.value = currentUser.email || '';
                         activateFloraAccountStorage(currentUser.id);
                     // Account activation replaces appSettings with this user's saved preferences.
                     // Reapply scanner UI so the header pill and controls match that account.
