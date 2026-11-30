@@ -884,7 +884,6 @@
 
         async function loadGROnoteAppVersion() {
             const versionEl = document.getElementById('settings-app-version');
-            const commitEl = document.getElementById('settings-app-commit');
             if (!versionEl) return;
             try {
                 const response = await fetch('https://api.github.com/repos/GROnoteApp/GROnote/commits?sha=main&per_page=1', {
@@ -893,18 +892,14 @@
                 });
                 if (!response.ok) throw new Error('Version unavailable');
                 const commits = await response.json();
-                const latestCommit = Array.isArray(commits) ? commits[0] : null;
-                const sha = String(latestCommit?.sha || '');
                 const linkHeader = response.headers.get('Link') || '';
                 const lastPage = linkHeader.match(/[?&]page=(\d+)>; rel="last"/);
                 const commitCount = lastPage ? Number(lastPage[1]) : 1;
                 versionEl.textContent = Number.isFinite(commitCount) && commitCount > 0
                     ? `1.0.${commitCount}`
                     : 'Unavailable';
-                if (commitEl) commitEl.textContent = sha ? sha.slice(0, 7) : 'Unavailable';
             } catch (_) {
                 versionEl.textContent = 'Unavailable';
-                if (commitEl) commitEl.textContent = 'Unavailable';
             }
         }
 
