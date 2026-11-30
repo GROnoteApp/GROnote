@@ -974,8 +974,13 @@
                 let session = storedSession;
                 if (session?.user && !isFloraInviteFlow) {
                     const mfaOk = await ensureGROnoteMfaVerified();
-                    if (!mfaOk) session = null;
-                    else startGROnoteIdleProtection();
+                    if (!mfaOk) {
+                        session = null;
+                        currentUser = null;
+                    } else {
+                        currentUser = session.user;
+                        startGROnoteIdleProtection();
+                    }
                 }
 
                 // Supabase uses the same redirect shape for both secure email-change
@@ -1096,8 +1101,8 @@
                     if (session && session.user) {
                         const mfaOk = await ensureGROnoteMfaVerified();
                         if (!mfaOk) return;
-                        startGROnoteIdleProtection();
                         currentUser = session.user;
+                        startGROnoteIdleProtection();
                         const emailInput = document.getElementById('setting-login-email');
                         if (emailInput) emailInput.value = currentUser.email || '';
                         activateFloraAccountStorage(currentUser.id);
@@ -1817,11 +1822,11 @@
                 }
                 const mfaOk = await ensureGROnoteMfaVerified();
                 if (!mfaOk) return;
-                startGROnoteIdleProtection();
                 // Apply the authenticated UI immediately as well as through the
                 // auth-state listener. This covers a fast sign-in that completes while
                 // the initial listener registration is still finishing.
                 currentUser = data.user;
+                startGROnoteIdleProtection();
                 activateFloraAccountStorage(currentUser.id);
                 updateAuthUI(true, currentUser.email);
                 updateSyncBadge('cloud', 'Cloud Connected');
