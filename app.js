@@ -758,11 +758,12 @@
                     // locations, profile enrichment and uploads can finish afterwards.
                     renderPlants();
                     void profileTask;
-                    void locationsTask.then(() => {
+                    void locationsTask.then(async () => {
                         if (restoreGeneration !== floraAuthRestoreGeneration) return;
                         renderPlantLocationControls();
                         renderPlants();
-                        return syncPendingFloraChanges();
+                        const pendingSync = await syncPendingFloraChanges();
+                        if (pendingSync && restoreGeneration === floraAuthRestoreGeneration) recordGROnoteCloudSync();
                     }).catch(error => console.warn('GROnote background location refresh failed:', error));
                 } else {
                     currentUser = null;
@@ -857,6 +858,19 @@
             const date = new Date(value);
             if (Number.isNaN(date.getTime())) return 'Not synced yet';
             return date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+        }
+
+        function recordGROnoteCloudSync() {
+            if (!currentUser || !supabaseClient || !navigator.onLine) return;
+            try {
+                const queue = getFloraSyncQueue();
+                queue.userId = currentUser.id;
+                queue.syncedAt = new Date().toISOString();
+                saveFloraSyncQueue(queue);
+                renderSettingsSyncDetails();
+            } catch (error) {
+                console.warn('Could not save GROnote last-sync time:', error);
+            }
         }
 
         function renderSettingsSyncDetails() {
@@ -1979,6 +1993,7 @@
                 await fetchPlantLocationsFromCloudOrLocal();
                 renderPlantLocationControls();
                 renderPlants();
+                recordGROnoteCloudSync();
             }
         });
 
