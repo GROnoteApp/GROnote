@@ -2146,3 +2146,10 @@ textarea {
 #journal-modal.journal-compost-readonly #journal-header ~ div > div.border-t.border-slate-200:has(> h4) {
     padding-top: 0.5rem !important;
 }
+
+
+/* Compost-only: hide all plant-tag controls in the journal header. */
+#journal-modal.journal-compost-readonly #journal-nfc-unassign-row,
+#journal-modal.journal-compost-readonly #journal-qr-tag-actions {
+    display: none !important;
+}
