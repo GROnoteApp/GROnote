@@ -22,11 +22,22 @@ Deno.serve(async (req: Request) => {
     if (!supabaseUrl || !anonKey || !token) {
       return Response.json({ error: "Please sign in before sending feedback." }, { status: 401, headers: corsHeaders });
     }
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) return Response.json({ error: "Feedback service is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     const authClient = createClient(supabaseUrl, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: { user }, error: authError } = await authClient.auth.getUser(token);
     if (authError || !user) {
       return Response.json({ error: "Your session has expired. Please sign in again." }, { status: 401, headers: corsHeaders });
     }
+    const adminClient = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: allowed, error: rateError } = await adminClient.rpc("consume_edge_rate_limit", {
+      p_key: "feedback-user:" + user.id, p_max_attempts: 5, p_window_seconds: 3600
+    });
+    if (rateError) {
+      console.error("Feedback rate-limit check failed:", rateError.message);
+      return Response.json({ error: "Feedback service is temporarily unavailable." }, { status: 503, headers: corsHeaders });
+    }
+    if (allowed !== true) return Response.json({ error: "You have reached the feedback limit. Please try again later." }, { status: 429, headers: corsHeaders });
     const body = await req.json();
     const message = typeof body?.message === "string" ? body.message.trim() : "";
     if (body?.website) return Response.json({ ok: true }, { headers: corsHeaders }); // honeypot
