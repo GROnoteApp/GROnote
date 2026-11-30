@@ -1086,7 +1086,7 @@
             if (mode === 'cloud') {
                 badge.className = "text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/30 text-emerald-100 border border-emerald-300/40 flex items-center space-x-1";
                 icon.className = "fa-solid fa-cloud";
-                icon.style.fontSize = "15px";
+                icon.style.fontSize = "13px";
                 if (connStatus) {
                     connStatus.textContent = currentUser ? "Cloud Connected" : "Supabase Configured";
                     connStatus.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300";
@@ -1094,7 +1094,7 @@
             } else {
                 badge.className = "text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/30 text-amber-100 border border-amber-300/40 flex items-center space-x-1";
                 icon.className = "fa-solid fa-hard-drive";
-                icon.style.fontSize = "15px";
+                icon.style.fontSize = "13px";
                 if (connStatus) {
                     connStatus.textContent = "Offline / Local Mode";
                     connStatus.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300";
