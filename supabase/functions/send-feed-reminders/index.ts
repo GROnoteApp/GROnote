@@ -1,0 +1,110 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const resendKey = Deno.env.get("RESEND_API_KEY") || "";
+  // Supabase verifies the caller JWT before this handler runs (verify_jwt is enabled).
+  // The service-role key below is used only for this function's server-side database access.
+  if (!serviceKey) return Response.json({ error: "Database access is not configured" }, { status: 503 });
+  // Only the scheduled job, which supplies the server-held service key, may process all users' reminders.
+  if (req.headers.get("Authorization") !== `Bearer ${serviceKey}`) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!resendKey) return Response.json({ error: "Email delivery is not configured" }, { status: 503 });
+
+  const supabase = createClient(supabaseUrl, serviceKey);
+  const { data: reminders, error } = await supabase.from("feed_reminders")
+    .select("id, user_id, plant_id, log_id, plant_name, feed_details, notification_email, scheduled_at, scheduled_date, repeat_interval, repeat_unit")
+    .is("sent_at", null).lte("scheduled_at", new Date().toISOString())
+    .order("scheduled_at", { ascending: true }).limit(100);
+  if (error) {
+    console.error("Could not load feed reminders", error);
+    return Response.json({ error: "Could not load reminders" }, { status: 500 });
+  }
+
+  const results = [];
+  const { data: emailTemplate, error: templateError } = await supabase.from("feed_email_templates")
+    .select("subject_template, html_template, text_template")
+    .eq("template_key", "feed_reminder").maybeSingle();
+  if (templateError || !emailTemplate) {
+    console.error("Could not load editable feed email template", templateError);
+    return Response.json({ error: "Feed reminder email template is not configured" }, { status: 500 });
+  }
+  for (const reminder of reminders || []) {
+    // Resolve the reminder against its source journal entry at send time.
+    // This prevents a stale/mismatched reminder row from emailing a Weather log.
+    const { data: feedLog, error: feedLogError } = await supabase.from("plant_logs")
+      .select("type, text").eq("id", reminder.log_id).eq("plant_id", reminder.plant_id)
+      .eq("user_id", reminder.user_id).maybeSingle();
+    if (feedLogError || !feedLog || feedLog.type !== "Feed") {
+      console.error("Skipping reminder without a matching Feed journal entry", reminder.id, feedLogError || "Feed log not found");
+      results.push({ id: reminder.id, sent: false, skipped: true, reason: "Feed journal entry not found" });
+      continue;
+    }
+    const feedDetails = String(feedLog.text || reminder.feed_details || "").trim();
+    const { data: userResult, error: userError } = await supabase.auth.admin.getUserById(reminder.user_id);
+    const to = String(userResult?.user?.email || "").trim().toLowerCase();
+    if (userError || !to || !to.includes("@")) {
+      console.error("Skipping feed reminder because the account email could not be resolved", reminder.id, userError);
+      results.push({ id: reminder.id, sent: false, skipped: true, reason: "Account email unavailable" });
+      continue;
+    }
+    const date = reminder.scheduled_date || new Date(reminder.scheduled_at).toLocaleDateString("en-GB", {
+      weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC"
+    });
+    const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char] || char);
+    const safePlantName = escapeHtml(String(reminder.plant_name || "your plant"));
+    const safeFeedDetails = escapeHtml(feedDetails || "See your Growth Journal for the recorded nutrient feed.").replace(/\r?\n/g, "<br>");
+    const safeDate = escapeHtml(date);
+    const plainText = emailTemplate.text_template
+      .replaceAll("{{plant_name}}", String(reminder.plant_name || "your plant"))
+      .replaceAll("{{feed_details}}", feedDetails || "See your Growth Journal for the recorded nutrient feed.")
+      .replaceAll("{{scheduled_date}}", date);
+
+    const html = emailTemplate.html_template
+      .replaceAll("{{plant_name}}", safePlantName)
+      .replaceAll("{{feed_details}}", safeFeedDetails)
+      .replaceAll("{{scheduled_date}}", safeDate);
+
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: "GROnote Feed Reminders <feedback@mail.gronote.co.uk>",
+        to: [to],
+        subject: emailTemplate.subject_template.replaceAll("{{plant_name}}", String(reminder.plant_name || "your plant")),
+        text: plainText,
+        html
+      })
+    });
+    if (!response.ok) {
+      console.error("Resend failed for reminder", reminder.id, response.status, await response.text());
+      results.push({ id: reminder.id, sent: false });
+      continue;
+    }
+    if (Number.isInteger(reminder.repeat_interval) && reminder.repeat_interval > 0) {
+      const next = new Date((reminder.scheduled_date || new Date(reminder.scheduled_at).toISOString().slice(0, 10)) + "T00:00:00.000Z");
+      next.setUTCDate(next.getUTCDate() + reminder.repeat_interval * (reminder.repeat_unit === "weeks" ? 7 : 1));
+      const nextDate = next.toISOString().slice(0, 10);
+      const nextScheduledAt = new Date(nextDate + "T08:00:00.000Z").toISOString();
+      const { error: updateError } = await supabase.from("feed_reminders")
+        .update({ scheduled_date: nextDate, scheduled_at: nextScheduledAt, sent_at: null })
+        .eq("id", reminder.id).is("sent_at", null);
+      if (updateError) {
+        console.error("Email sent but recurring reminder could not be rescheduled", reminder.id, updateError);
+        results.push({ id: reminder.id, sent: true, rescheduled: false });
+      } else results.push({ id: reminder.id, sent: true, rescheduled: true, next_date: nextDate });
+    } else {
+      const { error: updateError } = await supabase.from("feed_reminders")
+        .update({ sent_at: new Date().toISOString() }).eq("id", reminder.id).is("sent_at", null);
+      if (updateError) {
+        console.error("Email sent but reminder status update failed", reminder.id, updateError);
+        results.push({ id: reminder.id, sent: true, marked: false });
+      } else results.push({ id: reminder.id, sent: true });
+    }
+  }
+  return Response.json({ processed: results.length, results });
+});
