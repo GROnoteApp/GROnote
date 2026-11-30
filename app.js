@@ -6738,10 +6738,12 @@
             if (readOnly && !notice) {
                 notice = document.createElement('p');
                 notice.id = 'journal-compost-readonly-notice';
-                notice.className = 'mx-4 mt-3 rounded-lg border border-[#294b34]/20 bg-[#f4f5ee] px-3 py-2 text-xs font-medium text-[#294b34]';
+                notice.className = 'mb-4 w-full box-border rounded-lg border border-[#294b34]/20 bg-[#f4f5ee] px-3 py-3 text-xs leading-relaxed font-medium text-[#294b34] whitespace-normal break-words';
                 notice.textContent = 'This plant is in the Compost bin. Its journal is read-only. Restore the plant to edit it again.';
                 const header = document.getElementById('journal-header');
-                if (header) header.insertAdjacentElement('afterend', notice);
+                const scrollableBody = header && header.nextElementSibling;
+                if (scrollableBody) scrollableBody.insertBefore(notice, scrollableBody.firstChild);
+                else if (header) header.insertAdjacentElement('afterend', notice);
             } else if (!readOnly && notice) notice.remove();
         }
 
