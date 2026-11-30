@@ -1,0 +1,56 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
+  try {
+    const body = await req.json();
+    const normalizedUsername = typeof body?.username === "string" ? body.username.trim().replace(/^@/, "").toLowerCase() : "";
+    const password = typeof body?.password === "string" ? body.password : "";
+    if (!/^[a-z0-9._-]{3,24}$/.test(normalizedUsername) || !password || password.length > 1024) {
+      return Response.json({ error: "Invalid username or password." }, { status: 400, headers: corsHeaders });
+    }
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !anonKey || !serviceKey) {
+      console.error("Username login configuration is missing required Supabase environment variables.");
+      return Response.json({ error: "Sign-in is temporarily unavailable." }, { status: 503, headers: corsHeaders });
+    }
+    // Resolve only the requested username through the private username index.
+    // Never enumerate or return the Auth user directory.
+    const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: usernameRow, error: lookupError } = await admin.from("gronote_usernames")
+      .select("user_id").eq("username_key", normalizedUsername).maybeSingle();
+    if (lookupError) {
+      console.error("Username lookup failed:", lookupError.message);
+      return Response.json({ error: "Sign-in is temporarily unavailable." }, { status: 503, headers: corsHeaders });
+    }
+    if (!usernameRow?.user_id) return Response.json({ error: "Invalid username or password." }, { status: 401, headers: corsHeaders });
+    const { data: userData, error: userError } = await admin.auth.admin.getUserById(usernameRow.user_id);
+    const email = userData?.user?.email;
+    if (userError || !email) return Response.json({ error: "Invalid username or password." }, { status: 401, headers: corsHeaders });
+    // Supabase Auth remains responsible for password verification and its configured rate limits.
+    const authResponse = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const authData = await authResponse.json();
+    if (!authResponse.ok || !authData.access_token || !authData.refresh_token) {
+      return Response.json({ error: "Invalid username or password." }, { status: 401, headers: corsHeaders });
+    }
+    return Response.json({
+      access_token: authData.access_token, refresh_token: authData.refresh_token,
+      token_type: authData.token_type, expires_in: authData.expires_in,
+      expires_at: authData.expires_at, user: authData.user,
+    }, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  } catch (error) {
+    console.error("Username sign-in failed:", error);
+    return Response.json({ error: "Invalid username or password." }, { status: 401, headers: corsHeaders });
+  }
+});
