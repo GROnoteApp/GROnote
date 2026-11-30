@@ -3310,6 +3310,7 @@
         window.addEventListener('click', closeJournalLocationMenuIfOutside, true);
 
         function selectJournalLocation(location) {
+            if (isJournalPlantComposted()) return;
             const menu = document.getElementById('journal-plant-location-menu');
             const button = document.getElementById('journal-plant-location');
             if (menu) menu.classList.add('hidden');
@@ -5871,6 +5872,7 @@
         let activeFeedReminderContext = null;
 
         function manageJournalFeedReminder() {
+            if (isJournalPlantComposted()) return;
             // The header pill is shown for any scheduled feed, including one-off
             // reminders. Resolve the plant from the open journal and allow both
             // one-off and repeating schedules to be managed from that pill.
@@ -6460,6 +6462,7 @@
         }
 
         function toggleJournalPlantDetailsEdit(show) {
+            if (isJournalPlantComposted()) return;
             const editor = document.getElementById('journal-plant-details-editor');
             const plant = plants.find(item => String(item.id) === String(document.getElementById('log-plant-id').value));
             if (!editor || !plant) return;
@@ -6475,6 +6478,7 @@
         }
 
         async function saveJournalPlantDetails() {
+            if (isJournalPlantComposted()) return;
             const plantId = document.getElementById('log-plant-id').value;
             const plant = plants.find(item => String(item.id) === String(plantId));
             if (!plant) return;
@@ -6501,6 +6505,7 @@
         }
 
         async function saveJournalPlantQuantity() {
+            if (isJournalPlantComposted()) return;
             const plantId = document.getElementById('log-plant-id').value;
             const plant = plants.find(item => String(item.id) === String(plantId));
             const quantityInput = document.getElementById('journal-quantity');
@@ -6688,6 +6693,53 @@
             if (setup) setup.textContent = latest.setup || 'Not specified';
         }
 
+        function isJournalPlantComposted(plantId) {
+            const id = plantId !== undefined && plantId !== null ? plantId : document.getElementById('log-plant-id')?.value;
+            const plant = plants.find(item => String(item.id) === String(id));
+            return !!(plant && plant.archivedAt);
+        }
+
+        function applyJournalCompostReadOnlyState(plant) {
+            const modal = document.getElementById('journal-modal');
+            if (!modal) return;
+            const readOnly = !!(plant && plant.archivedAt);
+            modal.classList.toggle('journal-compost-readonly', readOnly);
+            modal.setAttribute('data-compost-readonly', readOnly ? 'true' : 'false');
+            modal.querySelectorAll('button, input, select, textarea').forEach(control => {
+                if (!control.hasAttribute('data-gro-original-disabled')) {
+                    control.setAttribute('data-gro-original-disabled', control.disabled ? 'true' : 'false');
+                }
+                const isClose = control.id === 'journal-close-button' || /closeJournalModal/.test(control.getAttribute('onclick') || '');
+                const isPdfExport = /downloadPlantJournalPDF/.test(control.getAttribute('onclick') || '');
+                control.disabled = readOnly ? !(isClose || isPdfExport) : control.getAttribute('data-gro-original-disabled') === 'true';
+                if (control.matches('input, textarea')) {
+                    if (!control.hasAttribute('data-gro-original-readonly')) {
+                        control.setAttribute('data-gro-original-readonly', control.readOnly ? 'true' : 'false');
+                    }
+                    control.readOnly = readOnly || control.getAttribute('data-gro-original-readonly') === 'true';
+                }
+                if (readOnly && !isClose && !isPdfExport) control.setAttribute('aria-disabled', 'true');
+                else control.removeAttribute('aria-disabled');
+            });
+            const options = document.getElementById('journal-options-menu');
+            if (options) { options.open = false; options.classList.toggle('hidden', readOnly); }
+            ['journal-plant-details-editor', 'journal-amount-editor'].forEach(id => {
+                const editor = document.getElementById(id);
+                if (editor && readOnly) editor.classList.add('hidden');
+            });
+            const logForm = modal.querySelector('form[onsubmit*="handleJournalLogSubmit"]');
+            if (logForm) logForm.classList.toggle('hidden', readOnly);
+            let notice = document.getElementById('journal-compost-readonly-notice');
+            if (readOnly && !notice) {
+                notice = document.createElement('p');
+                notice.id = 'journal-compost-readonly-notice';
+                notice.className = 'mx-4 mt-3 rounded-lg border border-[#294b34]/20 bg-[#f4f5ee] px-3 py-2 text-xs font-medium text-[#294b34]';
+                notice.textContent = 'This plant is in the Compost bin. Its journal is read-only. Restore the plant to edit it again.';
+                const header = document.getElementById('journal-header');
+                if (header) header.insertAdjacentElement('afterend', notice);
+            } else if (!readOnly && notice) notice.remove();
+        }
+
         function openJournalModal(id) {
             const p = plants.find(item => String(item.id) === String(id));
             if (!p) return;
@@ -6829,6 +6881,7 @@
             if (heatedTemperatureInput) heatedTemperatureInput.value = p.heatedPropagatorTemperatureC ?? '';
             renderJournalLogs(p);
             document.getElementById('journal-modal').classList.remove('hidden');
+            applyJournalCompostReadOnlyState(p);
             // Refresh rainfall for every configured outdoor location, not only the location
             // of the plant whose journal was opened.
             Promise.allSettled(plantLocations
@@ -6840,6 +6893,7 @@
         }
 
         async function duplicatePlantJournal(plantId) {
+            if (isJournalPlantComposted(plantId)) return;
             const original = plants.find(item => String(item.id) === String(plantId));
             if (!original) {
                 alert('Could not find this plant journal. Please close and reopen it, then try again.');
@@ -7396,6 +7450,7 @@
         let journalIconCropDragStart = null;
 
         function openJournalPlantIconModal() {
+            if (isJournalPlantComposted()) return;
             const modal = document.getElementById('journal-plant-icon-modal');
             const plantId = document.getElementById('log-plant-id').value;
             const plant = plants.find(item => String(item.id) === String(plantId));
@@ -7634,6 +7689,7 @@
         // inline-handler arguments when IDs contain punctuation, and remains reliable
         // after a log has been edited and re-rendered.
         function editJournalLogByIndex(encodedPlantId, logIndex) {
+            if (isJournalPlantComposted((() => { try { return decodeURIComponent(String(encodedPlantId)); } catch (_) { return String(encodedPlantId); } })())) return;
             let plantId;
             try { plantId = decodeURIComponent(String(encodedPlantId)); }
             catch (_) { plantId = String(encodedPlantId); }
@@ -7746,6 +7802,7 @@
         }
 
         function editJournalLog(plantId, logId) {
+            if (isJournalPlantComposted(plantId)) return;
             const plant = plants.find(item => String(item.id) === String(plantId));
             if (!plant || !Array.isArray(plant.logs)) return;
             const log = plant.logs.find((entry, index) => String(entry.id || index) === String(logId));
@@ -7973,6 +8030,7 @@
         }
 
         async function handleJournalLogSubmit(e) {
+            if (isJournalPlantComposted()) { e.preventDefault(); return; }
             e.preventDefault();
             const plantId = document.getElementById('log-plant-id').value;
             const date = document.getElementById('log-date').value;
