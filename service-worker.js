@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gronote-shell-v96';
+const CACHE_NAME = 'gronote-shell-v97';
 const APP_SHELL = [
     './',
     './index.html',
@@ -62,34 +62,30 @@ self.addEventListener('fetch', event => {
     // Never cache Supabase API/auth/storage responses or other account-specific network data.
     if (!isAppOrigin && !isPublicLibrary) return;
 
-    if (request.mode === 'navigate' || (isAppOrigin && (url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')))) {
-        const networkUpdate = fetch(request).then(async response => {
-            if (response && response.ok) {
-                const cache = await caches.open(CACHE_NAME);
-                await cache.put(request, response.clone());
-            }
-            return response;
-        });
-        // Extend the fetch event for the background cache refresh.
-        event.waitUntil(networkUpdate.catch(() => {}));
+    // Always prefer the network for the app shell and same-origin files so a normal
+    // refresh receives the latest deployed HTML, JavaScript and CSS. Use cache only offline.
+    if (isAppOrigin) {
         event.respondWith((async () => {
-            const cached = await caches.match(request) || await caches.match('./index.html');
-            // Return the cached app shell immediately on repeat visits, then refresh it
-            // in the background. On a first visit, use the network and cache the result.
-            if (cached) return cached;
             try {
-                return await networkUpdate;
+                const response = await fetch(request, { cache: 'no-cache' });
+                if (response && response.ok) {
+                    const cache = await caches.open(CACHE_NAME);
+                    await cache.put(request, response.clone());
+                }
+                return response;
             } catch (error) {
-                return (await caches.match('./index.html')) || Response.error();
+                return (await caches.match(request)) ||
+                    (request.mode === 'navigate' ? await caches.match('./index.html') : null) ||
+                    Response.error();
             }
         })());
         return;
     }
 
+    // Public CDN libraries can use cache-first with background refresh.
     event.respondWith((async () => {
         const cached = await caches.match(request);
         if (cached) {
-            // Refresh cached assets in the background while online.
             fetch(request).then(async response => {
                 if (response && (response.ok || response.type === 'opaque')) {
                     const cache = await caches.open(CACHE_NAME);
