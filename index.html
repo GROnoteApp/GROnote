@@ -1634,11 +1634,17 @@
                 </div>
             </details>
             <style id="gronote-settings-action-button-height">
-                /* Keep Settings action buttons aligned to the 40px Log out button.
-                   Accordion headings remain content-sized rather than being treated as actions. */
+                /* Match every Settings action control to the Log out button's 40px height. */
                 #view-settings button:not(#growing-locations-toggle):not(#my-plant-library-toggle) {
+                    height: 40px !important;
                     min-height: 40px !important;
+                    max-height: 40px !important;
                     box-sizing: border-box !important;
+                    padding-top: 0 !important;
+                    padding-bottom: 0 !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
                 }
             </style>
             <script id="gronote-settings-category-groups">
