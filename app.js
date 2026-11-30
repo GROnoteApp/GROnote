@@ -719,6 +719,27 @@
             }
         }
 
+        function showGROnoteEmailChangePendingScreen() {
+            if (document.getElementById('gronote-email-change-pending')) return;
+            const overlay = document.createElement('div');
+            overlay.id = 'gronote-email-change-pending';
+            overlay.setAttribute('role', 'dialog');
+            overlay.setAttribute('aria-modal', 'true');
+            overlay.setAttribute('aria-labelledby', 'gronote-email-change-pending-title');
+            overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:#F7F6F0;font-family:Arial,Helvetica,sans-serif;color:#244B36;';
+            overlay.innerHTML = `
+                <div style="width:100%;max-width:500px;box-sizing:border-box;padding:38px 30px;background:#FFFEF9;border:1px solid #E4E7DE;border-radius:12px;text-align:center;box-shadow:0 12px 40px rgba(36,75,54,.10);">
+                    <img src="https://raw.githubusercontent.com/GROnoteApp/GROnote/main/GROnote%20Leaf%20Stamp%20Logo.png" alt="GROnote" style="display:block;width:190px;max-width:80%;height:auto;margin:0 auto 28px;">
+                    <h1 id="gronote-email-change-pending-title" style="margin:0 0 16px;font-size:23px;line-height:1.35;font-weight:600;color:#244B36;">Please confirm your email address in your new email account</h1>
+                    <p style="margin:0 0 14px;font-size:15px;line-height:1.7;color:#46564B;">The first confirmation has been accepted.</p>
+                    <p style="margin:0 0 26px;font-size:15px;line-height:1.7;color:#46564B;">To complete your GROnote email address change, open the confirmation email sent to your new email address and select <strong>Confirm email address change</strong>.</p>
+                    <button type="button" id="gronote-email-change-pending-login" style="appearance:none;border:0;border-radius:6px;background:#244B36;color:#FFFFFF;padding:13px 28px;font-size:15px;font-weight:600;cursor:pointer;">Return to GROnote login</button>
+                    <p style="margin:25px 0 0;font-size:12px;letter-spacing:1.4px;font-weight:600;color:#244B36;">GROW. RECORD. REMEMBER.</p>
+                </div>`;
+            document.body.appendChild(overlay);
+            document.getElementById('gronote-email-change-pending-login')?.addEventListener('click', () => overlay.remove());
+        }
+
         async function checkSupabaseSession() {
             if (!supabaseClient) return;
             if (!window.__gronoteEmailRefreshBound) {
@@ -733,12 +754,17 @@
                 const { data: { session: storedSession } } = await supabaseClient.auth.getSession();
                 let session = storedSession;
 
-                // Email-change confirmation must verify the new address but must not
-                // leave the browser signed in. Clear the confirmation session and show
-                // the normal GROnote login screen so the gardener signs in with the
-                // newly confirmed email address.
-                const isEmailChangeConfirmation = new URLSearchParams(window.location.search)
-                    .get('email-change-confirmed') === '1';
+                // Supabase uses the same redirect shape for both secure email-change
+                // links. Its first-confirmation response asks the user to confirm the
+                // link sent to the other inbox; preserve that guidance before cleaning
+                // the callback URL and signing out.
+                const callbackQuery = new URLSearchParams(window.location.search);
+                const callbackHash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+                const callbackMessage = [callbackQuery.get('message'), callbackHash.get('message')]
+                    .filter(Boolean).join(' ');
+                const needsOtherInboxConfirmation = /please proceed to confirm.*other email|confirm.*link sent to the other email/i
+                    .test(callbackMessage);
+                const isEmailChangeConfirmation = callbackQuery.get('email-change-confirmed') === '1';
                 if (isEmailChangeConfirmation) {
                     const { error: signOutError } = await supabaseClient.auth.signOut({ scope: 'local' });
                     if (signOutError) console.warn('GROnote email-change confirmation sign-out:', signOutError);
@@ -820,6 +846,9 @@
                     updateAuthUI(false);
                     if (isFloraInviteFlow) showFloraInviteSessionState(null);
                     updateSyncBadge('cloud', 'Supabase Ready (Sign In)');
+                    if (isEmailChangeConfirmation && needsOtherInboxConfirmation) {
+                        showGROnoteEmailChangePendingScreen();
+                    }
                 }
 
                 // Listen for auth state changes
