@@ -2077,7 +2077,7 @@
 
         // Fetch plants from Supabase Cloud or Local Storage Fallback
         const JOURNAL_PHOTO_BUCKET = 'journal-photos';
-        const JOURNAL_PHOTO_SIGNED_URL_TTL = 60 * 60 * 24 * 7;
+        const JOURNAL_PHOTO_SIGNED_URL_TTL = 60 * 60;
         const JOURNAL_PHOTO_URL_CACHE_KEY = 'flora_journal_photo_url_cache_v1';
         const JOURNAL_PHOTO_URL_REFRESH_BUFFER = 15 * 60 * 1000;
         const journalPhotoUrlRequests = new Map();
