@@ -857,7 +857,7 @@
             if (!value) return 'Not synced yet';
             const date = new Date(value);
             if (Number.isNaN(date.getTime())) return 'Not synced yet';
-            return date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+            return date.toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
         }
 
         function recordGROnoteCloudSync() {
