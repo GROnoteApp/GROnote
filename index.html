@@ -1395,15 +1395,17 @@
                             
                         </div>
                     </div>
-                    <button type="button" onclick="handleSupabaseSignOut()" class="shrink-0 rounded-xl bg-emerald-900 text-white px-4 py-2.5 text-sm font-semibold hover:bg-emerald-800 transition">
-                        Log out
-                    </button>
+                    <div class="flex flex-col items-end gap-2">
+                        <button type="button" onclick="handleSupabaseSignOut()" class="shrink-0 rounded-xl bg-emerald-900 text-white px-4 py-2.5 text-sm font-semibold hover:bg-emerald-800 transition">
+                            Log out
+                        </button>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap text-right">
+                            Last synced <span id="settings-last-synced" class="font-medium text-[#294b34] dark:text-emerald-200">Not synced yet</span>
+                            <span class="mx-1" aria-hidden="true">·</span>
+                            Version <span id="settings-app-version" class="font-medium text-[#294b34] dark:text-emerald-200" aria-live="polite">Checking…</span>
+                        </p>
+                    </div>
                 </div>
-                <p class="mt-2 text-center text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                    Last synced <span id="settings-last-synced" class="font-medium text-[#294b34] dark:text-emerald-200">Not synced yet</span>
-                    <span class="mx-1" aria-hidden="true">·</span>
-                    Version <span id="settings-app-version" class="font-medium text-[#294b34] dark:text-emerald-200" aria-live="polite">Checking…</span>
-                </p>
             </section>
 
             <!-- Scanner Preference Settings -->
