@@ -527,8 +527,10 @@
                 setFloraAccountItem('flora_settings', JSON.stringify(appSettings));
                 const usernameInput = document.getElementById('setting-username');
                 const emailInput = document.getElementById('setting-profile-email');
+                const loginEmailInput = document.getElementById('setting-login-email');
                 if (usernameInput) usernameInput.value = appSettings.username;
                 if (emailInput) emailInput.value = appSettings.notificationEmail;
+                if (loginEmailInput) loginEmailInput.value = currentUser.email || '';
                 applyBranding();
                 updateMobileWelcomeGreeting();
             }
@@ -2359,6 +2361,61 @@
                 logoImg.classList.add('hidden');
             }
             if (logoIcon) logoIcon.classList.remove('hidden');
+        }
+
+        async function requestSignInEmailChange() {
+            if (!supabaseClient || !currentUser) {
+                alert('Please sign in to your GROnote account before changing your sign-in email address.');
+                return;
+            }
+
+            const emailInput = document.getElementById('setting-login-email');
+            const requestedEmail = String(emailInput?.value || '').trim().toLowerCase();
+            const currentEmail = String(currentUser.email || '').trim().toLowerCase();
+
+            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(requestedEmail)) {
+                alert('Please enter a valid sign-in email address.');
+                emailInput?.focus();
+                return;
+            }
+            if (requestedEmail === currentEmail) {
+                alert('That is already the sign-in email address for this account.');
+                return;
+            }
+            if (!window.confirm('Change your GROnote sign-in email address to ' + requestedEmail + '? You may need to confirm the change using emails sent to your current and new addresses. Your username, password and plant journal will stay the same.')) {
+                return;
+            }
+
+            const button = emailInput?.closest('div')?.querySelector('button[onclick="requestSignInEmailChange()"]');
+            const originalText = button?.textContent || 'Change sign-in email';
+            if (button) {
+                button.disabled = true;
+                button.textContent = 'Sending confirmation…';
+                button.style.opacity = '0.7';
+            }
+
+            try {
+                const redirectTo = window.location.origin + window.location.pathname;
+                const { data, error } = await supabaseClient.auth.updateUser(
+                    { email: requestedEmail },
+                    { emailRedirectTo: redirectTo }
+                );
+                if (error) throw error;
+
+                // Supabase keeps the existing sign-in address active until the
+                // email-change confirmation flow has been completed.
+                if (data?.user) currentUser = data.user;
+                alert('A confirmation email has been requested for your email change. Please check your current and new email inboxes (including spam) and follow the confirmation instructions. Your existing sign-in email remains active until confirmation is complete.');
+            } catch (error) {
+                console.error('Could not request GROnote sign-in email change:', error);
+                alert(error.message || 'GROnote could not request the email change. Please try again.');
+            } finally {
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = originalText;
+                    button.style.opacity = '';
+                }
+            }
         }
 
         async function saveBrandingSettings() {
