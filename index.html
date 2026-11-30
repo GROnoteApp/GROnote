@@ -1444,11 +1444,15 @@
             </section>
 
 
-            <section id="gronote-account-security" class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
-                <div class="flex items-center justify-between gap-3">
-                    <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Account Security</h3>
-                    <span class="text-xs text-slate-500">Extra protection</span>
-                </div>
+            <details id="gronote-account-security" class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm group">
+                <summary class="list-none cursor-pointer flex items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                    <div class="flex items-center justify-between gap-3 min-w-0">
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Account Security</h3>
+                        <span class="text-xs text-slate-500 shrink-0">Extra protection</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-down text-slate-400 text-xs ml-3 transition-transform group-open:rotate-180" aria-hidden="true"></i>
+                </summary>
+                <div class="mt-4 space-y-3">
                 <p class="text-sm text-slate-600 dark:text-slate-300">Add an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Once enabled, GROnote requires its six-digit code at sign-in.</p>
                 <p id="gronote-mfa-status" class="text-xs text-slate-600 dark:text-slate-300" role="status" aria-live="polite">Sign in to manage two-step verification.</p>
                 <div class="flex flex-wrap gap-2">
@@ -1464,7 +1468,8 @@
                     <input id="gronote-mfa-enrol-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent px-3 py-2 text-center text-lg tracking-widest" placeholder="000000">
                     <button type="button" onclick="verifyGROnoteMfaEnrollment()" class="rounded-xl bg-emerald-900 text-white px-4 py-2 text-sm font-semibold">Enable two-step verification</button>
                 </div>
-            </section>
+                </div>
+            </details>
 
             <!-- Scanner Preference Settings -->
             <details id="scanner-preference-settings" class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm group">
