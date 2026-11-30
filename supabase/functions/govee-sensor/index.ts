@@ -1,0 +1,156 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const DEVICE_ID = "D4:13:68:66:A0:3A";
+const ALLOWED_EMAIL = "markriches.mail@gmail.com";
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  const respond = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+  try {
+    // Enforce account ownership on the server, not just in the browser UI.
+    const authorization = req.headers.get("Authorization") || "";
+    const token = authorization.replace(/^Bearer\s+/i, "");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!authorization.startsWith("Bearer ") || !supabaseUrl || !serviceRoleKey) {
+      return respond({ error: "Unauthorized" }, 401);
+    }
+
+    const supabase = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !user) return respond({ error: "Unauthorized" }, 401);
+    // The Auth API verifies the JWT; require its AAL2 claim whenever this account
+    // has a verified authenticator, even though this function uses service_role.
+    const tokenClaims = (() => {
+      try {
+        const segment = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        return JSON.parse(atob(segment));
+      } catch { return null; }
+    })();
+    const { data: mfaRequired, error: mfaLookupError } = await supabase.rpc("gronote_user_has_verified_mfa", { p_user_id: user.id });
+    if (mfaLookupError) return respond({ error: "Sensor security check is temporarily unavailable" }, 503);
+    if (mfaRequired === true && tokenClaims?.aal !== "aal2") {
+      return respond({ error: "Complete authenticator verification before accessing sensor readings." }, 403);
+    }
+    if ((user.email || "").trim().toLowerCase() !== ALLOWED_EMAIL) {
+      return respond({ error: "Govee readings are only available to the sensor owner account." }, 403);
+    }
+
+    const apiKey = Deno.env.get("GOVEE_API_KEY");
+    if (!apiKey) {
+      return respond({ error: "GOVEE_API_KEY is not configured in Supabase." }, 500);
+    }
+
+    const headers = {
+      "Govee-API-Key": apiKey,
+      "Content-Type": "application/json",
+    };
+
+    // Find the device and its exact Govee SKU.
+    const devicesResponse = await fetch(
+      "https://openapi.api.govee.com/router/api/v1/user/devices",
+      { headers },
+    );
+
+    const devicesResult = await devicesResponse.json();
+
+    if (!devicesResponse.ok) {
+      return respond({
+        error: "Govee could not list your devices.",
+        details: devicesResult,
+      }, devicesResponse.status);
+    }
+
+    const devices = devicesResult?.data;
+    const device = Array.isArray(devices)
+      ? devices.find((item: any) =>
+          String(item.sku || "").toUpperCase() === "H5179" &&
+          String(item.device || "").toUpperCase() === DEVICE_ID
+        ) || devices.find((item: any) =>
+          String(item.sku || "").toUpperCase() === "H5179"
+        )
+      : null;
+
+    if (!device?.sku) {
+      return respond({
+        error: "The H5179 was not found in your Govee account. Check that it is online and linked to the API key.",
+      }, 404);
+    }
+
+    // Request the latest sensor readings.
+    const stateResponse = await fetch(
+      "https://openapi.api.govee.com/router/api/v1/device/state",
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          requestId: crypto.randomUUID(),
+          payload: {
+            sku: device.sku,
+            device: device.device,
+          },
+        }),
+      },
+    );
+
+    const stateResult = await stateResponse.json();
+
+    if (!stateResponse.ok) {
+      return respond({
+        error: "Govee could not return the sensor readings.",
+        details: stateResult,
+      }, stateResponse.status);
+    }
+
+    const capabilities = stateResult?.payload?.capabilities || stateResult?.data?.capabilities || [];
+
+    const findReading = (instance: string) => {
+      const capability = capabilities.find(
+        (item: any) => item.instance === instance,
+      );
+      const value = capability?.state?.value;
+      return typeof value === "number" ? value : null;
+    };
+
+    const temperatureF = findReading("sensorTemperature");
+    const temperature = temperatureF === null
+      ? null
+      : Number(((temperatureF - 32) * 5 / 9).toFixed(1));
+    const humidity = findReading("sensorHumidity");
+
+    if (temperature === null && humidity === null) {
+      return respond({
+        error: "Govee responded, but no temperature or humidity readings were found.",
+        details: stateResult,
+      }, 502);
+    }
+
+    return respond({
+      temperature,
+      humidity,
+      unit: "°C",
+      deviceName: device.deviceName || "Govee H5179",
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    return respond({
+      error: error instanceof Error ? error.message : "Unexpected error connecting to Govee.",
+    }, 500);
+  }
+});
