@@ -748,7 +748,9 @@
         function stopGROnoteIdleProtection() {
             if (floraIdleTimer) window.clearTimeout(floraIdleTimer);
             floraIdleTimer = null;
-            try { sessionStorage.removeItem('gronote_last_activity'); } catch (_) {}
+            try {
+                if (currentUser?.id) localStorage.removeItem('gronote_last_activity_' + currentUser.id);
+            } catch (_) {}
         }
 
         async function expireGROnoteIdleSession() {
@@ -768,19 +770,28 @@
         }
 
         function startGROnoteIdleProtection() {
-            if (!currentUser) return;
-            const now = Date.now();
-            let last = now;
-            try { last = Number(sessionStorage.getItem('gronote_last_activity')) || now; } catch (_) {}
-            if (now - last >= FLORA_IDLE_TIMEOUT_MS) {
+            if (!currentUser?.id) return;
+            const activityKey = () => currentUser?.id ? 'gronote_last_activity_' + currentUser.id : '';
+            const readLastActivity = () => {
+                try { return Number(localStorage.getItem(activityKey())) || Date.now(); } catch (_) { return Date.now(); }
+            };
+            if (Date.now() - readLastActivity() >= FLORA_IDLE_TIMEOUT_MS) {
                 void expireGROnoteIdleSession();
                 return;
             }
-            const reset = () => {
-                if (!currentUser) return;
-                try { sessionStorage.setItem('gronote_last_activity', String(Date.now())); } catch (_) {}
+            const scheduleExpiry = () => {
+                if (!currentUser?.id) return;
                 if (floraIdleTimer) window.clearTimeout(floraIdleTimer);
-                floraIdleTimer = window.setTimeout(expireGROnoteIdleSession, FLORA_IDLE_TIMEOUT_MS);
+                const remaining = Math.max(0, FLORA_IDLE_TIMEOUT_MS - (Date.now() - readLastActivity()));
+                floraIdleTimer = window.setTimeout(() => {
+                    if (Date.now() - readLastActivity() >= FLORA_IDLE_TIMEOUT_MS) void expireGROnoteIdleSession();
+                    else scheduleExpiry();
+                }, remaining);
+            };
+            const reset = () => {
+                if (!currentUser?.id) return;
+                try { localStorage.setItem(activityKey(), String(Date.now())); } catch (_) {}
+                scheduleExpiry();
             };
             if (!window.__gronoteIdleEventsBound) {
                 window.__gronoteIdleEventsBound = true;
@@ -788,16 +799,14 @@
                     window.addEventListener(name, reset, { passive: true })
                 );
                 document.addEventListener('visibilitychange', () => {
-                    if (document.visibilityState !== 'visible' || !currentUser) return;
-                    let stamp = Date.now();
-                    try { stamp = Number(sessionStorage.getItem('gronote_last_activity')) || stamp; } catch (_) {}
-                    if (Date.now() - stamp >= FLORA_IDLE_TIMEOUT_MS) void expireGROnoteIdleSession();
-                    else reset();
+                    if (document.visibilityState !== 'visible' || !currentUser?.id) return;
+                    if (Date.now() - readLastActivity() >= FLORA_IDLE_TIMEOUT_MS) void expireGROnoteIdleSession();
+                    else scheduleExpiry();
                 });
             }
-            reset();
+            if (!readLastActivity()) reset();
+            else scheduleExpiry();
         }
-
         async function ensureGROnoteMfaVerified() {
             if (!supabaseClient) return false;
             if (floraMfaGatePromise) return floraMfaGatePromise;
