@@ -1008,14 +1008,16 @@
             }
             if (mode === 'cloud') {
                 badge.className = "text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/30 text-emerald-100 border border-emerald-300/40 flex items-center space-x-1";
-                icon.className = "fa-solid fa-cloud text-lg";
+                icon.className = "fa-solid fa-cloud";
+                icon.style.fontSize = "15px";
                 if (connStatus) {
                     connStatus.textContent = currentUser ? "Cloud Connected" : "Supabase Configured";
                     connStatus.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300";
                 }
             } else {
                 badge.className = "text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/30 text-amber-100 border border-amber-300/40 flex items-center space-x-1";
-                icon.className = "fa-solid fa-hard-drive text-lg";
+                icon.className = "fa-solid fa-hard-drive";
+                icon.style.fontSize = "15px";
                 if (connStatus) {
                     connStatus.textContent = "Offline / Local Mode";
                     connStatus.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300";
@@ -5048,8 +5050,8 @@
                 } else {
                     headerScannerIcon.hidden = false;
                     const scannerModeDetails = preference === 'nfc'
-                        ? { title: 'Scanning mode: NFC', markup: '<img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="" class="w-5 h-5 object-contain" style="filter:brightness(0) saturate(100%) invert(79%) sepia(18%) saturate(590%) hue-rotate(292deg) brightness(101%) contrast(91%);" />' }
-                        : { title: 'Scanning mode: QR code', markup: '<i class="fa-solid fa-qrcode text-xl" style="color:#ffffff;" aria-hidden="true"></i>' };
+                        ? { title: 'Scanning mode: NFC', markup: '<img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="" class="object-contain" style="width:15px;height:15px;filter:brightness(0) saturate(100%) invert(79%) sepia(18%) saturate(590%) hue-rotate(292deg) brightness(101%) contrast(91%);" />' }
+                        : { title: 'Scanning mode: QR code', markup: '<i class="fa-solid fa-qrcode" style="font-size:15px;color:#ffffff;" aria-hidden="true"></i>' };
                     headerScannerIcon.innerHTML = scannerModeDetails.markup;
                     headerScannerIcon.title = scannerModeDetails.title;
                     headerScannerIcon.setAttribute('aria-label', scannerModeDetails.title);
