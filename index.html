@@ -1776,6 +1776,53 @@
                    down to the bottom edge of the browser viewport. */
                 const activePage = plantsActive ? plants : settings;
                 const pageRect = activePage.getBoundingClientRect();
+
+                /* Settings is a stack of top-level sections. Measuring every nested
+                   child catches full-height wrappers and accordion internals, which
+                   can push the calculated edge to the viewport bottom and suppress
+                   the slogan entirely. Use the final visible top-level Settings
+                   section instead, then account for the shared footer if it is on-screen. */
+                if (settingsActive) {
+                    const settingsSections = Array.from(settings.children).filter(element => {
+                        if (element.tagName === 'SCRIPT' || element.closest('.hidden, [hidden]')) return false;
+                        const style = getComputedStyle(element);
+                        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
+                        const rect = element.getBoundingClientRect();
+                        return rect.width > 0 && rect.height > 0;
+                    });
+                    const lastSection = settingsSections[settingsSections.length - 1];
+                    let settingsContentBottom = lastSection
+                        ? lastSection.getBoundingClientRect().bottom
+                        : pageRect.top;
+                    const settingsFooterItems = [
+                        footer.querySelector('button:first-child'),
+                        document.getElementById('desktop-footer-logout'),
+                        document.getElementById('app-footer-sync-info')
+                    ];
+                    settingsFooterItems.forEach(element => {
+                        if (!element || getComputedStyle(element).display === 'none') return;
+                        const rect = element.getBoundingClientRect();
+                        if (rect.width > 0 && rect.height > 0
+                            && rect.top >= 0 && rect.bottom <= window.innerHeight) {
+                            settingsContentBottom = Math.max(settingsContentBottom, rect.bottom);
+                        }
+                    });
+                    if (settingsContentBottom >= window.innerHeight - 36) {
+                        desktopWatermark.style.setProperty('display', 'none', 'important');
+                        return;
+                    }
+                    const settingsY = (Math.max(0, settingsContentBottom) + window.innerHeight) / 2;
+                    Object.entries({
+                        display: 'block', position: 'fixed', left: '12px', right: '12px',
+                        width: 'auto', top: settingsY + 'px', transform: 'translateY(-50%)',
+                        margin: '0', padding: '0', 'z-index': '10',
+                        color: 'rgba(41,75,52,0.38)', 'font-size': '10px',
+                        'font-weight': '600', 'letter-spacing': '0.22em',
+                        'text-align': 'center', 'line-height': '1.4',
+                        'pointer-events': 'none', 'user-select': 'none'
+                    }).forEach(([property, value]) => desktopWatermark.style.setProperty(property, value, 'important'));
+                    return;
+                }
                 /* Ignore page-sized layout wrappers: they stretch to the bottom of
                    the scroll area and incorrectly make the slogan appear pinned. */
                 const candidates = Array.from(activePage.querySelectorAll('*')).filter(element => {
