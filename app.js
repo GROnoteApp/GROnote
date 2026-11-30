@@ -520,15 +520,17 @@
             if (!currentUser || currentUser.id !== requestedUserId) return null;
             currentUser = data.user || currentUser;
             const metadata = currentUser.user_metadata || {};
+            // The sign-in email is authoritative in Supabase Auth, not profile metadata.
+            // Always refresh the Profile field even when other profile preferences are dirty.
+            const loginEmailInput = document.getElementById('setting-login-email');
+            if (loginEmailInput) loginEmailInput.value = currentUser.email || '';
             if (!pending.profileDirty) {
                 // Missing metadata is not an instruction to erase this account's local profile.
                 appSettings.username = typeof metadata.username === 'string' && metadata.username.trim() ? metadata.username.trim() : (appSettings.username || '@kitchengardener');
                 appSettings.notificationEmail = currentUser.email || '';
                 setFloraAccountItem('flora_settings', JSON.stringify(appSettings));
                 const usernameInput = document.getElementById('setting-username');
-                const loginEmailInput = document.getElementById('setting-login-email');
                 if (usernameInput) usernameInput.value = appSettings.username;
-                if (loginEmailInput) loginEmailInput.value = currentUser.email || '';
                 applyBranding();
                 updateMobileWelcomeGreeting();
             }
