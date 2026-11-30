@@ -4208,6 +4208,12 @@
                 if (archiveView === 'archived') settingsTab.style.setProperty('display', 'none', 'important');
                 else settingsTab.style.removeProperty('display');
             }
+            const compostBackTab = document.getElementById('tab-compost-back-to-plants');
+            if (compostBackTab) {
+                compostBackTab.classList.toggle('hidden', archiveView !== 'archived');
+                if (archiveView === 'archived') compostBackTab.style.setProperty('display', 'flex', 'important');
+                else compostBackTab.style.setProperty('display', 'none', 'important');
+            }
             const activeTab = document.getElementById('active-plants-tab');
             const archivedTab = document.getElementById('archived-plants-tab');
             if (archivedTab) {
