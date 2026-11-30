@@ -2373,7 +2373,7 @@
             const requestedEmail = String(emailInput?.value || '').trim().toLowerCase();
             const currentEmail = String(currentUser.email || '').trim().toLowerCase();
 
-            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(requestedEmail)) {
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)) {
                 alert('Please enter a valid sign-in email address.');
                 emailInput?.focus();
                 return;
