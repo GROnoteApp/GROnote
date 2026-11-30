@@ -4201,7 +4201,13 @@
                 renderPlantLocationControls();
             }
             const settingsTab = document.getElementById('tab-settings');
-            if (settingsTab) settingsTab.classList.toggle('hidden', archiveView === 'archived');
+            if (settingsTab) {
+                settingsTab.classList.toggle('hidden', archiveView === 'archived');
+                /* Mobile navigation styles apply display:flex!important to every
+                   tab, so explicitly override that rule while in the Compost bin. */
+                if (archiveView === 'archived') settingsTab.style.setProperty('display', 'none', 'important');
+                else settingsTab.style.removeProperty('display');
+            }
             const activeTab = document.getElementById('active-plants-tab');
             const archivedTab = document.getElementById('archived-plants-tab');
             if (archivedTab) {
