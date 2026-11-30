@@ -1,0 +1,32 @@
+name: Generate Android PWA icon
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'gronote-app-icon-192.svg'
+      - '.github/workflows/generate-pwa-icon.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render-icon:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Render a genuine 192 x 192 PNG from the existing GROnote artwork
+        run: |
+          npm install --no-save sharp
+          node -e "require('sharp')('gronote-app-icon-192.svg').resize(192, 192, { fit: 'fill' }).png().toFile('gronote-app-icon-192.png').then(() => console.log('Created 192 x 192 PNG'))"
+      - name: Commit generated icon
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: 'Add rendered 192px Android PWA icon'
+          file_pattern: gronote-app-icon-192.png
