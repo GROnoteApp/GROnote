@@ -5480,6 +5480,36 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
     align-items: center !important;
 }
 </style>
+<style id="gronote-settings-collapsed-card-height-40">
+/* The visible collapsed Settings rows are the complete clickable cards, not just their inner text controls. */
+#view-settings #growing-locations-settings:has(> #growing-locations-toggle[aria-expanded="false"]),
+#view-settings #my-plant-library-settings:has(> #my-plant-library-toggle[aria-expanded="false"]),
+#view-settings #scanner-preference-settings:not([open]),
+#view-settings #profile-settings:not([open]),
+#view-settings #supabase-cloud-admin-settings:not([open]) {
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    box-sizing: border-box !important;
+    padding: 0 16px !important;
+    overflow: hidden !important;
+}
+#view-settings #growing-locations-settings > #growing-locations-toggle,
+#view-settings #my-plant-library-settings > #my-plant-library-toggle,
+#view-settings #scanner-preference-settings:not([open]) > summary,
+#view-settings #profile-settings:not([open]) > summary,
+#view-settings #supabase-cloud-admin-settings:not([open]) > summary {
+    display: flex !important;
+    width: 100% !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    box-sizing: border-box !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    align-items: center !important;
+}
+</style>
 </body>
 </html>
 
