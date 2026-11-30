@@ -1,0 +1,61 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
+function dateOnly(d: Date): string { return d.toISOString().slice(0, 10); }
+function isoWeekKey(date: Date): string {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return d.getUTCFullYear() + "-W" + String(Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7)).padStart(2, "0");
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
+  const url = Deno.env.get("SUPABASE_URL"), serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) return Response.json({ error: "Server configuration is incomplete" }, { status: 500, headers: corsHeaders });
+  // This is a scheduled, cross-account maintenance task. A normal user JWT must never invoke it.
+  if (req.headers.get("Authorization") !== `Bearer ${serviceKey}`) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+
+  const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
+  const now = new Date();
+  const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  const start = new Date(monday); start.setUTCDate(start.getUTCDate() - 7);
+  const end = new Date(monday);
+  const startIso = start.toISOString(), endIso = end.toISOString();
+  const week = isoWeekKey(start);
+
+  const { data: readings, error: readError } = await supabase.from("govee_sensor_readings")
+    .select("recorded_at, temperature, humidity").gte("recorded_at", startIso).lt("recorded_at", endIso);
+  if (readError) return Response.json({ error: readError.message }, { status: 500, headers: corsHeaders });
+  const temps = (readings || []).map((r: any) => Number(r.temperature)).filter(Number.isFinite);
+  const humidities = (readings || []).map((r: any) => Number(r.humidity)).filter(Number.isFinite);
+  const timestamps = (readings || []).map((r: any) => new Date(r.recorded_at).getTime()).filter(Number.isFinite);
+  const coverageOk = timestamps.length >= 500 && Math.min(...timestamps) <= start.getTime() + 30 * 60000 && Math.max(...timestamps) >= end.getTime() - 30 * 60000;
+  if (!temps.length || !humidities.length || !coverageOk) return Response.json({ ok: false, week, readings: (readings || []).length, error: "Insufficient coverage for a reliable full-week summary; no logs were written." }, { status: 200, headers: corsHeaders });
+
+  // Weekly Govee journal entries are created only for the account that owns the physical sensor.
+  const { data: plants, error: plantsError } = await supabase.from("plants")
+    .select("id,user_id,name,location")
+    .eq("user_id", "d794deda-cebc-4ae3-af49-554972256098")
+    .ilike("location", "Grow Tent");
+  if (plantsError) return Response.json({ error: plantsError.message }, { status: 500, headers: corsHeaders });
+  const startDate = dateOnly(start), endDate = dateOnly(new Date(end.getTime() - 1));
+  const text = [
+    "Weekly Govee Grow Tent sensor summary (" + startDate + " to " + endDate + ")",
+    "Temperature: high " + Math.max(...temps).toFixed(1) + "°C · low " + Math.min(...temps).toFixed(1) + "°C",
+    "Humidity: high " + Math.max(...humidities).toFixed(0) + "% · low " + Math.min(...humidities).toFixed(0) + "%",
+    "Based on " + readings!.length + " stored sensor readings."
+  ].join("\n");
+  const records = (plants || []).map((plant: any) => ({
+    id: "govee-week-" + week + "-" + plant.id,
+    plant_id: plant.id, user_id: plant.user_id, date: now.toISOString(),
+    type: "Weekly Govee Sensor Summary", text, photos: []
+  }));
+  if (records.length) {
+    const { error: upsertError } = await supabase.from("plant_logs").upsert(records, { onConflict: "id" });
+    if (upsertError) return Response.json({ error: upsertError.message }, { status: 500, headers: corsHeaders });
+  }
+  return Response.json({ ok: true, week, period: { start: startDate, end: endDate }, readings: readings!.length, plantsLogged: records.length }, { headers: corsHeaders });
+});
