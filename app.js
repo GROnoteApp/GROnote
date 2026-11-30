@@ -852,6 +852,39 @@
             }
         }
 
+        function formatGROnoteSyncTime(value) {
+            if (!value) return 'Not synced yet';
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return 'Not synced yet';
+            return date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+        }
+
+        function renderSettingsSyncDetails() {
+            const lastSync = document.getElementById('settings-last-synced');
+            if (lastSync) {
+                let syncedAt = null;
+                try { syncedAt = getFloraSyncQueue()?.syncedAt || null; } catch (_) {}
+                lastSync.textContent = formatGROnoteSyncTime(syncedAt);
+            }
+        }
+
+        async function loadGROnoteAppVersion() {
+            const versionEl = document.getElementById('settings-app-version');
+            if (!versionEl) return;
+            try {
+                const response = await fetch('https://api.github.com/repos/GROnoteApp/GROnote/commits/main', {
+                    cache: 'no-store',
+                    headers: { 'Accept': 'application/vnd.github+json' }
+                });
+                if (!response.ok) throw new Error('Version unavailable');
+                const commit = await response.json();
+                const version = String(commit.sha || '').slice(0, 7);
+                versionEl.textContent = version ? version : 'Unavailable';
+            } catch (_) {
+                versionEl.textContent = 'Unavailable';
+            }
+        }
+
         function updateSyncBadge(mode, text) {
             const badge = document.getElementById('cloud-sync-badge');
             const icon = document.getElementById('cloud-sync-icon');
@@ -867,6 +900,16 @@
             }
 
             if (label) label.textContent = text;
+            if (mode === 'cloud' && /synced/i.test(String(text || ''))) {
+                try {
+                    const queue = getFloraSyncQueue();
+                    queue.syncedAt = new Date().toISOString();
+                    saveFloraSyncQueue(queue);
+                } catch (_) {}
+            }
+            if (mode === 'cloud' && /synced/i.test(String(text || ''))) {
+                renderSettingsSyncDetails();
+            }
             if (mode === 'cloud') {
                 badge.className = "text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/30 text-emerald-100 border border-emerald-300/40 flex items-center space-x-1";
                 icon.className = "fa-solid fa-cloud";
@@ -883,6 +926,9 @@
                 }
             }
         }
+
+        renderSettingsSyncDetails();
+        void loadGROnoteAppVersion();
 
         window.addEventListener('offline', () => {
             updateSyncBadge('local', 'Offline · Local Only');
