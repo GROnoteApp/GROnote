@@ -773,8 +773,11 @@
             if (!currentUser?.id) return;
             const activityKey = () => currentUser?.id ? 'gronote_last_activity_' + currentUser.id : '';
             const readLastActivity = () => {
-                try { return Number(localStorage.getItem(activityKey())) || Date.now(); } catch (_) { return Date.now(); }
+                try { return Number(localStorage.getItem(activityKey())) || 0; } catch (_) { return 0; }
             };
+            try {
+                if (!readLastActivity()) localStorage.setItem(activityKey(), String(Date.now()));
+            } catch (_) {}
             if (Date.now() - readLastActivity() >= FLORA_IDLE_TIMEOUT_MS) {
                 void expireGROnoteIdleSession();
                 return;
