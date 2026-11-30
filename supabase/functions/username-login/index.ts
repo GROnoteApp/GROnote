@@ -8,7 +8,13 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
   try {
-    const body = await req.json();
+    const contentLength = Number(req.headers.get("content-length") || 0);
+    if (contentLength > 8192) return Response.json({ error: "Request is too large" }, { status: 413, headers: corsHeaders });
+    const rawBody = await req.text();
+    if (rawBody.length > 8192) return Response.json({ error: "Request is too large" }, { status: 413, headers: corsHeaders });
+    let body: any;
+    try { body = JSON.parse(rawBody); }
+    catch { return Response.json({ error: "Invalid request" }, { status: 400, headers: corsHeaders }); }
     const normalizedUsername = typeof body?.username === "string" ? body.username.trim().replace(/^@/, "").toLowerCase() : "";
     const password = typeof body?.password === "string" ? body.password : "";
     if (!/^[a-z0-9._-]{3,24}$/.test(normalizedUsername) || !password || password.length > 1024) {
