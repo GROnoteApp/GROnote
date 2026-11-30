@@ -1745,6 +1745,14 @@
             mobileWatermark.setAttribute('aria-hidden', 'true');
             document.body.appendChild(mobileWatermark);
         }
+        let desktopWatermark = document.getElementById('gronote-desktop-watermark');
+        if (!desktopWatermark) {
+            desktopWatermark = document.createElement('p');
+            desktopWatermark.id = 'gronote-desktop-watermark';
+            desktopWatermark.textContent = 'GROW. RECORD. REMEMBER.';
+            desktopWatermark.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(desktopWatermark);
+        }
 
         const update = () => {
             const plants = document.getElementById('view-plants');
@@ -1755,32 +1763,50 @@
 
             if (!mobile) {
                 mobileWatermark.style.setProperty('display', 'none', 'important');
+                footerWatermark.style.setProperty('display', 'none', 'important');
 
-                /* On desktop, centre the slogan in the open vertical space between
-                   the last visible object on the active page and the bottom edge
-                   of the viewport. Measure the actual visible content so this
-                   works on both Plants (including Compost) and Settings. */
                 if (!plantsActive && !settingsActive) {
-                    footerWatermark.style.setProperty('display', 'none', 'important');
+                    desktopWatermark.style.setProperty('display', 'none', 'important');
                     return;
                 }
+
+                /* Use a standalone body-level element so footer flex/grid rules
+                   cannot move the desktop slogan. Find the lowest visible page
+                   content object, then centre the slogan in the remaining space
+                   down to the bottom edge of the browser viewport. */
                 const activePage = plantsActive ? plants : settings;
-                const visibleObjects = Array.from(activePage.querySelectorAll('*')).filter(element => {
+                const pageRect = activePage.getBoundingClientRect();
+                const candidates = Array.from(activePage.querySelectorAll('*')).filter(element => {
+                    if (element === desktopWatermark || element.closest('#gronote-desktop-watermark')) return false;
+                    if (element.closest('.hidden, [hidden]')) return false;
                     const style = getComputedStyle(element);
                     if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
-                    if (element.closest('[hidden]')) return false;
                     const rect = element.getBoundingClientRect();
-                    return rect.width > 0 && rect.height > 0;
+                    return rect.width > 0 && rect.height > 0
+                        && rect.bottom > Math.max(0, pageRect.top)
+                        && rect.top < window.innerHeight;
                 });
-                let contentBottom = activePage.getBoundingClientRect().top;
-                visibleObjects.forEach(element => {
+                let contentBottom = Math.max(0, pageRect.top);
+                candidates.forEach(element => {
                     const rect = element.getBoundingClientRect();
-                    if (rect.bottom > contentBottom) contentBottom = rect.bottom;
+                    contentBottom = Math.max(contentBottom, Math.min(rect.bottom, window.innerHeight));
+                });
+
+                /* Include the shared footer controls when they are displayed on
+                   the active page, as they are the final objects on some screens. */
+                const feedbackButton = footer.querySelector('button:first-child');
+                const logoutButton = document.getElementById('desktop-footer-logout');
+                [feedbackButton, logoutButton].forEach(element => {
+                    if (!element || getComputedStyle(element).display === 'none') return;
+                    const rect = element.getBoundingClientRect();
+                    if (rect.width > 0 && rect.height > 0 && rect.top < window.innerHeight) {
+                        contentBottom = Math.max(contentBottom, Math.min(rect.bottom, window.innerHeight));
+                    }
                 });
 
                 const viewportBottom = window.innerHeight;
-                if (!Number.isFinite(contentBottom) || contentBottom < 0 || contentBottom >= viewportBottom - 24) {
-                    footerWatermark.style.setProperty('display', 'none', 'important');
+                if (contentBottom >= viewportBottom - 36) {
+                    desktopWatermark.style.setProperty('display', 'none', 'important');
                     return;
                 }
                 const y = (contentBottom + viewportBottom) / 2;
@@ -1793,6 +1819,7 @@
                     top: y + 'px',
                     transform: 'translateY(-50%)',
                     margin: '0',
+                    padding: '0',
                     'z-index': '10',
                     color: 'rgba(41,75,52,0.38)',
                     'font-size': '10px',
@@ -1802,7 +1829,7 @@
                     'line-height': '1.4',
                     'pointer-events': 'none',
                     'user-select': 'none'
-                }).forEach(([property, value]) => footerWatermark.style.setProperty(property, value, 'important'));
+                }).forEach(([property, value]) => desktopWatermark.style.setProperty(property, value, 'important'));
                 return;
             }
 
