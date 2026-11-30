@@ -2115,3 +2115,15 @@ textarea {
 
 
 
+
+
+/* Compost journals are read-only: remove the growth-entry composer and
+   per-entry overflow menus entirely, rather than leaving empty menu triggers. */
+#journal-modal.journal-compost-readonly #journal-log-form-title,
+#journal-modal.journal-compost-readonly #journal-log-form-title + * {
+    display: none !important;
+}
+#journal-modal.journal-compost-readonly form[onsubmit*="handleJournalLogSubmit"],
+#journal-modal.journal-compost-readonly #journal-logs-container details {
+    display: none !important;
+}
