@@ -6709,9 +6709,14 @@
                 if (!control.hasAttribute('data-gro-original-disabled')) {
                     control.setAttribute('data-gro-original-disabled', control.disabled ? 'true' : 'false');
                 }
-                const isClose = control.id === 'journal-close-button' || /closeJournalModal/.test(control.getAttribute('onclick') || '');
-                const isPdfExport = /downloadPlantJournalPDF/.test(control.getAttribute('onclick') || '');
-                control.disabled = readOnly ? !(isClose || isPdfExport) : control.getAttribute('data-gro-original-disabled') === 'true';
+                const onclick = control.getAttribute('onclick') || '';
+                const isClose = control.id === 'journal-close-button' || /closeJournalModal/.test(onclick);
+                const isPdfExport = /downloadPlantJournalPDF/.test(onclick);
+                const isCompostAction = /togglePlantArchive|promptDeletePlant/.test(onclick);
+                const isOptionsToggle = control.tagName === 'SUMMARY' && control.closest('#journal-options-menu');
+                control.disabled = readOnly
+                    ? !(isClose || isPdfExport || isCompostAction || isOptionsToggle)
+                    : control.getAttribute('data-gro-original-disabled') === 'true';
                 if (control.matches('input, textarea')) {
                     if (!control.hasAttribute('data-gro-original-readonly')) {
                         control.setAttribute('data-gro-original-readonly', control.readOnly ? 'true' : 'false');
@@ -6722,7 +6727,7 @@
                 else control.removeAttribute('aria-disabled');
             });
             const options = document.getElementById('journal-options-menu');
-            if (options) { options.open = false; options.classList.toggle('hidden', readOnly); }
+            if (options) options.open = false;
             ['journal-plant-details-editor', 'journal-amount-editor'].forEach(id => {
                 const editor = document.getElementById(id);
                 if (editor && readOnly) editor.classList.add('hidden');
