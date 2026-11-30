@@ -2215,9 +2215,15 @@
                         content: String(dataUrl).split(',')[1]
                     };
                 }
+                const { data: feedbackAuth } = await supabaseClient.auth.getSession();
+                const feedbackToken = feedbackAuth?.session?.access_token;
+                if (!feedbackToken) throw new Error('Please sign in again before sending feedback.');
                 const response = await fetch('https://symklyxbcztdsmktvhgj.supabase.co/functions/v1/send-app-feedback', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + feedbackToken
+                    },
                     body: JSON.stringify({ message, screenshot })
                 });
                 const result = await response.json().catch(() => ({}));
