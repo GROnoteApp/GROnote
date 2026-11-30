@@ -30,6 +30,19 @@ Deno.serve(async (req: Request) => {
   if (user.app_metadata?.role !== "admin") return reply({ error: "Administrator access required" }, 403);
 
   const admin = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
+  // getUser above verifies the token signature; inspect its verified AAL claim before
+  // allowing a privileged service-role operation for an MFA-protected administrator.
+  const tokenClaims = (() => {
+    try {
+      const segment = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(atob(segment));
+    } catch { return null; }
+  })();
+  const { data: mfaRequired, error: mfaLookupError } = await admin.rpc("gronote_user_has_verified_mfa", { p_user_id: user.id });
+  if (mfaLookupError) return reply({ error: "Administrator security check is temporarily unavailable" }, 503);
+  if (mfaRequired === true && tokenClaims?.aal !== "aal2") {
+    return reply({ error: "Complete authenticator verification before using administrator tools" }, 403);
+  }
   try {
     // Rate-limit all administrator operations by the verified administrator account.
     const { data: allowed, error: rateError } = await admin.rpc("consume_edge_rate_limit", {
