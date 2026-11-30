@@ -1782,8 +1782,15 @@
                 }
                 contentBottom = lastRect.bottom;
             } else {
+                /* In Settings, centre below the final visible footer detail.
+                   The Last synced / Version row sits below Feedback & comments,
+                   so it is the lower edge to measure when that row is visible. */
+                const syncInfo = document.getElementById('app-footer-sync-info');
                 const feedback = footer.querySelector('button:first-child');
-                if (feedback && getComputedStyle(feedback).display !== 'none') {
+                if (syncInfo && getComputedStyle(syncInfo).display !== 'none'
+                    && syncInfo.getBoundingClientRect().height > 0) {
+                    contentBottom = syncInfo.getBoundingClientRect().bottom;
+                } else if (feedback && getComputedStyle(feedback).display !== 'none') {
                     contentBottom = feedback.getBoundingClientRect().bottom;
                 } else {
                     contentBottom = settings.getBoundingClientRect().bottom;
@@ -1791,7 +1798,7 @@
             }
 
             /* Centre the watermark precisely halfway between the last plant
-               card (or Settings content) and the top edge of the navigation. */
+               card (or final visible Settings footer item) and the top edge of the navigation. */
             const gapTop = Number.isFinite(contentBottom) ? contentBottom : 16;
             const gapBottom = navTop;
             const y = (gapTop + gapBottom) / 2;
