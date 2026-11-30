@@ -1755,7 +1755,54 @@
 
             if (!mobile) {
                 mobileWatermark.style.setProperty('display', 'none', 'important');
-                footerWatermark.style.display = (plantsActive || settingsActive) ? 'block' : 'none';
+
+                /* On desktop, centre the slogan in the open vertical space between
+                   the last visible object on the active page and the bottom edge
+                   of the viewport. Measure the actual visible content so this
+                   works on both Plants (including Compost) and Settings. */
+                if (!plantsActive && !settingsActive) {
+                    footerWatermark.style.setProperty('display', 'none', 'important');
+                    return;
+                }
+                const activePage = plantsActive ? plants : settings;
+                const visibleObjects = Array.from(activePage.querySelectorAll('*')).filter(element => {
+                    const style = getComputedStyle(element);
+                    if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
+                    if (element.closest('[hidden]')) return false;
+                    const rect = element.getBoundingClientRect();
+                    return rect.width > 0 && rect.height > 0;
+                });
+                let contentBottom = activePage.getBoundingClientRect().top;
+                visibleObjects.forEach(element => {
+                    const rect = element.getBoundingClientRect();
+                    if (rect.bottom > contentBottom) contentBottom = rect.bottom;
+                });
+
+                const viewportBottom = window.innerHeight;
+                if (!Number.isFinite(contentBottom) || contentBottom < 0 || contentBottom >= viewportBottom - 24) {
+                    footerWatermark.style.setProperty('display', 'none', 'important');
+                    return;
+                }
+                const y = (contentBottom + viewportBottom) / 2;
+                Object.entries({
+                    display: 'block',
+                    position: 'fixed',
+                    left: '12px',
+                    right: '12px',
+                    width: 'auto',
+                    top: y + 'px',
+                    transform: 'translateY(-50%)',
+                    margin: '0',
+                    'z-index': '10',
+                    color: 'rgba(41,75,52,0.38)',
+                    'font-size': '10px',
+                    'font-weight': '600',
+                    'letter-spacing': '0.22em',
+                    'text-align': 'center',
+                    'line-height': '1.4',
+                    'pointer-events': 'none',
+                    'user-select': 'none'
+                }).forEach(([property, value]) => footerWatermark.style.setProperty(property, value, 'important'));
                 return;
             }
 
