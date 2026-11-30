@@ -2140,3 +2140,9 @@ textarea {
 #journal-modal.journal-compost-readonly #journal-header-actions button[onclick*="openAiGrowingGuide"] {
     display: none !important;
 }
+
+
+/* Compost-only: tighten the gap above the Growth History Timeline heading. */
+#journal-modal.journal-compost-readonly #journal-header ~ div > div.border-t.border-slate-200:has(> h4) {
+    padding-top: 0.5rem !important;
+}
