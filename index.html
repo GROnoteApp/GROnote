@@ -5518,3 +5518,35 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
   }
 }
 </style>
+
+
+<style id="gronote-settings-section-heading-height-final">
+/* Give each of the five Settings section heading controls the same fixed 40px height. */
+#view-settings #growing-locations-settings > #growing-locations-toggle,
+#view-settings #my-plant-library-settings > #my-plant-library-toggle,
+#view-settings #scanner-preference-settings > summary,
+#view-settings #profile-settings > summary,
+#view-settings #supabase-cloud-admin-settings > summary {
+    display: flex !important;
+    width: 100% !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    line-height: normal !important;
+    flex: 0 0 40px !important;
+}
+#view-settings #growing-locations-settings > #growing-locations-toggle *,
+#view-settings #my-plant-library-settings > #my-plant-library-toggle *,
+#view-settings #scanner-preference-settings > summary *,
+#view-settings #profile-settings > summary *,
+#view-settings #supabase-cloud-admin-settings > summary * {
+    box-sizing: border-box;
+}
+</style>
+
