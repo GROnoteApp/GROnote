@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'gronote-app-icon-192.svg'
+      - 'manifest.webmanifest'
+      - 'service-worker.js'
       - '.github/workflows/generate-pwa-icon.yml'
   workflow_dispatch:
 
