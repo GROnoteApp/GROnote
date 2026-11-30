@@ -943,7 +943,8 @@
                 queue.userId = currentUser.id;
                 queue.syncedAt = new Date().toISOString();
                 saveFloraSyncQueue(queue);
-                renderSettingsSyncDetails();
+                bindGROnoteHeaderDetails();
+        renderSettingsSyncDetails();
             } catch (error) {
                 console.warn('Could not save GROnote last-sync time:', error);
             }
@@ -978,6 +979,82 @@
                     : 'Unavailable';
             } catch (_) {
                 versionEl.textContent = '1.0.1';
+            }
+        }
+
+        function showGROnoteHeaderDetails(type) {
+            const panel = document.getElementById('header-icon-details');
+            const title = document.getElementById('header-icon-details-title');
+            const copy = document.getElementById('header-icon-details-copy');
+            const scannerButton = document.getElementById('header-scanner-mode-icon');
+            const cloudButton = document.getElementById('header-cloud-info-button');
+            if (!panel || !title || !copy) return;
+            const isOpen = !panel.classList.contains('hidden') && panel.dataset.type === type;
+            panel.classList.add('hidden');
+            if (scannerButton) scannerButton.setAttribute('aria-expanded', 'false');
+            if (cloudButton) cloudButton.setAttribute('aria-expanded', 'false');
+            if (isOpen) return;
+
+            if (type === 'scanner') {
+                const preference = appSettings?.scannerPreference || 'nfc';
+                title.textContent = 'Scanning details';
+                copy.textContent = preference === 'nfc'
+                    ? 'NFC scanning is selected. Hold your phone near a GROnote NFC plant tag to scan it.'
+                    : preference === 'qr'
+                        ? 'QR scanning is selected. Open QR Scan and point your camera at a GROnote plant code.'
+                        : 'Scanning is turned off. You can choose NFC or QR scanning in your Profile settings.';
+                if (scannerButton) scannerButton.setAttribute('aria-expanded', 'true');
+            } else {
+                const connection = document.getElementById('supabase-connection-status');
+                const queue = typeof getFloraSyncQueue === 'function' ? getFloraSyncQueue() : null;
+                const online = navigator.onLine;
+                title.textContent = online && currentUser ? 'Cloud connection' : online ? 'Cloud status' : 'Offline storage';
+                copy.textContent = !online
+                    ? 'Your device is offline. GROnote is using local storage and will sync when your connection returns.'
+                    : currentUser
+                        ? ((connection?.textContent || 'Cloud connected') + (queue?.dirty ? ' There are changes waiting to sync.' : ' Your journal is connected to your GROnote cloud account.'))
+                        : 'You are not signed in to a cloud account. Your journal is currently stored on this device.';
+                if (cloudButton) cloudButton.setAttribute('aria-expanded', 'true');
+            }
+            panel.dataset.type = type;
+            panel.classList.remove('hidden');
+        }
+
+        function bindGROnoteHeaderDetails() {
+            const scannerButton = document.getElementById('header-scanner-mode-icon');
+            const cloudButton = document.getElementById('header-cloud-info-button');
+            const closeButton = document.getElementById('header-icon-details-close');
+            const panel = document.getElementById('header-icon-details');
+            if (scannerButton && !scannerButton.dataset.detailsBound) {
+                scannerButton.dataset.detailsBound = '1';
+                scannerButton.addEventListener('click', () => showGROnoteHeaderDetails('scanner'));
+            }
+            if (cloudButton && !cloudButton.dataset.detailsBound) {
+                cloudButton.dataset.detailsBound = '1';
+                cloudButton.addEventListener('click', () => showGROnoteHeaderDetails('cloud'));
+            }
+            if (closeButton && !closeButton.dataset.detailsBound) {
+                closeButton.dataset.detailsBound = '1';
+                closeButton.addEventListener('click', () => {
+                    panel?.classList.add('hidden');
+                    scannerButton?.setAttribute('aria-expanded', 'false');
+                    cloudButton?.setAttribute('aria-expanded', 'false');
+                });
+            }
+            if (!window.__gronoteHeaderDetailsOutsideBound) {
+                window.__gronoteHeaderDetailsOutsideBound = true;
+                document.addEventListener('click', event => {
+                    if (event.target.closest('#header-icon-details, #header-scanner-mode-icon, #header-cloud-info-button')) return;
+                    panel?.classList.add('hidden');
+                    scannerButton?.setAttribute('aria-expanded', 'false');
+                    cloudButton?.setAttribute('aria-expanded', 'false');
+                });
+                document.addEventListener('keydown', event => {
+                    if (event.key !== 'Escape') return;
+                    panel?.classList.add('hidden');
+                    scannerButton?.setAttribute('aria-expanded', 'false');
+                    cloudButton?.setAttribute('aria-expanded', 'false');
+                });
             }
         }
 
@@ -5053,8 +5130,9 @@
                         ? { title: 'Scanning mode: NFC', markup: '<img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="" class="object-contain" style="width:15px;height:15px;filter:brightness(0) saturate(100%) invert(79%) sepia(18%) saturate(590%) hue-rotate(292deg) brightness(101%) contrast(91%);" />' }
                         : { title: 'Scanning mode: QR code', markup: '<i class="fa-solid fa-qrcode" style="font-size:15px;color:#ffffff;" aria-hidden="true"></i>' };
                     headerScannerIcon.innerHTML = scannerModeDetails.markup;
-                    headerScannerIcon.title = scannerModeDetails.title;
-                    headerScannerIcon.setAttribute('aria-label', scannerModeDetails.title);
+                    headerScannerIcon.title = 'Tap for scanning details';
+                    headerScannerIcon.setAttribute('aria-label', 'Tap for scanning details');
+                    headerScannerIcon.setAttribute('aria-expanded', 'false');
                 }
             }
             const scannerTabIcon = document.getElementById('scanner-tab-icon');
