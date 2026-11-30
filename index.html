@@ -1399,18 +1399,11 @@
                         Log out
                     </button>
                 </div>
-            </section>
-
-            <section id="settings-app-information" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 shadow-sm">
-                <div class="flex items-center justify-between gap-4 py-1">
-                    <span class="text-sm text-slate-600 dark:text-slate-300">Last synced</span>
-                    <span id="settings-last-synced" class="text-sm font-medium text-[#294b34] dark:text-emerald-200 text-right">Not synced yet</span>
-                </div>
-                <div class="flex items-center justify-between gap-4 border-t border-slate-100 dark:border-slate-700 mt-2 pt-3">
-                    <span class="text-sm text-slate-600 dark:text-slate-300">Version</span>
-                    <span id="settings-app-version" class="text-sm font-medium text-[#294b34] dark:text-emerald-200" aria-live="polite">Checking…</span>
-                </div>
-
+                <p class="mt-2 text-center text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    Last synced <span id="settings-last-synced" class="font-medium text-[#294b34] dark:text-emerald-200">Not synced yet</span>
+                    <span class="mx-1" aria-hidden="true">·</span>
+                    Version <span id="settings-app-version" class="font-medium text-[#294b34] dark:text-emerald-200" aria-live="polite">Checking…</span>
+                </p>
             </section>
 
             <!-- Scanner Preference Settings -->
