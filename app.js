@@ -2978,6 +2978,14 @@
             // Feedback & comments footer remains available on every page.
             const feedbackFooter = document.getElementById('app-feedback-footer');
             if (feedbackFooter) feedbackFooter.classList.toggle('gronote-settings-active', tabId === 'settings');
+            // The mobile Back to Plants action belongs only to the Compost view.
+            // Hide it immediately when navigating to Settings or any other tab;
+            // renderPlants() will show it again only when Compost is active.
+            const compostBackTab = document.getElementById('tab-compost-back-to-plants');
+            if (compostBackTab && tabId !== 'plants') {
+                compostBackTab.classList.add('hidden');
+                compostBackTab.style.setProperty('display', 'none', 'important');
+            }
             // Remember the selected page so returning to the browser tab or refreshing
             // the app restores the same main section on desktop and mobile.
             try {
