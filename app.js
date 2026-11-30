@@ -1136,6 +1136,7 @@
                             return syncPendingFloraChanges();
                         }).catch(error => console.warn('GROnote background location refresh failed:', error));
                     } else {
+                        stopGROnoteIdleProtection();
                         currentUser = null;
                         resetFloraAccountStateForSignedOut();
                         if (plantLocationsRealtimeChannel) {
