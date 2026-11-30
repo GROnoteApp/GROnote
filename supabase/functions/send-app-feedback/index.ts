@@ -1,0 +1,91 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const allowedImageTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+const maxScreenshotBytes = 5 * 1024 * 1024;
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const authorization = req.headers.get("Authorization") || "";
+    const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+    if (!supabaseUrl || !anonKey || !token) {
+      return Response.json({ error: "Please sign in before sending feedback." }, { status: 401, headers: corsHeaders });
+    }
+    const authClient = createClient(supabaseUrl, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: { user }, error: authError } = await authClient.auth.getUser(token);
+    if (authError || !user) {
+      return Response.json({ error: "Your session has expired. Please sign in again." }, { status: 401, headers: corsHeaders });
+    }
+    const body = await req.json();
+    const message = typeof body?.message === "string" ? body.message.trim() : "";
+    if (body?.website) return Response.json({ ok: true }, { headers: corsHeaders }); // honeypot
+    if (!message || message.length > 5000) {
+      return Response.json({ error: "Please enter a message of up to 5,000 characters." }, { status: 400, headers: corsHeaders });
+    }
+
+    const attachments: Array<{ filename: string; content: string }> = [];
+    if (body?.screenshot != null) {
+      const screenshot = body.screenshot;
+      const contentType = typeof screenshot?.contentType === "string" ? screenshot.contentType : "";
+      const content = typeof screenshot?.content === "string" ? screenshot.content : "";
+      const rawFilename = typeof screenshot?.filename === "string" ? screenshot.filename : "gronote-screenshot";
+      const filename = rawFilename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120) || "gronote-screenshot";
+
+      if (!allowedImageTypes.has(contentType) || !content || !/^[A-Za-z0-9+/]+={0,2}$/.test(content)) {
+        return Response.json({ error: "Please attach a valid PNG, JPG or WebP screenshot." }, { status: 400, headers: corsHeaders });
+      }
+      let decodedBytes = 0;
+      try {
+        decodedBytes = atob(content).length;
+      } catch {
+        return Response.json({ error: "The screenshot file could not be read. Please try attaching it again." }, { status: 400, headers: corsHeaders });
+      }
+      if (decodedBytes > maxScreenshotBytes) {
+        return Response.json({ error: "The screenshot must be 5 MB or smaller." }, { status: 400, headers: corsHeaders });
+      }
+      const extension = contentType === "image/jpeg" ? ".jpg" : contentType === "image/webp" ? ".webp" : ".png";
+      const safeFilename = /\.(png|jpe?g|webp)$/i.test(filename) ? filename : filename + extension;
+      attachments.push({ filename: safeFilename, content });
+    }
+
+    const apiKey = Deno.env.get("RESEND_API_KEY");
+    if (!apiKey) {
+      console.error("RESEND_API_KEY is not configured");
+      return Response.json({ error: "Feedback email is not configured yet. Please try again later." }, { status: 503, headers: corsHeaders });
+    }
+
+    const emailPayload: Record<string, unknown> = {
+      from: "GROnote Feedback <feedback@mail.gronote.co.uk>",
+      to: ["markriches.mail@gmail.com"],
+      subject: "GROnote app feedback",
+      text: message,
+    };
+    if (attachments.length) emailPayload.attachments = attachments;
+
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify(emailPayload),
+    });
+    if (!response.ok) {
+      const detail = await response.text();
+      console.error("Resend request failed", response.status, detail);
+      return Response.json({ error: "Your feedback could not be sent. Please try again shortly." }, { status: 502, headers: corsHeaders });
+    }
+    return Response.json({ ok: true }, { headers: corsHeaders });
+  } catch (error) {
+    console.error("Feedback handler error", error);
+    return Response.json({ error: "Unable to send feedback right now. Please try again." }, { status: 500, headers: corsHeaders });
+  }
+});
