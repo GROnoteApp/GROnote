@@ -21,9 +21,24 @@ Deno.serve(async (req: Request) => {
       console.error("Username login configuration is missing required Supabase environment variables.");
       return Response.json({ error: "Sign-in is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
+    // Apply independent IP and username limits before doing any account lookup.
+    const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") ||
+      (req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
+    const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const [ipLimit, usernameLimit] = await Promise.all([
+      admin.rpc("consume_edge_rate_limit", { p_key: "login-ip:" + ip, p_max_attempts: 30, p_window_seconds: 900 }),
+      admin.rpc("consume_edge_rate_limit", { p_key: "login-user:" + normalizedUsername, p_max_attempts: 8, p_window_seconds: 900 })
+    ]);
+    if (ipLimit.error || usernameLimit.error) {
+      console.error("Login rate-limit check failed:", ipLimit.error || usernameLimit.error);
+      return Response.json({ error: "Sign-in is temporarily unavailable." }, { status: 503, headers: corsHeaders });
+    }
+    if (ipLimit.data !== true || usernameLimit.data !== true) {
+      return Response.json({ error: "Too many sign-in attempts. Please wait and try again." }, { status: 429, headers: corsHeaders });
+    }
+
     // Resolve only the requested username through the private username index.
     // Never enumerate or return the Auth user directory.
-    const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: usernameRow, error: lookupError } = await admin.from("gronote_usernames")
       .select("user_id").eq("username_key", normalizedUsername).maybeSingle();
     if (lookupError) {
