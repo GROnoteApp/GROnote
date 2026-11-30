@@ -1153,10 +1153,12 @@
                     const id = escapeFloraAdminText(user.id);
                     const email = escapeFloraAdminText(user.email || '(no email)');
                     const username = escapeFloraAdminText(user.username || 'Not set');
+                    const encodedUserId = encodeInlineArgument(user.id);
+                    const encodedUserEmail = encodeInlineArgument(user.email || '');
                     const status = user.disabled ? 'Disabled' : (user.registration_pending ? 'Registration not completed' : 'Active');
                     const statusClass = user.disabled ? 'text-slate-500' : (user.registration_pending ? 'text-amber-700' : 'text-[#31583b]');
                     const action = user.disabled ? 'enable' : 'disable';
-                    const button = user.role === 'admin' ? '' : `<div class="flex flex-wrap gap-2"><button type="button" onclick="setFloraAdminUserStatus('${id}','${action}')" class="rounded-lg border border-[#d9ddcf] bg-[#e4eadf] px-3 py-1.5 text-xs font-semibold text-[#294b34]">${user.disabled ? 'Re-enable' : 'Disable'}</button><button type="button" onclick="deleteFloraAdminUser('${id}','${email}')" class="rounded-lg border border-[#d9ddcf] bg-[#fffef9] px-3 py-1.5 text-xs font-semibold text-[#81334f]">Delete account</button></div>`;
+                    const button = user.role === 'admin' ? '' : `<div class="flex flex-wrap gap-2"><button type="button" onclick="setFloraAdminUserStatus(decodeURIComponent('${encodedUserId}'),'${action}')" class="rounded-lg border border-[#d9ddcf] bg-[#e4eadf] px-3 py-1.5 text-xs font-semibold text-[#294b34]">${user.disabled ? 'Re-enable' : 'Disable'}</button><button type="button" onclick="deleteFloraAdminUser(decodeURIComponent('${encodedUserId}'),decodeURIComponent('${encodedUserEmail}'))" class="rounded-lg border border-[#d9ddcf] bg-[#fffef9] px-3 py-1.5 text-xs font-semibold text-[#81334f]">Delete account</button></div>`;
                     return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-[#d9ddcf] bg-[#fffef9] p-3"><div class="min-w-0"><p class="break-all text-xs font-semibold text-[#294b34]">${email}</p><p class="text-[11px] text-[#526653]">Username: <span class="font-semibold text-slate-700">${username}</span></p><p class="text-[11px] text-slate-500">${user.role === 'admin' ? 'Administrator' : 'Gardener'}</p><p class="text-[11px] font-semibold ${statusClass}">${status}</p></div>${button}</div>`;
                 }).join('');
                 setFloraAdminStatus(`${users.length} account(s) loaded.`);
@@ -2650,7 +2652,7 @@
                 const isSelected = item.key === selectedKey;
                 const svgMarkup = MONOCHROME_VEG_SVGS[item.key] || MONOCHROME_VEG_SVGS.cucumber;
                 return `
-                    <button type="button" onclick="selectCropIcon('${item.key}', '${item.label.replace(/'/g, "\\'")}')" 
+                    <button type="button" onclick="selectCropIcon(decodeURIComponent('${encodeInlineArgument(item.key)}'), decodeURIComponent('${encodeInlineArgument(item.label)}'))" 
                         title="${item.label}"
                         class="p-1.5 rounded-xl flex items-center justify-center aspect-square transition crop-badge-container ${isSelected ? 'ring-2 ring-emerald-500' : ''}">
                         <div class="w-8 h-8">${svgMarkup}</div>
@@ -3457,7 +3459,7 @@
                                 <label class="block text-xs font-medium text-slate-600 dark:text-slate-300">Postcode for local weather</label>
                                 <div class="mt-1 flex items-center gap-2">
                                     <input type="text" value="${escapeHtml(locationPostcodes[location] || '')}" maxlength="12" autocomplete="postal-code" placeholder="e.g. WR14 2XX" data-location="${escapeHtml(location)}" onchange="saveOutdoorLocationPostcode(this.dataset.location, this.value)" ${locationPostcodeLocks[location] === false ? '' : 'disabled'} class="min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60" />
-                                    <button type="button" onclick="toggleOutdoorPostcodeLock('${escapeHtml(location)}')" class="flex h-9 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 ${locationPostcodeLocks[location] === false ? 'text-amber-600  dark:' : 'text-slate-500  dark:'}" aria-label="${locationPostcodeLocks[location] === false ? 'Lock postcode input' : 'Unlock postcode input'}" title="${locationPostcodeLocks[location] === false ? 'Lock postcode input' : 'Unlock postcode input'}"><i class="fa-solid ${locationPostcodeLocks[location] === false ? 'fa-lock-open' : 'fa-lock'}"></i></button>
+                                    <button type="button" onclick="toggleOutdoorPostcodeLock(decodeURIComponent('${encodeInlineArgument(location)}'))" class="flex h-9 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 ${locationPostcodeLocks[location] === false ? 'text-amber-600  dark:' : 'text-slate-500  dark:'}" aria-label="${locationPostcodeLocks[location] === false ? 'Lock postcode input' : 'Unlock postcode input'}" title="${locationPostcodeLocks[location] === false ? 'Lock postcode input' : 'Unlock postcode input'}"><i class="fa-solid ${locationPostcodeLocks[location] === false ? 'fa-lock-open' : 'fa-lock'}"></i></button>
                                 </div>
                             </div>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400">${locationCoordinates[location] ? 'Postcode saved · coordinates ready for scheduled weather' : 'Enter a UK postcode to set the weather location.'}</p>
@@ -4595,7 +4597,7 @@
                     return '<span class="inline-flex items-center justify-center mt-1 text-lg" style="color:' + bellColor + ';" title="' + dueLabel + ' · ' + escapeHtml(reminderLabel) + '" aria-label="' + dueLabel + ' · ' + escapeHtml(reminderLabel) + '"><i class="fa-solid fa-bell"></i></span>';
                 })() : '';
                 return `
-                    <div onclick="openJournalModal('${p.id}')" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); openJournalModal('${p.id}'); }" tabindex="0" aria-label="Open growth journal for ${escapeHtml(p.name)}" class="plant-card relative bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm   dark: focus:outline-none focus:ring-2 focus:ring-emerald-500 transition flex flex-col cursor-pointer" style="background-color: rgb(248, 248, 242) !important; background-image: none !important;">
+                    <div onclick="openJournalModal(decodeURIComponent('${encodeInlineArgument(p.id)}'))" onkeydown="if ((event.key === 'Enter' || event.key === ' ') && event.target === this) { event.preventDefault(); openJournalModal(decodeURIComponent('${encodeInlineArgument(p.id)}')); }" tabindex="0" aria-label="Open growth journal for ${escapeHtml(p.name)}" class="plant-card relative bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm   dark: focus:outline-none focus:ring-2 focus:ring-emerald-500 transition flex flex-col cursor-pointer" style="background-color: rgb(248, 248, 242) !important; background-image: none !important;">
                         <div class="flex items-center justify-between p-3.5 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-900/30" style="background-color: rgb(248, 248, 242) !important; background-image: none !important;">
                             <div class="min-w-0 pr-2">
                                 <div class="flex items-center gap-2 min-w-0">
@@ -6822,7 +6824,7 @@
                     locationLabel.style.setProperty('color', '#294b34', 'important');
                 }
                 if (locationMenu) {
-                    locationMenu.innerHTML = plantLocations.map(location => '<button type="button" role="option" onclick="selectJournalLocation(\'' + escapeHtml(location).replace(/\\'/g, '&#39;') + '\')" class="block w-full text-left px-3.5 py-2.5 text-sm  dark:">' + escapeHtml(location) + '</button>').join('');
+                    locationMenu.innerHTML = plantLocations.map(location => '<button type="button" role="option" onclick="selectJournalLocation(decodeURIComponent(\'' + encodeInlineArgument(location) + '\'))" class="block w-full text-left px-3.5 py-2.5 text-sm  dark:">' + escapeHtml(location) + '</button>').join('');
                 }
                 journalLocationButton.disabled = false;
                 journalLocationButton.setAttribute('aria-expanded', 'false');
