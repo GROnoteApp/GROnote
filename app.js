@@ -896,7 +896,7 @@
                 const latestCommit = Array.isArray(commits) ? commits[0] : null;
                 const sha = String(latestCommit?.sha || '');
                 const linkHeader = response.headers.get('Link') || '';
-                const lastPage = linkHeader.match(/[?&]page=(\\d+)>; rel="last"/);
+                const lastPage = linkHeader.match(/[?&]page=(\d+)>; rel="last"/);
                 const commitCount = lastPage ? Number(lastPage[1]) : 1;
                 versionEl.textContent = Number.isFinite(commitCount) && commitCount > 0
                     ? `1.0.${commitCount}`
