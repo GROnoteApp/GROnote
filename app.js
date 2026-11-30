@@ -6717,6 +6717,15 @@
                 control.disabled = readOnly
                     ? !(isClose || isPdfExport || isCompostAction || isOptionsToggle)
                     : control.getAttribute('data-gro-original-disabled') === 'true';
+                if (control.tagName === 'BUTTON') {
+                    if (!control.hasAttribute('data-gro-original-hidden')) {
+                        control.setAttribute('data-gro-original-hidden', control.hidden ? 'true' : 'false');
+                    }
+                    const keepVisibleInCompost = isClose || isPdfExport || isCompostAction;
+                    control.hidden = readOnly
+                        ? !keepVisibleInCompost
+                        : control.getAttribute('data-gro-original-hidden') === 'true';
+                }
                 if (control.matches('input, textarea')) {
                     if (!control.hasAttribute('data-gro-original-readonly')) {
                         control.setAttribute('data-gro-original-readonly', control.readOnly ? 'true' : 'false');
@@ -6734,17 +6743,8 @@
             });
             const logForm = modal.querySelector('form[onsubmit*="handleJournalLogSubmit"]');
             if (logForm) logForm.classList.toggle('hidden', readOnly);
-            let notice = document.getElementById('journal-compost-readonly-notice');
-            if (readOnly && !notice) {
-                notice = document.createElement('p');
-                notice.id = 'journal-compost-readonly-notice';
-                notice.className = 'mb-4 w-full box-border rounded-lg border border-[#294b34]/20 bg-[#f4f5ee] px-3 py-3 text-xs leading-relaxed font-medium text-[#294b34] whitespace-normal break-words';
-                notice.textContent = 'This plant is in the Compost bin. Its journal is read-only. Restore the plant to edit it again.';
-                const header = document.getElementById('journal-header');
-                const scrollableBody = header && header.nextElementSibling;
-                if (scrollableBody) scrollableBody.insertBefore(notice, scrollableBody.firstChild);
-                else if (header) header.insertAdjacentElement('afterend', notice);
-            } else if (!readOnly && notice) notice.remove();
+            const notice = document.getElementById('journal-compost-readonly-notice');
+            if (notice) notice.remove();
         }
 
         function openJournalModal(id) {
