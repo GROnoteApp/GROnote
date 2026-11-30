@@ -1180,11 +1180,22 @@
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
                 <span id="cloud-sync-badge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/30 text-white border border-amber-300/40 flex items-center space-x-1 shrink-0" title="Storage Status">
-                                <span id="header-scanner-mode-icon" class="flex items-center justify-center" style="color:#f2a6c1;" title="Scanning mode: NFC" aria-label="Scanning mode: NFC">
+                                <button type="button" id="header-scanner-mode-icon" class="flex items-center justify-center" style="color:#f2a6c1;background:transparent;border:0;padding:0;cursor:pointer;" title="Tap for scanning details" aria-label="Tap for scanning details" aria-haspopup="dialog" aria-expanded="false">
                                     <img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="" class="object-contain" style="width:15px;height:15px;filter:brightness(0) saturate(100%) invert(79%) sepia(18%) saturate(590%) hue-rotate(292deg) brightness(101%) contrast(91%);" />
-                                </span>
-                                <i id="cloud-sync-icon" class="fa-solid fa-hard-drive text-lg"></i>
+                                </button>
+                                <button type="button" id="header-cloud-info-button" style="display:flex;align-items:center;justify-content:center;background:transparent;border:0;padding:0;color:inherit;cursor:pointer;" title="Tap for cloud details" aria-label="Tap for cloud details" aria-haspopup="dialog" aria-expanded="false">
+                                    <i id="cloud-sync-icon" class="fa-solid fa-hard-drive" style="font-size:15px;"></i>
+                                </button>
                             </span>
+                            <div id="header-icon-details" class="hidden absolute right-4 top-full mt-2 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-emerald-200 bg-[#FFFEF9] p-4 text-left text-sm text-[#244B36] shadow-xl" role="dialog" aria-live="polite">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div>
+                                        <p id="header-icon-details-title" class="font-bold text-sm mb-1"></p>
+                                        <p id="header-icon-details-copy" class="text-xs leading-relaxed"></p>
+                                    </div>
+                                    <button type="button" id="header-icon-details-close" aria-label="Close details" class="text-lg leading-none" style="color:#244B36;background:transparent;border:0;cursor:pointer;">&times;</button>
+                                </div>
+                            </div>
             </div>
         </div>
     </header>
