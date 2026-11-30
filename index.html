@@ -7,7 +7,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; upgrade-insecure-requests">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' data: https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; connect-src 'self' https://symklyxbcztdsmktvhgj.supabase.co https://api.open-meteo.com https://api.postcodes.io https://api.github.com https://raw.githubusercontent.com; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests">
     <style id="flora-invite-registration-viewport">
         /* Keep the complete registration card inside the visible viewport, with safe
            breathing room above and below on phones and desktop. Small screens can scroll. */
@@ -1440,6 +1440,29 @@
                             Log out
                         </button>
                     </div>
+                </div>
+            </section>
+
+
+            <section id="gronote-account-security" class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                    <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Account Security</h3>
+                    <span class="text-xs text-slate-500">Extra protection</span>
+                </div>
+                <p class="text-sm text-slate-600 dark:text-slate-300">Add an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Once enabled, GROnote requires its six-digit code at sign-in.</p>
+                <p id="gronote-mfa-status" class="text-xs text-slate-600 dark:text-slate-300" role="status" aria-live="polite">Sign in to manage two-step verification.</p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="startGROnoteMfaEnrollment()" class="rounded-xl bg-emerald-900 text-white px-4 py-2 text-sm font-semibold">Set up authenticator</button>
+                    <button id="gronote-mfa-remove" type="button" onclick="removeGROnoteMfaFactor()" class="hidden rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-100">Turn off</button>
+                </div>
+                <div id="gronote-mfa-setup" class="hidden space-y-3 rounded-xl border border-slate-200 dark:border-slate-600 p-3">
+                    <p class="text-sm font-semibold">1. Scan this QR code with your authenticator app</p>
+                    <img id="gronote-mfa-qr" alt="Authenticator setup QR code" class="hidden w-48 h-48 mx-auto bg-white p-2 rounded-lg">
+                    <p class="text-xs text-slate-500">If you cannot scan it, enter this setup key manually:</p>
+                    <code id="gronote-mfa-secret" class="block break-all select-all text-sm p-2 bg-slate-100 dark:bg-slate-900 rounded-lg"></code>
+                    <label for="gronote-mfa-enrol-code" class="block text-sm font-semibold">2. Enter the six-digit code to confirm setup</label>
+                    <input id="gronote-mfa-enrol-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent px-3 py-2 text-center text-lg tracking-widest" placeholder="000000">
+                    <button type="button" onclick="verifyGROnoteMfaEnrollment()" class="rounded-xl bg-emerald-900 text-white px-4 py-2 text-sm font-semibold">Enable two-step verification</button>
                 </div>
             </section>
 
