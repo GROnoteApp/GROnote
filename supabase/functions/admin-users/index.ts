@@ -31,8 +31,104 @@ Deno.serve(async (req: Request) => {
 
   const admin = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
   try {
-    const body = await req.json();
+    // Rate-limit all administrator operations by the verified administrator account.
+    const { data: allowed, error: rateError } = await admin.rpc("consume_edge_rate_limit", {
+      p_key: "admin-api-user:" + user.id,
+      p_max_attempts: 60,
+      p_window_seconds: 900
+    });
+    if (rateError) {
+      console.error("Admin rate-limit check failed:", rateError.message);
+      return reply({ error: "Administrator service is temporarily unavailable" }, 503);
+    }
+    if (allowed !== true) return reply({ error: "Too many administrator requests. Please wait and try again." }, 429);
+
+    const contentLength = Number(req.headers.get("content-length") || 0);
+    if (contentLength > 16384) return reply({ error: "Request is too large" }, 413);
+    const rawBody = await req.text();
+    if (rawBody.length > 16384) return reply({ error: "Request is too large" }, 413);
+    let body: any;
+    try { body = JSON.parse(rawBody); }
+    catch { return reply({ error: "Invalid request" }, 400); }
     const action = body?.action;
+
+    async function deleteAccountById(targetId: string) {
+      if (!targetId || targetId === user.id) {
+        return reply({ error: "You cannot delete your own administrator account" }, 400);
+      }
+      const { data: target, error: getError } = await admin.auth.admin.getUserById(targetId);
+      if (getError || !target?.user) return reply({ error: "User not found" }, 404);
+      if (target.user.app_metadata?.role === "admin") {
+        return reply({ error: "Administrator accounts cannot be deleted here" }, 403);
+      }
+
+      // Remove account-owned files using the Storage API (storage.objects is not a public table).
+      let removedPhotos = 0;
+      for (const bucket of ["journal-photos", "FloraScan"]) {
+        const storage = admin.storage.from(bucket);
+        const paths: string[] = [];
+        const walkFolder = async (prefix: string): Promise<void> => {
+          let offset = 0;
+          const pageSize = 100;
+          while (true) {
+            const { data: entries, error: listError } = await storage.list(prefix, {
+              limit: pageSize,
+              offset,
+              sortBy: { column: "name", order: "asc" }
+            });
+            if (listError) throw new Error("Could not list account photos in " + bucket + ": " + listError.message);
+            if (!entries || entries.length === 0) break;
+            for (const entry of entries) {
+              const entryPath = prefix ? prefix + "/" + entry.name : entry.name;
+              if (entry.id === null) {
+                await walkFolder(entryPath);
+              } else {
+                paths.push(entryPath);
+              }
+            }
+            if (entries.length < pageSize) break;
+            offset += entries.length;
+          }
+        };
+        await walkFolder(targetId);
+        for (let i = 0; i < paths.length; i += 100) {
+          const batch = paths.slice(i, i + 100);
+          const { error: storageError } = await storage.remove(batch);
+          if (storageError) throw new Error("Could not remove account photos from " + bucket + ": " + storageError.message);
+          removedPhotos += batch.length;
+        }
+      }
+
+      // Delete the account's rows explicitly, in dependency-safe order.
+      for (const table of ["feed_reminders", "plant_logs", "plants", "user_plant_locations", "gronote_usernames"]) {
+        const { error: deleteError } = await admin.from(table).delete().eq("user_id", targetId);
+        if (deleteError) throw new Error("Could not remove account data from " + table + ": " + deleteError.message);
+      }
+
+      // Auth deletion is last so the account remains recoverable if data cleanup fails.
+      const { error: authDeleteError } = await admin.auth.admin.deleteUser(targetId);
+      if (authDeleteError) throw authDeleteError;
+      return reply({ deleted: true, removed_photos: removedPhotos });
+    }
+
+    if (action === "delete-user") {
+      return await deleteAccountById(String(body.user_id || ""));
+    }
+
+    if (action === "delete-email") {
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!email || !email.includes("@")) return reply({ error: "A valid email address is required" }, 400);
+      let page = 1;
+      while (true) {
+        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+        if (error) throw error;
+        const match = data.users.find((candidate: { email?: string }) => String(candidate.email || "").toLowerCase() === email);
+        if (match) return await deleteAccountById(match.id);
+        if (data.users.length < 200) break;
+        page += 1;
+      }
+      return reply({ deleted: false, message: "No matching account was found." });
+    }
 
     if (action === "list") {
       const allUsers = [];
