@@ -1633,7 +1633,16 @@
                 </div>
                 </div>
             </details>
-            <style id="gronote-settings-action-button-height">
+            <style id="gronote-hide-duplicate-settings-logout">
+    /* The separate account-session sign-out is redundant; use the footer Log out button only. */
+    #settings-account-session {
+        display: none !important;
+    }
+    #settings-account-session button[onclick="handleSupabaseSignOut()"] {
+        display: none !important;
+    }
+</style>
+<style id="gronote-settings-action-button-height">
                 /* Match every Settings action control to the Log out button's 40px height. */
                 #view-settings button:not(#growing-locations-toggle):not(#my-plant-library-toggle) {
                     height: 40px !important;
