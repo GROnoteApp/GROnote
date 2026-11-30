@@ -39,6 +39,16 @@ Deno.serve(async (req: Request) => {
     }
 
     const admin = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
+    const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") ||
+      (req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
+    const [ipLimit, usernameLimit] = await Promise.all([
+      admin.rpc("consume_edge_rate_limit", { p_key: "password-reset-ip:" + ip, p_max_attempts: 10, p_window_seconds: 3600 }),
+      admin.rpc("consume_edge_rate_limit", { p_key: "password-reset-user:" + usernameKey, p_max_attempts: 3, p_window_seconds: 3600 })
+    ]);
+    if (ipLimit.error || usernameLimit.error) throw new Error("Password reset service is temporarily unavailable.");
+    if (ipLimit.data !== true || usernameLimit.data !== true) {
+      return reply({ requested: true });
+    }
     const { data: usernameRow, error: lookupError } = await admin
       .from("gronote_usernames")
       .select("user_id")
