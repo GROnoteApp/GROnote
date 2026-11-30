@@ -3248,6 +3248,37 @@
             }[char]));
         }
 
+        function safeJournalPhotoUrl(value) {
+            try {
+                const url = new URL(String(value || ''), FLORA_SUPABASE_CONFIG.url);
+                const projectOrigin = new URL(FLORA_SUPABASE_CONFIG.url).origin;
+                if (url.protocol !== 'https:' || url.origin !== projectOrigin ||
+                    !url.pathname.startsWith('/storage/v1/object/')) return '';
+                return url.href;
+            } catch (_) {
+                return '';
+            }
+        }
+
+        function encodeInlineArgument(value) {
+            return encodeURIComponent(String(value ?? '')).replace(/[!'()*]/g, char =>
+                '%' + char.charCodeAt(0).toString(16).toUpperCase()
+            );
+        }
+
+        function renderJournalLogPhotos(log, plantId, originalIndex) {
+            if (!Array.isArray(log.photos) || !log.photos.length) return '';
+            const safePlantId = encodeInlineArgument(plantId);
+            const safeLogId = encodeInlineArgument(log.id || originalIndex);
+            const photos = log.photos.map((photo, photoIndex) => {
+                const photoUrl = safeJournalPhotoUrl(photo);
+                if (!photoUrl) return '';
+                const safeUrl = escapeHtml(photoUrl);
+                return '<div class="relative"><a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" title="Open journal photo ' + (photoIndex + 1) + '"><img src="' + safeUrl + '" alt="Plant journal photo ' + (photoIndex + 1) + '" loading="lazy" class="w-24 h-24 object-cover rounded-lg border border-slate-200 dark:border-slate-700"></a><button type="button" onclick="removeJournalLogPhoto(decodeURIComponent(\'' + safePlantId + '\'), decodeURIComponent(\'' + safeLogId + '\'), ' + photoIndex + ')" aria-label="Delete journal photo ' + (photoIndex + 1) + '" title="Delete photo" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-800 text-white text-xs shadow"><i class="fa-solid fa-xmark"></i></button></div>';
+            }).filter(Boolean);
+            return photos.length ? '<div class="flex flex-wrap gap-2 pt-2">' + photos.join('') + '</div>' : '';
+        }
+
         function toggleJournalLocationMenu() {
             const button = document.getElementById('journal-plant-location');
             const menu = document.getElementById('journal-plant-location-menu');
@@ -7422,13 +7453,13 @@
                     <div class="flex-1 min-w-0 space-y-1 pr-1">
                         <div class="flex items-start justify-between gap-2 flex-wrap">
                             <div class="flex items-center space-x-2 flex-wrap">
-                            <span class="font-bold text-slate-700 dark:text-slate-300">${log.type || 'Growth'}</span>
-                            <span class="text-[10px] text-slate-400">• ${log.date ? String(log.date).split(/[T ]/)[0] : 'Date not set'}</span>
+                            <span class="font-bold text-slate-700 dark:text-slate-300">${escapeHtml(log.type || 'Growth')}</span>
+                            <span class="text-[10px] text-slate-400">• ${escapeHtml(log.date ? String(log.date).split(/[T ]/)[0] : 'Date not set')}</span>
                             </div>
                         </div>
 
                         <p class="text-slate-600 dark:text-slate-400 whitespace-pre-line">${getJournalTankFillDisplay(log)}${formatGrowthLogText(log.text, log.type) ? '<p class="text-slate-600 dark:text-slate-400 whitespace-pre-line">' + formatGrowthLogText(log.text, log.type) + '</p>' : ''}
-                        ${Array.isArray(log.photos) && log.photos.length ? '<div class="flex flex-wrap gap-2 pt-2">' + log.photos.map((photo, photoIndex) => '<div class="relative"><a href="' + photo + '" target="_blank" rel="noopener noreferrer" title="Open journal photo ' + (photoIndex + 1) + '"><img src="' + photo + '" alt="Plant journal photo ' + (photoIndex + 1) + '" loading="lazy" class="w-24 h-24 object-cover rounded-lg border border-slate-200 dark:border-slate-700"></a><button type="button" onclick="removeJournalLogPhoto(\'' + p.id + '\', \'' + (log.id || originalIndex) + '\', ' + photoIndex + ')" aria-label="Delete journal photo ' + (photoIndex + 1) + '" title="Delete photo" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-800 text-white text-xs shadow"><i class="fa-solid fa-xmark"></i></button></div>').join('') + '</div>' : ''}
+                        ${renderJournalLogPhotos(log, p.id, originalIndex)}
                     </div>
                     <div class="flex flex-col items-end gap-1 flex-shrink-0">
                         ${log.type === 'Feed' && log.feedReminderDate ? (() => {
@@ -7439,7 +7470,7 @@
                             const reminderLabel = Number.isNaN(reminderDate.getTime()) ? log.feedReminderDate : reminderDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
                             return '<span class="inline-flex items-center space-x-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-[#c6537b]/15 text-[#c6537b] dark:bg-[#c6537b]/25 dark:text-[#f2a6c1] border border-[#c6537b]/40 whitespace-nowrap"><i class="fa-regular fa-bell"></i><span>Repeat feed · ' + escapeHtml(reminderLabel) + '</span></span>';
                         })() : ''}
-                        ${p.archivedAt ? '' : "                        <details class=\"relative\">\n                            <summary aria-label=\"Growth log options\" title=\"More options\" class=\"list-none cursor-pointer rounded-lg p-2 text-[#294b34] bg-white border border-slate-200 shadow-sm [&::-webkit-details-marker]:hidden\">\n                                <i class=\"fa-solid fa-ellipsis-vertical\"></i>\n                            </summary>\n                            <div class=\"absolute right-0 top-full z-30 mt-1 min-w-36 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg\">\n                                <button type=\"button\" onclick=\"this.closest('details').open=false; editJournalLogByIndex('${encodeURIComponent(String(p.id))}', ${originalIndex})\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 dark:text-slate-200  dark:\"><i class=\"fa-solid fa-pen w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Edit</button>\n                                <button type=\"button\" onclick=\"this.closest('details').open=false; deleteJournalLog('${p.id}', '${log.id || originalIndex}')\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-[#B0466C]  dark:\"><i class=\"fa-regular fa-trash-can w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Delete</button>\n                            </div>\n                        </details>"}
+                        ${p.archivedAt ? '' : "                        <details class=\"relative\">\n                            <summary aria-label=\"Growth log options\" title=\"More options\" class=\"list-none cursor-pointer rounded-lg p-2 text-[#294b34] bg-white border border-slate-200 shadow-sm [&::-webkit-details-marker]:hidden\">\n                                <i class=\"fa-solid fa-ellipsis-vertical\"></i>\n                            </summary>\n                            <div class=\"absolute right-0 top-full z-30 mt-1 min-w-36 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg\">\n                                <button type=\"button\" onclick=\"this.closest('details').open=false; editJournalLogByIndex('${encodeInlineArgument(p.id)}', ${originalIndex})\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 dark:text-slate-200  dark:\"><i class=\"fa-solid fa-pen w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Edit</button>\n                                <button type=\"button\" onclick=\"this.closest('details').open=false; deleteJournalLog(decodeURIComponent('${encodeInlineArgument(p.id)}'), decodeURIComponent('${encodeInlineArgument(log.id || originalIndex)}'))\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-[#B0466C]  dark:\"><i class=\"fa-regular fa-trash-can w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Delete</button>\n                            </div>\n                        </details>"}
                     </div>
                 </div>
             `).join('');
