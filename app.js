@@ -1322,7 +1322,27 @@
                     const result = await supabaseClient.functions.invoke('username-login', {
                         body: { username: email, password }
                     });
-                    if (result.error) throw new Error(result.error.message || 'Invalid username or password.');
+                    if (result.error) {
+                        // Supabase's Functions client often replaces a non-2xx response
+                        // with the generic "Edge Function returned a non-2xx status code"
+                        // message. Read the function response so invalid credentials get
+                        // the same clear, non-enumerating message as an email login.
+                        let detail = '';
+                        let status = 0;
+                        try {
+                            status = result.error.context?.status || 0;
+                            if (result.error.context && typeof result.error.context.clone === 'function') {
+                                const responseBody = await result.error.context.clone().json();
+                                detail = responseBody?.error || responseBody?.message || '';
+                            }
+                        } catch (_) {}
+                        const combined = String(detail || result.error.message || '');
+                        if (status === 400 || status === 401 ||
+                            /invalid (username|login|credentials|password)|incorrect (username|password)/i.test(combined)) {
+                            throw new Error('Incorrect username or password. Please try again.');
+                        }
+                        throw new Error(detail || result.error.message || 'Unable to sign in with that username. Please try again.');
+                    }
                     const tokens = result.data || {};
                     if (!tokens.access_token || !tokens.refresh_token) {
                         throw new Error(tokens.error || 'Invalid username or password.');
