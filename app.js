@@ -523,13 +523,11 @@
             if (!pending.profileDirty) {
                 // Missing metadata is not an instruction to erase this account's local profile.
                 appSettings.username = typeof metadata.username === 'string' && metadata.username.trim() ? metadata.username.trim() : (appSettings.username || '@kitchengardener');
-                appSettings.notificationEmail = typeof metadata.notification_email === 'string' ? metadata.notification_email : (appSettings.notificationEmail || '');
+                appSettings.notificationEmail = currentUser.email || '';
                 setFloraAccountItem('flora_settings', JSON.stringify(appSettings));
                 const usernameInput = document.getElementById('setting-username');
-                const emailInput = document.getElementById('setting-profile-email');
                 const loginEmailInput = document.getElementById('setting-login-email');
                 if (usernameInput) usernameInput.value = appSettings.username;
-                if (emailInput) emailInput.value = appSettings.notificationEmail;
                 if (loginEmailInput) loginEmailInput.value = currentUser.email || '';
                 applyBranding();
                 updateMobileWelcomeGreeting();
@@ -1303,7 +1301,6 @@
             const loggedInSec = document.getElementById('auth-logged-in');
             const invitePanel = document.getElementById('flora-invite-registration');
             const emailDisp = document.getElementById('user-email-display');
-            const profileEmail = document.getElementById('setting-profile-email');
             const adminTools = document.getElementById('flora-admin-tools');
             const adminNote = document.getElementById('flora-admin-access-note');
             const cloudAdminSettings = document.getElementById('supabase-cloud-admin-settings');
@@ -1330,13 +1327,11 @@
                 if (invitePanel) invitePanel.classList.remove('hidden');
                 const inviteEmail = document.getElementById('flora-invite-email');
                 if (inviteEmail) inviteEmail.textContent = currentUser?.email || '';
-                if (profileEmail) profileEmail.value = '';
             } else if (isLoggedIn) {
                 if (loggedOutSec) loggedOutSec.classList.add('hidden');
                 if (loggedInSec) loggedInSec.classList.remove('hidden');
                 if (invitePanel) invitePanel.classList.add('hidden');
                 if (emailDisp) emailDisp.textContent = email;
-                if (profileEmail) profileEmail.value = (appSettings.notificationEmail || email || '');
             } else {
                 if (profileEmail) profileEmail.value = '';
                 if (loggedOutSec) loggedOutSec.classList.remove('hidden');
@@ -1943,11 +1938,10 @@
 
                 if (queue.profileDirty || queue.plantLibraryDirty) {
                     const settings = JSON.parse(getFloraAccountItem('flora_settings') || '{}');
-                    if (settings.username || typeof settings.notificationEmail === 'string') {
+                    if (settings.username) {
                         const { error } = await supabaseClient.auth.updateUser({
                             data: {
                                 ...(settings.username ? { username: settings.username } : {}),
-                                ...(typeof settings.notificationEmail === 'string' ? { notification_email: settings.notificationEmail } : {}),
                                 ...(queue.plantLibraryDirty ? { personal_plant_library: JSON.parse(getFloraAccountItem('flora_personal_plant_library') || '[]') } : {})
                             }
                         });
@@ -2421,18 +2415,12 @@
         async function saveBrandingSettings() {
             const usernameInput = document.getElementById('setting-username');
             const requestedUsername = (usernameInput?.value || '').trim().replace(/^@/, '');
-            const notificationEmail = document.getElementById('setting-profile-email').value.trim();
 
             if (!/^[A-Za-z0-9._-]{3,24}$/.test(requestedUsername)) {
                 alert('Please choose a username between 3 and 24 characters using letters, numbers, dots, underscores or hyphens. Do not include @.');
                 usernameInput?.focus();
                 return;
             }
-            if (notificationEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationEmail)) {
-                alert('Please enter a valid notification email address.');
-                return;
-            }
-
             const previousUsername = String(currentUser?.user_metadata?.username || appSettings.username || '').trim().replace(/^@/, '');
             if (supabaseClient && currentUser) {
                 try {
@@ -2444,7 +2432,7 @@
                     if (usernameError) throw usernameError;
 
                     const { error } = await supabaseClient.auth.updateUser({
-                        data: { username: requestedUsername, notification_email: notificationEmail || '' }
+                        data: { username: requestedUsername }
                     });
                     if (error) {
                         // Restore the previous username reservation if Auth metadata
@@ -2469,7 +2457,7 @@
             }
 
             appSettings.username = requestedUsername;
-            appSettings.notificationEmail = notificationEmail;
+            appSettings.notificationEmail = currentUser?.email || '';
             setFloraAccountItem('flora_settings', JSON.stringify(appSettings));
             markFloraSyncPending('profile');
             applyBranding();
@@ -5675,21 +5663,9 @@
                     return true;
                 }
 
-                if (!currentUser.user_metadata?.feed_reminder_email_initialized) {
-                    const { data: updatedAuth, error: profileError } = await supabaseClient.auth.updateUser({
-                        data: { notification_email: 'markriches.mail@gmail.com', feed_reminder_email_initialized: true }
-                    });
-                    if (profileError) throw profileError;
-                    currentUser = updatedAuth.user || currentUser;
-                    appSettings.notificationEmail = 'markriches.mail@gmail.com';
-                    setFloraAccountItem('flora_settings', JSON.stringify(appSettings));
-                    const profileEmailInput = document.getElementById('setting-profile-email');
-                    if (profileEmailInput) profileEmailInput.value = appSettings.notificationEmail;
-                }
-
-                const notificationEmail = String(appSettings.notificationEmail || currentUser.user_metadata?.notification_email || 'markriches.mail@gmail.com').trim();
-                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationEmail)) {
-                    alert('Please add a valid notification email in Settings → Profile before scheduling a feed reminder.');
+                const notificationEmail = String(currentUser.email || '').trim().toLowerCase();
+                if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(notificationEmail)) {
+                    alert('Your GROnote account does not have a confirmed email address. Please update it in Settings → Profile before scheduling a feed reminder.');
                     return false;
                 }
 
