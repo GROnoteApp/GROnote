@@ -1333,7 +1333,6 @@
                 if (invitePanel) invitePanel.classList.add('hidden');
                 if (emailDisp) emailDisp.textContent = email;
             } else {
-                if (profileEmail) profileEmail.value = '';
                 if (loggedOutSec) loggedOutSec.classList.remove('hidden');
                 if (loggedInSec) loggedInSec.classList.add('hidden');
                 if (invitePanel) invitePanel.classList.add('hidden');
