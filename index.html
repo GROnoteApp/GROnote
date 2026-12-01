@@ -209,13 +209,13 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="GROnote">
-    <!-- Tailwind utilities are compiled locally during the Cloudflare Pages build. -->
-    <link rel="stylesheet" href="./tailwind.generated.css">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Supabase JS Client SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <link rel="stylesheet" href="./app.css">
+    <!-- Load compiled Tailwind after app.css to preserve the browser-runtime cascade order. -->
+    <link rel="stylesheet" href="./tailwind.generated.css">
     <!-- Browser address-bar favicon uses the same leaf as the app shortcut: ./Leaf-Stamp-Logo-Dark-Green.png -->
 <style>
 /* Make the plant location group card transparent so the page watermark/background shows through. */
