@@ -5486,6 +5486,20 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
     update();
 })();
 </script>
+
+<style id="gronote-mobile-navigation-bottom-position-fix">
+@media screen and (max-width: 768px) {
+    /* Preserve the mobile navigation as a fixed bottom bar. */
+    #main-navigation-tabs {
+        position: fixed !important;
+        top: auto !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        z-index: 1000 !important;
+    }
+}
+</style>
 </body>
 </html>
 
