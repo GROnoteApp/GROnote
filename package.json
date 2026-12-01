@@ -1,0 +1,11 @@
+{
+  "name": "gronote",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "tailwindcss -i ./tailwind.input.css -o ./tailwind.generated.css --minify && node ./scripts/build-site.mjs"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}
