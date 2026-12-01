@@ -1789,7 +1789,7 @@
             <span class="mx-1 font-normal text-slate-400 dark:text-slate-400" aria-hidden="true">·</span>
             <span class="mr-1">Version</span><span id="settings-app-version" class="font-normal text-slate-400 dark:text-slate-400" aria-live="polite">Checking…</span>
         </p>
-        <p id="gronote-footer-watermark" aria-hidden="true">GROW. RECORD. REMEMBER.</p>
+
     </footer>
     <style id="gronote-footer-sync-info-position">
         #app-footer-sync-info { display: none; }
@@ -1860,6 +1860,10 @@
     </script>
 
 
+
+
+        <!-- Slogan is part of the scrollable page, so it is only reached at the true end. -->
+        <p id="gronote-footer-watermark" aria-hidden="true">GROW. RECORD. REMEMBER.</p>
     </main>
 
     <!-- MODAL: FEEDBACK & COMMENTS -->
@@ -5776,6 +5780,28 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
         background: transparent !important;
         text-align: center !important;
         pointer-events: none !important;
+    }
+}
+</style>
+
+<style id="gronote-watermark-scroll-to-page-end">
+@media screen and (min-width: 641px) {
+    main > #gronote-footer-watermark {
+        display: none !important;
+        position: static !important;
+        inset: auto !important;
+        transform: none !important;
+        width: 100% !important;
+        margin: 24px 0 12px !important;
+        padding: 8px 12px 10px !important;
+        box-sizing: border-box !important;
+        background: transparent !important;
+        text-align: center !important;
+        pointer-events: none !important;
+    }
+    body:has(#view-plants:not(.hidden)) main > #gronote-footer-watermark,
+    body:has(#view-settings:not(.hidden)) main > #gronote-footer-watermark {
+        display: block !important;
     }
 }
 </style>
