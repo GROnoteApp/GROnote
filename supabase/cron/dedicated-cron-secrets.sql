@@ -1,5 +1,6 @@
 -- Change only the HTTP command for each existing job. Names and schedules stay unchanged.
 -- Run after deploying the updated Edge Functions with gateway JWT verification disabled.
+-- Use a 30-second pg_net timeout because these functions can take longer than the 5-second default.
 
 do $$
 declare
@@ -16,7 +17,8 @@ begin
           'Content-Type', 'application/json',
           'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'feed_reminders_cron_secret')
         ),
-        body := '{}'::jsonb
+        body := '{}'::jsonb,
+        timeout_milliseconds := 30000
       );
     $cmd$
   );
@@ -32,7 +34,8 @@ begin
           'Content-Type', 'application/json',
           'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'govee_sampler_cron_secret')
         ),
-        body := '{}'::jsonb
+        body := '{}'::jsonb,
+        timeout_milliseconds := 30000
       );
     $cmd$
   );
@@ -48,7 +51,8 @@ begin
           'Content-Type', 'application/json',
           'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'govee_summary_cron_secret')
         ),
-        body := '{}'::jsonb
+        body := '{}'::jsonb,
+        timeout_milliseconds := 30000
       );
     $cmd$
   );
