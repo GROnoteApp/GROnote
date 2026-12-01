@@ -456,6 +456,16 @@
                 try {
                     plantsInitialLoadComplete = true;
                     updateAuthUI(!!currentUser, currentUser?.email || '');
+                    // If a non-critical startup step failed after the account and cloud
+                    // plants were restored, make one final attempt to paint the garden
+                    // instead of leaving the user on an empty Plants screen.
+                    try {
+                        renderPlantLocationControls();
+                        renderPlants();
+                        renderMyPlantLibrary();
+                    } catch (renderRecoveryError) {
+                        console.error('GROnote garden render recovery failed:', renderRecoveryError);
+                    }
                 } catch (recoveryError) {
                     console.error('GROnote startup recovery failed:', recoveryError);
                     document.documentElement.classList.remove('flora-auth-pending');
@@ -2635,7 +2645,7 @@
                         medium: p.medium,
                         setup: Array.isArray(p.setup) ? p.setup : (p.setup ? [p.setup] : []),
                         heatedPropagatorTemperatureC: p.heated_propagator_temperature_c ?? null,
-                        archivedAt: p.archived_at || (localPlantsById.get(String(p.id)) || {}).archivedAt || '',
+                        archivedAt: p.archived_at || (hasPendingPlantChanges ? (localPlantsById.get(String(p.id)) || {}).archivedAt : '') || '',
                         location: p.location || (localPlants.find(localPlant => localPlant.id === p.id) || {}).location || '',
                         notes: p.notes,
                         nfcTagLinked: !!p.nfc_tag_linked,
@@ -2661,7 +2671,7 @@
 
                     // If an earlier app version saved the compost status locally only,
                     // preserve it and upload it now that archived_at is available in the cloud.
-                    const localCompostNeedsCloudSync = loadedPlants.some(plant => {
+                    const localCompostNeedsCloudSync = hasPendingPlantChanges && loadedPlants.some(plant => {
                         const localPlant = localPlantsById.get(String(plant.id));
                         const cloudRow = (dbPlants || []).find(row => String(row.id) === String(plant.id));
                         return !!localPlant?.archivedAt && !cloudRow?.archived_at;
