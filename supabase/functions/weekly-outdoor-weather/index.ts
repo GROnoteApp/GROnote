@@ -2,8 +2,6 @@
 // Deploy with: supabase functions deploy weekly-outdoor-weather --no-verify-jwt
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
-
 function isoWeekKey(date: Date): string {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
   d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
@@ -15,22 +13,25 @@ function dateOnly(d: Date): string { return d.toISOString().slice(0, 10); }
 function slug(value: string): string { return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: corsHeaders });
+  // This is a server-to-server scheduled endpoint, never a browser endpoint.
+  // Reject browser-originated requests and do not advertise permissive CORS.
+  if (req.headers.has("Origin")) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const cronSecret = Deno.env.get("FLORA_CRON_SECRET");
   if (!url || !serviceKey || !cronSecret) {
-    return Response.json({ error: "Server configuration is incomplete" }, { status: 500, headers: corsHeaders });
+    return Response.json({ error: "Server configuration is incomplete" }, { status: 500 });
   }
 
-  // This endpoint is called by pg_cron, not by signed-in users. Keep the
-  // gateway JWT check disabled and authenticate the scheduler with a
-  // dedicated high-entropy secret rather than reusing the database key.
+  // The gateway JWT check stays disabled because pg_cron authenticates with
+  // this dedicated secret, not a user JWT or the database service-role key.
   const auth = req.headers.get("Authorization") || "";
   if (auth !== "Bearer " + cronSecret) {
-    return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
@@ -47,7 +48,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: locationRows, error: locationsError } = await supabase
     .from("user_plant_locations").select("user_id, locations");
-  if (locationsError) return Response.json({ error: locationsError.message }, { status: 500, headers: corsHeaders });
+  if (locationsError) return Response.json({ error: locationsError.message }, { status: 500 });
 
   let locationsProcessed = 0, logsCreated = 0, skippedLocations = 0;
   const errors: string[] = [];
@@ -85,6 +86,8 @@ Deno.serve(async (req: Request) => {
         const humidity: number[] = (weather.hourly?.relative_humidity_2m || []).filter((v: unknown) => typeof v === "number" && Number.isFinite(v));
         if (!temps.length || !humidity.length) throw new Error("No hourly readings returned for " + startDate + " to " + endDate);
         const summary = [
+          "Weekly outdoor weather summary (" + startDate + " to " + endDate + ")",
+          "Location: " + location + (postcodes[location] ? " (" + postcodes[location] + ")" : ""),
           "Temperature: high " + Math.max(...temps).toFixed(1) + "°C · low " + Math.min(...temps).toFixed(1) + "°C",
           "Humidity: high " + Math.max(...humidity).toFixed(0) + "% · low " + Math.min(...humidity).toFixed(0) + "%"
         ].join("\n");
@@ -104,5 +107,5 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  return Response.json({ ok: errors.length === 0, week: weekKey, period: { start: startDate, end: endDate }, locationsProcessed, logsCreated, skippedLocations, errors }, { headers: corsHeaders });
+  return Response.json({ ok: errors.length === 0, week: weekKey, period: { start: startDate, end: endDate }, locationsProcessed, logsCreated, skippedLocations, errors });
 });
