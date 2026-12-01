@@ -1,17 +1,20 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
+const allowedOrigins = new Set(["https://gronoteapp.github.io"]);
+const corsHeaders = (origin: string | null) => ({
+  ...(origin && allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin, "Vary": "Origin" } : {}),
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-const reply = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+});
+const reply = (body: unknown, status = 200, origin: string | null = null) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(origin), "Content-Type": "application/json" } });
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+  const requestOrigin = req.headers.get("origin");
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(requestOrigin) });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405, requestOrigin);
+  if (!requestOrigin || !allowedOrigins.has(requestOrigin)) return reply({ error: "Origin not allowed" }, 403, requestOrigin);
 
   const url = Deno.env.get("SUPABASE_URL")!;
   const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -28,20 +31,18 @@ Deno.serve(async (req: Request) => {
     catch { return reply({ error: "Invalid request" }, 400); }
     const usernameKey = String(body?.username || "").trim().toLowerCase();
     const requestedRedirect = String(body?.redirectTo || "");
-    const requestOrigin = req.headers.get("origin");
-    if (!usernameKey || usernameKey.length > 80) return reply({ error: "Enter a valid username" }, 400);
-    if (!requestOrigin || !requestedRedirect) return reply({ error: "The password reset return address is missing" }, 400);
+    if (!usernameKey || usernameKey.length > 80) return reply({ error: "Enter a valid username" }, 400, requestOrigin);
+    if (!requestedRedirect) return reply({ error: "The password reset return address is missing" }, 400, requestOrigin);
 
     let redirectTo: string;
     try {
-      const origin = new URL(requestOrigin).origin;
       const target = new URL(requestedRedirect);
-      if (target.origin !== origin || target.searchParams.get("password-recovery") !== "1") {
-        return reply({ error: "Invalid password reset return address" }, 400);
+      if (target.origin !== requestOrigin || target.searchParams.get("password-recovery") !== "1") {
+        return reply({ error: "Invalid password reset return address" }, 400, requestOrigin);
       }
       redirectTo = target.toString();
     } catch {
-      return reply({ error: "Invalid password reset return address" }, 400);
+      return reply({ error: "Invalid password reset return address" }, 400, requestOrigin);
     }
 
     const admin = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
@@ -53,7 +54,7 @@ Deno.serve(async (req: Request) => {
     ]);
     if (ipLimit.error || usernameLimit.error) throw new Error("Password reset service is temporarily unavailable.");
     if (ipLimit.data !== true || usernameLimit.data !== true) {
-      return reply({ requested: true });
+      return reply({ requested: true }, 200, requestOrigin);
     }
     const { data: usernameRow, error: lookupError } = await admin
       .from("gronote_usernames")
@@ -74,9 +75,9 @@ Deno.serve(async (req: Request) => {
     }
 
     // Keep the response identical whether or not the username exists.
-    return reply({ requested: true });
+    return reply({ requested: true }, 200, requestOrigin);
   } catch (error) {
     console.error("Username password reset failed:", error);
-    return reply({ error: error instanceof Error ? error.message : "Password reset request failed" }, 400);
+    return reply({ error: error instanceof Error ? error.message : "Password reset request failed" }, 400, requestOrigin);
   }
 });
