@@ -10,12 +10,15 @@ function isoWeekKey(date: Date): string {
 }
 
 Deno.serve(async (req: Request) => {
+  if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
   const url = Deno.env.get("SUPABASE_URL"), serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !serviceKey) return Response.json({ error: "Server configuration is incomplete" }, { status: 500, headers: corsHeaders });
-  // This is a scheduled, cross-account maintenance task. A normal user JWT must never invoke it.
-  if (req.headers.get("Authorization") !== `Bearer ${serviceKey}`) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+  const cronSecret = Deno.env.get("GOVEE_SUMMARY_CRON_SECRET");
+  if (!url || !serviceKey || !cronSecret) return Response.json({ error: "Server configuration is incomplete" }, { status: 500, headers: corsHeaders });
+  // Gateway JWT verification is disabled; the dedicated cron secret is the only accepted request credential.
+  // The service-role key is used only for privileged database access.
+  if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
 
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
   const now = new Date();
