@@ -2103,6 +2103,30 @@
                 'pointer-events': 'none',
                 'user-select': 'none'
             }).forEach(([property, value]) => mobileWatermark.style.setProperty(property, value, 'important'));
+
+            /* On mobile the desktop footer logout control is hidden. Use the
+               actual Settings-session logout button and place sync/version in
+               the vertical midpoint between that button and the mobile slogan. */
+            if (settingsActive) {
+                const mobileLogout = document.querySelector('#settings-account-session button[onclick="handleSupabaseSignOut()"]');
+                const syncInfo = document.getElementById('app-footer-sync-info');
+                if (mobileLogout && syncInfo
+                    && getComputedStyle(mobileLogout).display !== 'none'
+                    && getComputedStyle(syncInfo).display !== 'none') {
+                    const logoutRect = mobileLogout.getBoundingClientRect();
+                    const sloganRect = mobileWatermark.getBoundingClientRect();
+                    const syncY = (logoutRect.bottom + sloganRect.top) / 2;
+                    Object.entries({
+                        display: 'flex', position: 'fixed',
+                        left: '12px', right: '12px', width: 'auto',
+                        top: syncY + 'px', transform: 'translateY(-50%)',
+                        margin: '0', padding: '0', 'min-height': '0',
+                        'z-index': '10', 'text-align': 'center',
+                        'justify-content': 'center', 'align-items': 'center',
+                        'pointer-events': 'none'
+                    }).forEach(([property, value]) => syncInfo.style.setProperty(property, value, 'important'));
+                }
+            }
         };
 
         let frame = 0;
