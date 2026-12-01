@@ -238,6 +238,7 @@
         // Auth events emitted during that flow are ignored; the handler restores the UI itself.
         let floraExplicitLoginInProgress = false;
         let floraMfaPendingFactorId = null;
+        let floraMfaEnrollmentInProgress = false;
         let floraIdleTimer = null;
         const FLORA_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
         let floraAuthRestoreGeneration = 0;
@@ -939,10 +940,13 @@
                 if (generation !== floraMfaSettingsRefreshGeneration) return;
                 if (result.error) throw result.error;
                 const verified = (result.data?.totp || []).filter(factor => factor.status === 'verified');
-                if (toggle) toggle.checked = verified.length > 0;
+                const setupInProgress = floraMfaEnrollmentInProgress && verified.length === 0;
+                if (toggle) toggle.checked = verified.length > 0 || setupInProgress;
                 if (status) status.textContent = verified.length
                     ? 'Authenticator app enabled. Your journal and photographs require two-step verification.'
-                    : 'Two-step verification is currently off. Switch it on to set up an authenticator app.';
+                    : setupInProgress
+                        ? 'Authenticator setup is in progress. Scan the QR code and enter the six-digit code to finish.'
+                        : 'Two-step verification is currently off. Switch it on to set up an authenticator app.';
             } catch (error) {
                 if (generation === floraMfaSettingsRefreshGeneration && status) {
                     status.textContent = 'Could not load authenticator settings: ' + (error?.message || String(error));
@@ -982,6 +986,7 @@
             const status = document.getElementById('gronote-mfa-status');
             const setup = document.getElementById('gronote-mfa-setup');
             const friendlyName = 'GROnote authenticator';
+            floraMfaEnrollmentInProgress = true;
             try {
                 // A previous interrupted setup can leave an unverified factor behind.
                 // Remove only that exact pending factor; never remove a verified factor.
@@ -990,6 +995,7 @@
                 const existingFactors = listed.data?.totp || [];
                 if (existingFactors.some(factor => factor.status === 'verified')) {
                     floraMfaPendingFactorId = null;
+                    floraMfaEnrollmentInProgress = false;
                     setup?.classList.add('hidden');
                     const toggle = document.getElementById('gronote-mfa-toggle');
                     if (toggle) toggle.checked = true;
@@ -1036,6 +1042,7 @@
                 document.getElementById('gronote-mfa-setup')?.classList.remove('hidden');
                 if (status) status.textContent = 'Scan the QR code with your authenticator app, then enter its six-digit code to finish setup.';
             } catch (error) {
+                floraMfaEnrollmentInProgress = false;
                 if (status) status.textContent = 'Could not start authenticator setup: ' + error.message;
             }
         }
@@ -1058,6 +1065,7 @@
                 });
                 if (result.error) throw result.error;
                 floraMfaPendingFactorId = null;
+                floraMfaEnrollmentInProgress = false;
                 document.getElementById('gronote-mfa-setup')?.classList.add('hidden');
                 if (input) input.value = '';
                 await supabaseClient.auth.refreshSession();
@@ -1086,6 +1094,7 @@
                     if (removed.error) throw removed.error;
                 }
                 floraMfaPendingFactorId = null;
+                floraMfaEnrollmentInProgress = false;
                 document.getElementById('gronote-mfa-setup')?.classList.add('hidden');
                 const qr = document.getElementById('gronote-mfa-qr');
                 if (qr) { qr.onload = null; qr.onerror = null; qr.removeAttribute('src'); qr.classList.add('hidden'); }
