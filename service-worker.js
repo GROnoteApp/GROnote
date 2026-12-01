@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gronote-shell-v107';
+const CACHE_NAME = 'gronote-shell-v108';
 const APP_SHELL = [
     './',
     './index.html',
@@ -11,7 +11,6 @@ const APP_SHELL = [
     './Leaf-Stamp-Logo-Dark-Green.png',
     './Leaf%20Stamp%20Logo%20green.png?v=2',
     './GROnote%20Leaf%20Stamp%20Logo%20white.png?v=8',
-    'https://cdn.tailwindcss.com',
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-solid-900.woff2',
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-regular-400.woff2',
