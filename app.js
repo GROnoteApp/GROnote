@@ -1910,13 +1910,23 @@
                 // Suppress mobile interstitials immediately, before garden data loads.
                 document.documentElement.classList.add('flora-authenticated');
                 switchTab('plants');
-                // The auth-state listener deliberately ignores events while this explicit
-                // login is active, preventing it from starting a second MFA/session restore.
-                // Restore this account's garden here, only after MFA has been confirmed.
+                // Do not keep the login button waiting for cloud data. Authentication and
+                // MFA are complete at this point; show the gardener's local cache immediately
+                // and refresh plants/locations in the background so a slow cloud request cannot
+                // leave the sign-in screen stuck on "Signing in…".
                 const loginUserId = currentUser.id;
-                await fetchPlantsFromCloudOrLocal();
-                if (currentUser?.id !== loginUserId) return;
+                try {
+                    plants = JSON.parse(localStorage.getItem(floraUserStorageKey('flora_plants_user', loginUserId)) || '[]');
+                    if (!Array.isArray(plants)) plants = [];
+                } catch (_) { plants = []; }
+                applyScannerPreference();
+                subscribeToPlantLocationChanges();
+                renderPlantLocationControls();
                 renderPlants();
+                void fetchPlantsFromCloudOrLocal().then(() => {
+                    if (currentUser?.id !== loginUserId) return;
+                    renderPlants();
+                }).catch(error => console.warn('GROnote post-login plant refresh failed:', error));
                 void fetchPlantLocationsFromCloudOrLocal().then(async () => {
                     if (currentUser?.id !== loginUserId) return;
                     renderPlantLocationControls();
