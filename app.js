@@ -1022,8 +1022,7 @@
                     session = null;
                 }
                 if (session?.user && !isFloraInviteFlow) {
-                    if (loginButton) loginButton.textContent = 'Waiting for authenticator…';
-                const mfaOk = await ensureGROnoteMfaVerified();
+                    const mfaOk = await ensureGROnoteMfaVerified();
                     if (!mfaOk) {
                         session = null;
                         currentUser = null;
@@ -1903,6 +1902,7 @@
                     await supabaseClient.auth.signOut({ scope: 'local' });
                     throw new Error('Please confirm your email address using the link we sent before signing in.');
                 }
+                if (loginButton) loginButton.textContent = 'Waiting for authenticator…';
                 const mfaOk = await ensureGROnoteMfaVerified();
                 if (!mfaOk) return;
                 // Apply the authenticated UI immediately as well as through the
