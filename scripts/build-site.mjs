@@ -11,6 +11,7 @@ if (!fs.existsSync(generatedCss)) {
 }
 
 fs.rmSync(output, { recursive: true, force: true });
+fs.mkdirSync(output, { recursive: true });
 
 const excluded = new Set([
   '.git',
@@ -21,14 +22,18 @@ const excluded = new Set([
   'coverage'
 ]);
 
-fs.cpSync(root, output, {
-  recursive: true,
-  filter(source) {
-    const relative = path.relative(root, source);
-    if (!relative) return true;
-    const firstSegment = relative.split(path.sep)[0];
-    return !excluded.has(firstSegment);
-  }
-});
+// Copy each top-level entry separately. Copying the repository root into
+// its own dist child causes ERR_FS_CP_EINVAL in Node 22.
+for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+  if (excluded.has(entry.name)) continue;
+
+  const source = path.join(root, entry.name);
+  const destination = path.join(output, entry.name);
+
+  fs.cpSync(source, destination, {
+    recursive: true,
+    force: true
+  });
+}
 
 console.log('GROnote production site prepared in ./dist');
