@@ -1432,9 +1432,7 @@
             if (submit) submit.disabled = true;
             setFloraAdminStatus('Sending invitation…');
             try {
-                const redirectTo = new URL(window.location.href);
-                redirectTo.search = '';
-                redirectTo.hash = '';
+                const redirectTo = new URL('https://gronote.pages.dev/');
                 redirectTo.searchParams.set('invite', '1');
                 await callFloraAdmin('invite', { name, email, redirectTo: redirectTo.toString() });
                 if (nameInput) nameInput.value = '';
@@ -2005,11 +2003,8 @@
             // so create an unpredictable temporary one; the user sets their own
             // password on the standalone page after following the confirmation link.
             const temporaryPassword = 'GRO-' + crypto.randomUUID() + '-aA1!';
-            // Return email confirmation to the exact deployed app URL (including
-            // the GitHub Pages repository path), not Supabase's default Site URL.
-            const emailRedirectTo = new URL(window.location.href);
-            emailRedirectTo.search = '';
-            emailRedirectTo.hash = '';
+            // Keep account confirmation on the canonical Cloudflare Pages app.
+            const emailRedirectTo = new URL('https://gronote.pages.dev/');
             emailRedirectTo.searchParams.set('invite', '1');
             const { data, error } = await supabaseClient.auth.signUp({
                 email,
@@ -2832,9 +2827,7 @@
             }
 
             try {
-                const emailChangeRedirect = new URL(window.location.href);
-                emailChangeRedirect.search = '';
-                emailChangeRedirect.hash = '';
+                const emailChangeRedirect = new URL('https://gronote.pages.dev/');
                 emailChangeRedirect.searchParams.set('email-change-confirmed', '1');
                 const redirectTo = emailChangeRedirect.toString();
                 const { data, error } = await supabaseClient.auth.updateUser(
