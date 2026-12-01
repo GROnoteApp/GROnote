@@ -2,15 +2,16 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 Deno.serve(async (req: Request) => {
+  if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });
   if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const cronSecret = Deno.env.get("FEED_REMINDERS_CRON_SECRET") || "";
   const resendKey = Deno.env.get("RESEND_API_KEY") || "";
-  // Supabase verifies the caller JWT before this handler runs (verify_jwt is enabled).
-  // The service-role key below is used only for this function's server-side database access.
-  if (!serviceKey) return Response.json({ error: "Database access is not configured" }, { status: 503 });
-  // Only the scheduled job, which supplies the server-held service key, may process all users' reminders.
-  if (req.headers.get("Authorization") !== `Bearer ${serviceKey}`) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  // Gateway JWT verification is disabled; only the dedicated cron secret is accepted.
+  // The service-role key below is used exclusively for server-side database access.
+  if (!serviceKey || !cronSecret) return Response.json({ error: "Server configuration is incomplete" }, { status: 503 });
+  if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) return Response.json({ error: "Unauthorized" }, { status: 401 });
   if (!resendKey) return Response.json({ error: "Email delivery is not configured" }, { status: 503 });
 
   const supabase = createClient(supabaseUrl, serviceKey);
