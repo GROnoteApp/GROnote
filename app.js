@@ -834,17 +834,21 @@
 
                 reportProgress('Preparing verification code…');
                 const challenge = await supabaseClient.auth.mfa.challenge({ factorId: factor.id });
-                reportProgress('Enter your six-digit code…');
                 if (challenge.error) throw challenge.error;
+                if (!challenge.data?.id) throw new Error('The authenticator challenge could not be started. Please sign in again.');
+                reportProgress('Enter your six-digit code…');
 
                 return await new Promise(resolve => {
                     const overlay = document.createElement('div');
                     overlay.id = 'gronote-mfa-gate';
                     overlay.setAttribute('role', 'dialog');
                     overlay.setAttribute('aria-modal', 'true');
-                    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#f7f6f0;';
+                    overlay.style.cssText = 'position:fixed!important;inset:0!important;z-index:2147483647!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;align-items:center!important;justify-content:center!important;padding:24px!important;background:#f7f6f0!important;';
                     overlay.innerHTML = '<div style="width:min(100%,420px);padding:28px;border:1px solid #d7ddd3;border-radius:20px;background:#fffef9;box-shadow:0 16px 48px rgba(0,0,0,.12);font-family:system-ui,sans-serif;color:#243b2b"><h2 style="font-size:22px;font-weight:700;margin:0 0 8px">Two-step verification</h2><p style="font-size:14px;line-height:1.5;margin:0 0 18px">Enter the six-digit code from your authenticator app to open your GROnote journal.</p><label for="gronote-mfa-gate-code" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Authenticator code</label><input id="gronote-mfa-gate-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="width:100%;box-sizing:border-box;padding:13px;border:1px solid #b9c6b9;border-radius:10px;font-size:20px;letter-spacing:5px;text-align:center"><p id="gronote-mfa-gate-error" role="alert" style="min-height:20px;color:#b42318;font-size:13px;margin:8px 0"></p><button id="gronote-mfa-gate-submit" type="button" style="width:100%;padding:12px;border-radius:10px;background:#174a2c;color:white;font-weight:700">Verify and continue</button><button id="gronote-mfa-gate-cancel" type="button" style="width:100%;padding:10px;margin-top:8px;color:#385341;font-size:13px">Sign out</button></div>';
-                    document.body.appendChild(overlay);
+                    // Attach to the document root rather than the app body so page-level
+                    // transforms, hidden auth sections, or scroll containers cannot conceal
+                    // the full-screen MFA prompt.
+                    document.documentElement.appendChild(overlay);
                     const input = overlay.querySelector('#gronote-mfa-gate-code');
                     const submit = overlay.querySelector('#gronote-mfa-gate-submit');
                     const errorBox = overlay.querySelector('#gronote-mfa-gate-error');
