@@ -5555,6 +5555,27 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
     font-size: 14px !important;
 }
 </style>
+
+<style id="gronote-feedback-outline-button">
+    /* Feedback & comments uses an outlined dark-green treatment, not a filled button. */
+    #app-feedback-footer > button:first-child,
+    #app-feedback-footer > button:first-child:hover,
+    #app-feedback-footer > button:first-child:focus,
+    #app-feedback-footer > button:first-child:active {
+        background: transparent !important;
+        background-color: transparent !important;
+        background-image: none !important;
+        border: 1px solid #294b34 !important;
+        border-color: #294b34 !important;
+        color: #294b34 !important;
+        box-shadow: none !important;
+    }
+    #app-feedback-footer > button:first-child span,
+    #app-feedback-footer > button:first-child i {
+        color: #294b34 !important;
+        -webkit-text-fill-color: #294b34 !important;
+    }
+</style>
 </body>
 </html>
 
