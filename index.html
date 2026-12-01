@@ -5661,3 +5661,37 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
     -webkit-text-fill-color: #9ca3af !important;
 }
 </style>
+
+
+<style id="gronote-plants-slogan-after-scroll-content">
+@media screen and (max-width: 640px) {
+    /* Keep the Plants slogan in the footer's normal flow, after every plant card.
+       The main content remains the scroll container; the slogan must never float
+       over or appear between cards as the gardener scrolls. */
+    body:has(#view-plants:not(.hidden)) #app-feedback-footer:not(.gronote-settings-active) {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 0 !important;
+    }
+    body:has(#view-plants:not(.hidden)) #app-feedback-footer:not(.gronote-settings-active) > #gronote-footer-watermark {
+        position: static !important;
+        inset: auto !important;
+        top: auto !important;
+        right: auto !important;
+        bottom: auto !important;
+        left: auto !important;
+        z-index: auto !important;
+        transform: none !important;
+        display: block !important;
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        margin: 8px 0 0 !important;
+        padding: 6px 12px 2px !important;
+        background: transparent !important;
+        text-align: center !important;
+        pointer-events: none !important;
+    }
+}
+</style>
