@@ -1127,7 +1127,12 @@
                 }
 
                 // Listen for auth state changes
-                supabaseClient.auth.onAuthStateChange(async (event, session) => {
+                supabaseClient.auth.onAuthStateChange((event, session) => {
+                    // Supabase holds its internal auth lock while this callback runs.
+                    // Defer all async auth work so MFA challenge/verification and sign-out
+                    // calls cannot deadlock the SIGNED_IN event that is completing login.
+                    setTimeout(() => {
+                        (async () => {
                     // checkSupabaseSession() has already read and restored the authoritative
                     // session before this listener is registered. Ignore INITIAL_SESSION
                     // unconditionally: the SDK's queued initial event can be stale (for
@@ -1200,6 +1205,8 @@
                         updateAuthUI(false);
                         updateSyncBadge('cloud', 'Supabase Ready (Sign In)');
                     }
+                        })().catch(error => console.error('GROnote auth-state processing failed:', error));
+                    }, 0);
                 });
             } catch (err) {
                 console.error("Session check error:", err);
