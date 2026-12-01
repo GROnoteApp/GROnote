@@ -998,8 +998,8 @@
                 const result = await supabaseClient.auth.mfa.enroll({ factorType: 'totp', friendlyName });
                 if (result.error) throw result.error;
                 floraMfaPendingFactorId = result.data.id;
-                const qr = document.getElementById('gronote-mfa-qr');
-                const secret = document.getElementById('gronote-mfa-secret');
+                // Reuse the elements obtained before enrollment; redeclaring these
+                // const names in the same function prevents app.js from parsing.
                 const qrCode = String(result.data?.totp?.qr_code || '').trim();
                 if (!qrCode) throw new Error('Supabase did not return an authenticator QR code.');
                 if (qr) {
