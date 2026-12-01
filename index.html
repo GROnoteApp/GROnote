@@ -5502,11 +5502,16 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 </style>
 
 <style id="gronote-settings-sync-between-logout-and-slogan">
-/* Keep sync status visually between Log out and the GROnote slogan. */
+/* Centre the sync/version line vertically in the space between Log out and the slogan. */
 #app-feedback-footer.gronote-settings-active > #app-footer-sync-info {
     order: 3 !important;
+    display: flex !important;
     align-self: center !important;
+    align-items: center !important;
     justify-content: center !important;
+    min-height: 36px !important;
+    line-height: 1.4 !important;
+    margin: 0 auto !important;
     text-align: center !important;
 }
 #app-feedback-footer.gronote-settings-active > #gronote-footer-watermark {
@@ -5521,11 +5526,16 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
         bottom: auto !important;
         transform: none !important;
         width: 100% !important;
-        min-height: 28px !important;
+        min-height: 36px !important;
+        height: 36px !important;
         margin: 0 !important;
         padding: 0 !important;
+        display: flex !important;
         align-self: center !important;
+        align-items: center !important;
+        justify-content: center !important;
         order: 3 !important;
+        line-height: 1.4 !important;
         text-align: center !important;
         background: transparent !important;
     }
