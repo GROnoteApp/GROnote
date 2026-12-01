@@ -5539,7 +5539,7 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
     const update = () => {
         const settingsActive = document.querySelector('#view-settings:not(.hidden)') &&
             document.getElementById('app-feedback-footer')?.classList.contains('gronote-settings-active');
-        if (!settingsActive || window.matchMedia('(min-width: 641px)').matches) {
+        if (!settingsActive) {
             sync.style.removeProperty('top');
             return;
         }
