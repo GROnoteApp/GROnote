@@ -111,12 +111,14 @@
             background: #f7f6f0 !important;
         }
         html.flora-auth-pending body {
-            /* Suppress the entire app shell during session restoration. A later
-               desktop header-logo rule explicitly sets its image to visible,
-               which can otherwise leak the white logo through inherited
-               visibility:hidden and flash it at the top-left on refresh. */
-            display: none !important;
+            /* Keep the app shell hidden during session restoration, but leave the
+               body in the layout so the MFA verification dialog can be displayed.
+               The dialog is explicitly made visible below when it is appended. */
+            display: block !important;
             visibility: hidden !important;
+        }
+        html.flora-auth-pending body > #gronote-mfa-gate {
+            visibility: visible !important;
         }
     </style>
     <style id="flora-startup-emergency-fallback">
