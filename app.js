@@ -963,9 +963,12 @@
             toggle.disabled = true;
             try {
                 if (enabled) {
-                    // Keep the switch off until the authenticator has been verified.
-                    toggle.checked = false;
+                    // Show that setup is in progress; only a verified factor is
+                    // treated as fully enabled by the security checks.
+                    toggle.checked = true;
                     await startGROnoteMfaEnrollment();
+                    // Enrollment may fail or find an already verified factor.
+                    // Refresh the authoritative state after the attempt.
                 } else {
                     await removeGROnoteMfaFactor();
                 }
