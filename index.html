@@ -5387,6 +5387,34 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 
 
 
+
+<style id="gronote-mobile-feedback-below-cloud-admin">
+@media screen and (max-width: 640px) {
+    /* Place Feedback immediately after the Settings panels, including Cloud Sync & Administration. */
+    #app-feedback-footer.gronote-settings-active {
+        display: flex !important;
+        flex-direction: column !important;
+        position: static !important;
+        transform: none !important;
+        align-items: stretch !important;
+        gap: 16px !important;
+    }
+    #app-feedback-footer.gronote-settings-active > button:first-child {
+        position: static !important;
+        transform: none !important;
+        order: 1 !important;
+        width: 100% !important;
+        align-self: stretch !important;
+    }
+    #app-feedback-footer.gronote-settings-active > #desktop-footer-logout {
+        position: static !important;
+        transform: none !important;
+        order: 2 !important;
+        width: 100% !important;
+    }
+}
+</style>
+
 </body>
 </html>
 
