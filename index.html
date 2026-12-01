@@ -2063,14 +2063,14 @@
                 }
                 contentBottom = lastRect.bottom;
             } else {
-                /* In Settings, centre below the final visible footer detail.
-                   The Last synced / Version row sits below Feedback & comments,
-                   so it is the lower edge to measure when that row is visible. */
-                const syncInfo = document.getElementById('app-footer-sync-info');
+                /* In Settings, the slogan is positioned from the visible Log out
+                   button down to the fixed navigation. The sync/version row is
+                   positioned separately between Log out and that slogan. */
+                const logoutButton = document.getElementById('desktop-footer-logout');
                 const feedback = footer.querySelector('button:first-child');
-                if (syncInfo && getComputedStyle(syncInfo).display !== 'none'
-                    && syncInfo.getBoundingClientRect().height > 0) {
-                    contentBottom = syncInfo.getBoundingClientRect().bottom;
+                if (logoutButton && getComputedStyle(logoutButton).display !== 'none'
+                    && logoutButton.getBoundingClientRect().height > 0) {
+                    contentBottom = logoutButton.getBoundingClientRect().bottom;
                 } else if (feedback && getComputedStyle(feedback).display !== 'none') {
                     contentBottom = feedback.getBoundingClientRect().bottom;
                 } else {
@@ -2103,6 +2103,37 @@
                 'pointer-events': 'none',
                 'user-select': 'none'
             }).forEach(([property, value]) => mobileWatermark.style.setProperty(property, value, 'important'));
+
+            /* Keep Last synced / Version exactly halfway between the visible
+               mobile Log out button and the independently positioned slogan. */
+            if (settingsActive) {
+                const syncInfo = document.getElementById('app-footer-sync-info');
+                const logoutButton = document.getElementById('desktop-footer-logout');
+                if (syncInfo && logoutButton
+                    && getComputedStyle(syncInfo).display !== 'none'
+                    && getComputedStyle(logoutButton).display !== 'none') {
+                    const logoutRect = logoutButton.getBoundingClientRect();
+                    const sloganRect = mobileWatermark.getBoundingClientRect();
+                    const syncY = (logoutRect.bottom + sloganRect.top) / 2;
+                    Object.entries({
+                        display: 'flex',
+                        position: 'fixed',
+                        left: '12px',
+                        right: '12px',
+                        width: 'auto',
+                        top: syncY + 'px',
+                        transform: 'translateY(-50%)',
+                        margin: '0',
+                        padding: '0',
+                        'min-height': '0',
+                        'z-index': '10',
+                        'text-align': 'center',
+                        'justify-content': 'center',
+                        'align-items': 'center',
+                        'pointer-events': 'none'
+                    }).forEach(([property, value]) => syncInfo.style.setProperty(property, value, 'important'));
+                }
+            }
 
         };
 
