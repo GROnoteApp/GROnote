@@ -1,0 +1,79 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const allowedOrigin = "https://gronote.pages.dev";
+const corsHeaders = {
+  "Access-Control-Allow-Origin": allowedOrigin,
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character] || character);
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  if (origin && origin !== allowedOrigin) {
+    return Response.json({ error: "Origin not allowed." }, { status: 403, headers: corsHeaders });
+  }
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
+
+  try {
+    const authorization = req.headers.get("Authorization");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const resendKey = Deno.env.get("RESEND_API_KEY");
+    const fromEmail = Deno.env.get("GROnote_FROM_EMAIL");
+
+    if (!authorization || !supabaseUrl || !anonKey) {
+      return Response.json({ error: "Authenticated account details are unavailable." }, { status: 401, headers: corsHeaders });
+    }
+    if (!resendKey || !fromEmail) {
+      console.error("Welcome email configuration missing: RESEND_API_KEY or GROnote_FROM_EMAIL");
+      return Response.json({ error: "Welcome email sending is not fully configured." }, { status: 503, headers: corsHeaders });
+    }
+
+    // Resolve the recipient and username from the authenticated Supabase account,
+    // never from client-supplied email or password fields.
+    const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: anonKey, Authorization: authorization },
+    });
+    if (!userResponse.ok) {
+      return Response.json({ error: "Could not verify the new GROnote account." }, { status: 401, headers: corsHeaders });
+    }
+    const user = await userResponse.json();
+    const email = typeof user.email === "string" ? user.email : "";
+    const username = typeof user.user_metadata?.username === "string" ? user.user_metadata.username.trim() : "";
+    if (!email || !username) {
+      return Response.json({ error: "The account is missing its email address or username." }, { status: 400, headers: corsHeaders });
+    }
+
+    const safeUsername = escapeHtml(username);
+    const signInUrl = "https://gronote.pages.dev/";
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: `GROnote <${fromEmail}>`,
+        to: [email],
+        subject: "Welcome to GROnote – your account is ready",
+        html: `<!doctype html><html><body style="margin:0;padding:30px 15px;background:#F7F6F0;font-family:Arial,Helvetica,sans-serif;color:#294b34"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto"><tr><td align="center"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FFFEF9;border-radius:16px;padding:38px 28px"><tr><td align="center" style="padding-bottom:28px"><img src="https://gronote.pages.dev/GROnote%20Leaf%20Stamp%20Logo.png" alt="GROnote" width="220" style="display:block;width:220px;max-width:100%;height:auto;border:0"></td></tr><tr><td align="center"><h1 style="margin:0 0 18px;color:#294b34;font-size:26px">Welcome to GROnote, ${safeUsername}!</h1><p style="margin:0 0 16px;font-size:16px;line-height:1.65">Your account is ready. We're delighted to have you growing with us.</p><p style="margin:0 0 28px;font-size:16px;line-height:1.65">Your username is <strong>${safeUsername}</strong>. You can use your email address or username details when managing your GROnote profile. For your security, your password is never included in emails.</p><a href="${signInUrl}" style="display:inline-block;padding:14px 30px;background:#294b34;color:#fff;text-decoration:none;border-radius:10px;font-size:16px;font-weight:600">Open GROnote</a></td></tr><tr><td align="center" style="padding-top:30px"><p style="margin:0 0 8px;font-size:15px;font-weight:600">Happy growing!</p><p style="margin:0;color:#657365;font-size:13px">The GROnote team</p></td></tr></table><p style="margin:22px 10px 0;color:#7b8178;font-size:12px;line-height:1.5;text-align:center">If you did not create this GROnote account, please contact our support team.</p></td></tr></table></body></html>`,
+        text: `Welcome to GROnote, ${username}! Your account is ready. Your username is ${username}. For your security, your password is never included in emails. Sign in at ${signInUrl} Happy growing! The GROnote team.`,
+      }),
+    });
+
+    if (!response.ok) {
+      const detail = await response.text();
+      console.error("Resend welcome email failed", response.status, detail);
+      return Response.json({ error: "The welcome email could not be sent." }, { status: 502, headers: corsHeaders });
+    }
+    return Response.json({ ok: true }, { headers: corsHeaders });
+  } catch (error) {
+    console.error("Welcome email handler failed", error);
+    return Response.json({ error: "Unable to send the welcome email." }, { status: 500, headers: corsHeaders });
+  }
+});
