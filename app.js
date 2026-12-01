@@ -415,11 +415,25 @@
                 await waitForFloraStartup(initSupabaseClient(), 15000);
             } catch (authStartupError) {
                 console.error('GROnote account service startup timed out or failed:', authStartupError);
-                // Let the app render rather than keeping desktop blank or mobile
-                // trapped on the refresh overlay. The user can retry sign-in later.
-                currentUser = null;
-                updateAuthUI(false);
-                updateSyncBadge('local', 'Account service unavailable');
+                // A slow cloud restore must not discard a session that has already
+                // been recovered, or force an online account into Local mode.
+                // Keep the current account state and let the pending restore finish.
+                updateAuthUI(!!currentUser, currentUser?.email || '');
+                if (currentUser && supabaseClient && navigator.onLine) {
+                    updateSyncBadge('cloud', 'Reconnecting to Cloud…');
+                    void fetchPlantsFromCloudOrLocal().then(() => {
+                        if (currentUser) {
+                            renderPlantLocationControls();
+                            renderPlants();
+                            renderMyPlantLibrary();
+                            updateSyncBadge('cloud', 'Cloud Connected');
+                        }
+                    }).catch(error => console.warn('GROnote delayed cloud restore failed:', error));
+                } else if (supabaseClient && navigator.onLine) {
+                    updateSyncBadge('cloud', 'Checking Cloud Session…');
+                } else {
+                    updateSyncBadge('local', 'Account service unavailable');
+                }
             }
             // Without a configured Supabase client, restore the account-scoped local library.
             // When Supabase is configured, checkSupabaseSession already restores the signed-in
@@ -718,10 +732,9 @@
             if (!supabaseClient || !currentUser || document.visibilityState === 'hidden') return;
             const requestedUserId = currentUser.id;
             try {
-                // Refresh the auth token first so a confirmed email change is reflected
-                // in the authoritative user record, rather than an older cached session.
-                const { error: refreshError } = await supabaseClient.auth.refreshSession();
-                if (refreshError) throw refreshError;
+                // Read the authoritative user record without forcing a refresh-token
+                // rotation on every window focus. Supabase refreshes expiring sessions
+                // automatically; repeated manual refreshes can race across open tabs.
                 const { data, error } = await supabaseClient.auth.getUser();
                 if (error) throw error;
                 if (!data?.user || currentUser?.id !== requestedUserId) return;
