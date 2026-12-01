@@ -1458,9 +1458,15 @@
                 <p class="text-sm text-slate-600 dark:text-slate-300">Add an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Once enabled, GROnote requires its six-digit code at sign-in.</p>
                  <p class="text-xs text-slate-600 dark:text-slate-300">Before enabling it, make sure you can keep access to your authenticator on another device or securely preserve its setup key. If you lose access, a password reset will not remove two-step verification; contact GROnote support from your registered email so your identity can be checked. Never send anyone your password, setup key or verification code.</p>
                 <p id="gronote-mfa-status" class="text-xs text-slate-600 dark:text-slate-300" role="status" aria-live="polite">Sign in to manage two-step verification.</p>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="startGROnoteMfaEnrollment()" class="rounded-xl bg-emerald-900 text-white px-4 py-2 text-sm font-semibold">Set up authenticator</button>
-                    <button id="gronote-mfa-remove" type="button" onclick="removeGROnoteMfaFactor()" class="hidden rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-100">Turn off</button>
+                <div class="flex items-center justify-between gap-4 rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-3">
+                    <div class="min-w-0">
+                        <label for="gronote-mfa-toggle" class="block text-sm font-semibold text-slate-800 dark:text-slate-100">Two-step verification</label>
+                        <span class="block text-xs text-slate-500 dark:text-slate-400">Enable or disable authenticator protection</span>
+                    </div>
+                    <label class="relative inline-flex shrink-0 items-center cursor-pointer">
+                        <input id="gronote-mfa-toggle" type="checkbox" role="switch" class="sr-only peer" onchange="handleGROnoteMfaToggle(this.checked)" disabled>
+                        <span class="h-6 w-11 rounded-full bg-slate-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-emerald-200 dark:peer-focus:ring-emerald-900 peer-checked:bg-emerald-900 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5"></span>
+                    </label>
                 </div>
                 <div id="gronote-mfa-setup" class="hidden space-y-3 rounded-xl border border-slate-200 dark:border-slate-600 p-3">
                     <p class="text-sm font-semibold">1. Scan this QR code with your authenticator app</p>
