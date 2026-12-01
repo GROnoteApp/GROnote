@@ -1902,8 +1902,7 @@
                         : pageRect.top;
                     const settingsFooterItems = [
                         footer.querySelector('button:first-child'),
-                        document.getElementById('desktop-footer-logout'),
-                        document.getElementById('app-footer-sync-info')
+                        document.getElementById('desktop-footer-logout')
                     ];
                     settingsFooterItems.forEach(element => {
                         if (!element || getComputedStyle(element).display === 'none') return;
@@ -1927,6 +1926,28 @@
                         'text-align': 'center', 'line-height': '1.4',
                         'pointer-events': 'none', 'user-select': 'none'
                     }).forEach(([property, value]) => desktopWatermark.style.setProperty(property, value, 'important'));
+
+                    /* Place Last synced / Version halfway between Log out and the
+                       independently positioned GROnote slogan. It must not affect
+                       the watermark's own vertical-position calculation. */
+                    const syncInfo = document.getElementById('app-footer-sync-info');
+                    const logoutButton = document.getElementById('desktop-footer-logout');
+                    if (syncInfo && logoutButton
+                        && getComputedStyle(syncInfo).display !== 'none'
+                        && getComputedStyle(logoutButton).display !== 'none') {
+                        const logoutRect = logoutButton.getBoundingClientRect();
+                        const sloganRect = desktopWatermark.getBoundingClientRect();
+                        const syncY = (logoutRect.bottom + sloganRect.top) / 2;
+                        Object.entries({
+                            display: 'flex', position: 'fixed',
+                            left: '12px', right: '12px', width: 'auto',
+                            top: syncY + 'px', transform: 'translateY(-50%)',
+                            margin: '0', padding: '0', 'min-height': '0',
+                            'z-index': '10', 'text-align': 'center',
+                            'justify-content': 'center', 'align-items': 'center',
+                            'pointer-events': 'none'
+                        }).forEach(([property, value]) => syncInfo.style.setProperty(property, value, 'important'));
+                    }
                     return;
                 }
                 /* Ignore page-sized layout wrappers: they stretch to the bottom of
