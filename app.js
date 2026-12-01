@@ -813,21 +813,28 @@
             if (!readLastActivity()) reset();
             else scheduleExpiry();
         }
-        async function ensureGROnoteMfaVerified() {
+        async function ensureGROnoteMfaVerified(onProgress = null) {
             if (!supabaseClient) return false;
             if (floraMfaGatePromise) return floraMfaGatePromise;
+            const reportProgress = message => {
+                if (typeof onProgress === 'function') onProgress(message);
+            };
             floraMfaGatePromise = (async () => {
+                reportProgress('Checking authenticator status…');
                 const assuranceResult = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
                 if (assuranceResult.error) throw assuranceResult.error;
                 const assurance = assuranceResult.data;
                 if (assurance?.nextLevel !== 'aal2' || assurance?.currentLevel === 'aal2') return true;
 
+                reportProgress('Loading authenticator…');
                 const factorsResult = await supabaseClient.auth.mfa.listFactors();
                 if (factorsResult.error) throw factorsResult.error;
                 const factor = (factorsResult.data?.totp || []).find(item => item.status === 'verified');
                 if (!factor) throw new Error('A verified authenticator is required for this account. Please contact GROnote support.');
 
+                reportProgress('Preparing verification code…');
                 const challenge = await supabaseClient.auth.mfa.challenge({ factorId: factor.id });
+                reportProgress('Enter your six-digit code…');
                 if (challenge.error) throw challenge.error;
 
                 return await new Promise(resolve => {
@@ -1903,7 +1910,9 @@
                     throw new Error('Please confirm your email address using the link we sent before signing in.');
                 }
                 if (loginButton) loginButton.textContent = 'Waiting for authenticator…';
-                const mfaOk = await ensureGROnoteMfaVerified();
+                const mfaOk = await ensureGROnoteMfaVerified(message => {
+                    if (loginButton) loginButton.textContent = message;
+                });
                 if (!mfaOk) return;
                 // Apply the authenticated UI immediately as well as through the
                 // auth-state listener. This covers a fast sign-in that completes while
