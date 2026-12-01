@@ -5415,6 +5415,20 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 }
 </style>
 
+
+<style id="gronote-mobile-settings-feedback-gap">
+@media screen and (max-width: 640px) {
+    /* The footer follows Settings in normal flow; fixed footer details no longer need a large spacer here. */
+    #view-settings {
+        padding-bottom: 16px !important;
+    }
+    #app-feedback-footer.gronote-settings-active {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+    }
+}
+</style>
+
 </body>
 </html>
 
