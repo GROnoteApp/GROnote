@@ -949,14 +949,26 @@
                 // Remove only that exact pending factor; never remove a verified factor.
                 const listed = await supabaseClient.auth.mfa.listFactors();
                 if (listed.error) throw listed.error;
-                const matching = (listed.data?.totp || []).filter(factor => factor.friendly_name === friendlyName);
-                if (matching.some(factor => factor.status === 'verified')) {
+                const existingFactors = listed.data?.totp || [];
+                if (existingFactors.some(factor => factor.status === 'verified')) {
                     floraMfaPendingFactorId = null;
                     setup?.classList.add('hidden');
+                    const toggle = document.getElementById('gronote-mfa-toggle');
+                    if (toggle) toggle.checked = true;
                     if (status) status.textContent = 'Authenticator app is already enabled for this account.';
                     return;
                 }
-                for (const pending of matching.filter(factor => factor.status !== 'verified')) {
+                // Clear stale setup details and remove any abandoned pending TOTP
+                // factors before creating a fresh QR code.
+                floraMfaPendingFactorId = null;
+                setup?.classList.add('hidden');
+                const qr = document.getElementById('gronote-mfa-qr');
+                const secret = document.getElementById('gronote-mfa-secret');
+                const enrolCode = document.getElementById('gronote-mfa-enrol-code');
+                if (qr) { qr.onload = null; qr.onerror = null; qr.removeAttribute('src'); qr.classList.add('hidden'); }
+                if (secret) secret.textContent = '';
+                if (enrolCode) enrolCode.value = '';
+                for (const pending of existingFactors.filter(factor => factor.status !== 'verified')) {
                     const removed = await supabaseClient.auth.mfa.unenroll({ factorId: pending.id });
                     if (removed.error) throw removed.error;
                 }
@@ -1024,10 +1036,25 @@
             try {
                 const result = await supabaseClient.auth.mfa.listFactors();
                 if (result.error) throw result.error;
-                const factor = (result.data?.totp || []).find(item => item.status === 'verified');
-                if (!factor) return;
-                const removed = await supabaseClient.auth.mfa.unenroll({ factorId: factor.id });
-                if (removed.error) throw removed.error;
+                const verifiedFactors = (result.data?.totp || []).filter(item => item.status === 'verified');
+                for (const factor of verifiedFactors) {
+                    const removed = await supabaseClient.auth.mfa.unenroll({ factorId: factor.id });
+                    if (removed.error) throw removed.error;
+                }
+                // Discard any abandoned setup so the next enable always starts
+                // with a clean enrollment and a newly generated QR code.
+                for (const factor of (result.data?.totp || []).filter(item => item.status !== 'verified')) {
+                    const removed = await supabaseClient.auth.mfa.unenroll({ factorId: factor.id });
+                    if (removed.error) throw removed.error;
+                }
+                floraMfaPendingFactorId = null;
+                document.getElementById('gronote-mfa-setup')?.classList.add('hidden');
+                const qr = document.getElementById('gronote-mfa-qr');
+                if (qr) { qr.onload = null; qr.onerror = null; qr.removeAttribute('src'); qr.classList.add('hidden'); }
+                const secret = document.getElementById('gronote-mfa-secret');
+                if (secret) secret.textContent = '';
+                const enrolCode = document.getElementById('gronote-mfa-enrol-code');
+                if (enrolCode) enrolCode.value = '';
                 await supabaseClient.auth.refreshSession();
                 await refreshGROnoteMfaSettings();
             } catch (error) {
