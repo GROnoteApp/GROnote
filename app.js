@@ -984,7 +984,10 @@
             if (!supabaseClient || !currentUser) return alert('Please sign in first.');
             const status = document.getElementById('gronote-mfa-status');
             const setup = document.getElementById('gronote-mfa-setup');
-            const friendlyName = 'GROnote authenticator';
+            // Supabase requires each factor friendly name to be unique per user.
+            // A cancelled QR setup can leave an unverified factor behind, so use
+            // a fresh name for every new enrollment attempt.
+            const friendlyName = 'GROnote authenticator ' + Date.now();
             floraMfaEnrollmentInProgress = true;
             try {
                 // A previous interrupted setup can leave an unverified factor behind.
