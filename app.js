@@ -1557,7 +1557,7 @@
             const button = document.getElementById('flora-invite-recovery-button');
             if (button) { button.disabled = true; button.textContent = 'Sending…'; }
             try {
-                const redirectTo = window.location.origin + window.location.pathname + '?password-recovery=1';
+                const redirectTo = 'https://gronote.pages.dev/?password-recovery=1';
                 const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
                 if (error) throw error;
                 showFloraInviteStatus('If an account exists for that email, a fresh password setup link has been sent. Check your inbox and spam folder, then open the newest email on this device.', false);
@@ -1912,7 +1912,7 @@
             const emailInput = document.getElementById('auth-email');
             const identifier = emailInput ? emailInput.value.trim() : '';
             if (!identifier) { alert('Enter your account email address or username first.'); if (emailInput) emailInput.focus(); return; }
-            const redirectTo = window.location.origin + window.location.pathname + '?password-recovery=1';
+            const redirectTo = 'https://gronote.pages.dev/?password-recovery=1';
             try {
                 if (identifier.includes('@')) {
                     const { error } = await supabaseClient.auth.resetPasswordForEmail(identifier, { redirectTo });
