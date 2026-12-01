@@ -922,7 +922,9 @@
             finally { floraMfaGatePromise = null; }
         }
 
+        let floraMfaSettingsRefreshGeneration = 0;
         async function refreshGROnoteMfaSettings() {
+            const generation = ++floraMfaSettingsRefreshGeneration;
             const status = document.getElementById('gronote-mfa-status');
             const toggle = document.getElementById('gronote-mfa-toggle');
             if (!supabaseClient || !currentUser) {
@@ -931,17 +933,27 @@
                 return;
             }
             if (toggle) toggle.disabled = true;
-            const result = await supabaseClient.auth.mfa.listFactors();
-            if (result.error) {
-                if (status) status.textContent = 'Could not load authenticator settings: ' + result.error.message;
-                if (toggle) toggle.disabled = false;
-                return;
+            try {
+                const result = await supabaseClient.auth.mfa.listFactors();
+                // Ignore an older request if a newer refresh has already started.
+                if (generation !== floraMfaSettingsRefreshGeneration) return;
+                if (result.error) throw result.error;
+                const verified = (result.data?.totp || []).filter(factor => factor.status === 'verified');
+                if (toggle) toggle.checked = verified.length > 0;
+                if (status) status.textContent = verified.length
+                    ? 'Authenticator app enabled. Your journal and photographs require two-step verification.'
+                    : 'Two-step verification is currently off. Switch it on to set up an authenticator app.';
+            } catch (error) {
+                if (generation === floraMfaSettingsRefreshGeneration && status) {
+                    status.textContent = 'Could not load authenticator settings: ' + (error?.message || String(error));
+                }
+            } finally {
+                // Never leave the switch permanently disabled after a failed or
+                // interrupted status request.
+                if (generation === floraMfaSettingsRefreshGeneration && toggle && currentUser) {
+                    toggle.disabled = false;
+                }
             }
-            const verified = (result.data?.totp || []).filter(factor => factor.status === 'verified');
-            if (toggle) { toggle.checked = verified.length > 0; toggle.disabled = false; }
-            if (status) status.textContent = verified.length
-                ? 'Authenticator app enabled. Your journal and photographs require two-step verification.'
-                : 'Two-step verification is currently off. Switch it on to set up an authenticator app.';
         }
 
         async function handleGROnoteMfaToggle(enabled) {
