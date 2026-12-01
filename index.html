@@ -5695,3 +5695,23 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
     }
 }
 </style>
+
+
+<style id="gronote-logout-button-light-style">
+/* Use the GROnote cream surface and dark-green text for the Settings Log out action. */
+#app-feedback-footer > #desktop-footer-logout,
+#settings-account-session button[onclick="handleSupabaseSignOut()"] {
+    background: #F7F6F0 !important;
+    background-color: #F7F6F0 !important;
+    color: #294b34 !important;
+    -webkit-text-fill-color: #294b34 !important;
+    border: 1px solid #cbd5cc !important;
+    box-shadow: none !important;
+}
+#app-feedback-footer > #desktop-footer-logout:hover,
+#settings-account-session button[onclick="handleSupabaseSignOut()"]:hover {
+    background: #F4F5EE !important;
+    background-color: #F4F5EE !important;
+    color: #294b34 !important;
+}
+</style>
