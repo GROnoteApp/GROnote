@@ -984,6 +984,10 @@
                 const restoreGeneration = ++floraAuthRestoreGeneration;
                 const { data: { session: storedSession } } = await supabaseClient.auth.getSession();
                 let session = storedSession;
+                if (session?.user && !isFloraInviteFlow && !isGROnoteEmailVerified(session.user)) {
+                    await supabaseClient.auth.signOut({ scope: 'local' });
+                    session = null;
+                }
                 if (session?.user && !isFloraInviteFlow) {
                     const mfaOk = await ensureGROnoteMfaVerified();
                     if (!mfaOk) {
@@ -1111,6 +1115,10 @@
                         return;
                     }
                     if (session && session.user) {
+                        if (!isGROnoteEmailVerified(session.user)) {
+                            await supabaseClient.auth.signOut({ scope: 'local' });
+                            return;
+                        }
                         const mfaOk = await ensureGROnoteMfaVerified();
                         if (!mfaOk) return;
                         currentUser = session.user;
@@ -1575,6 +1583,8 @@
             if (icon) icon.className = showPassword ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
         }
 
+        // Shared password policy for registration, password changes and recovery.
+        // This is enforced in the UI; Supabase remains responsible for password hashing.
         function getFloraInvitePasswordRules(password) {
             return {
                 length: password.length >= 12,
@@ -1583,6 +1593,12 @@
                 number: /[0-9]/.test(password),
                 symbol: /[^A-Za-z0-9]/.test(password)
             };
+        }
+        function isGROnotePasswordStrong(password) {
+            return Object.values(getFloraInvitePasswordRules(String(password || ''))).every(Boolean);
+        }
+        function isGROnoteEmailVerified(user) {
+            return !!(user && (user.email_confirmed_at || user.confirmed_at));
         }
 
         function updateFloraInvitePasswordStrength() {
@@ -1833,6 +1849,10 @@
                 if (!data?.session || !data?.user) {
                     throw new Error('The sign-in service did not return an active session. Please try again.');
                 }
+                if (!isGROnoteEmailVerified(data.user)) {
+                    await supabaseClient.auth.signOut({ scope: 'local' });
+                    throw new Error('Please confirm your email address using the link we sent before signing in.');
+                }
                 const mfaOk = await ensureGROnoteMfaVerified();
                 if (!mfaOk) return;
                 // Apply the authenticated UI immediately as well as through the
@@ -1872,9 +1892,9 @@
                 alert('Your session is no longer active. Please sign in again before changing your password.');
                 return;
             }
-            const newPassword = window.prompt('Enter a new password (at least 6 characters):');
+            const newPassword = window.prompt('Enter a new password (12+ characters, uppercase and lowercase letters, a number and a symbol):');
             if (newPassword === null) return;
-            if (newPassword.length < 6) { alert('Please choose a password with at least 6 characters.'); return; }
+            if (!isGROnotePasswordStrong(newPassword)) { alert('Please use at least 12 characters, including an uppercase letter, a lowercase letter, a number and a symbol.'); return; }
             const confirmation = window.prompt('Enter the new password again to confirm:');
             if (confirmation === null) return;
             if (newPassword !== confirmation) { alert('The passwords did not match. Please try again.'); return; }
@@ -1924,9 +1944,9 @@
             if (!supabaseClient || !window.location.search.includes('password-recovery=1')) return;
             const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
             if (sessionError || !session) return;
-            const newPassword = window.prompt('Enter a new password (at least 6 characters):');
+            const newPassword = window.prompt('Enter a new password (12+ characters, uppercase and lowercase letters, a number and a symbol):');
             if (newPassword === null) return;
-            if (newPassword.length < 6) { alert('Please choose a password with at least 6 characters, then open the reset link again.'); return; }
+            if (!isGROnotePasswordStrong(newPassword)) { alert('Please use at least 12 characters, including an uppercase letter, a lowercase letter, a number and a symbol. Please reopen the reset link to try again.'); return; }
             const confirmation = window.prompt('Enter the new password again to confirm:');
             if (confirmation === null) return;
             if (newPassword !== confirmation) { alert('The passwords did not match. Please open the reset link again and try once more.'); return; }
