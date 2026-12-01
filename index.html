@@ -5203,6 +5203,44 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
     }
 }
 </style>
+<style id="gronote-mobile-settings-details-above-navigation">
+@media screen and (max-width: 640px) {
+    /* Keep the Settings slogan and sync/version details together just above
+       the fixed bottom navigation, with reserved space so content cannot sit behind them. */
+    #app-feedback-footer.gronote-settings-active > #gronote-footer-watermark {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+        z-index: 999 !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 6px 12px 2px !important;
+        background: #f7f6f0 !important;
+    }
+    #app-feedback-footer.gronote-settings-active > #app-footer-sync-info {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: calc(52px + env(safe-area-inset-bottom)) !important;
+        z-index: 999 !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        min-height: 22px !important;
+        margin: 0 !important;
+        padding: 2px 8px 5px !important;
+        justify-content: center !important;
+        text-align: center !important;
+        background: #f7f6f0 !important;
+    }
+    #view-settings {
+        padding-bottom: 112px !important;
+    }
+}
+</style>
+
+
 
 <style id="gronote-hide-feedback-on-plants-page">
 /* Feedback remains available elsewhere, but is omitted while the Plants tab is active. */
