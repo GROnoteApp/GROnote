@@ -913,8 +913,21 @@
                 floraMfaPendingFactorId = result.data.id;
                 const qr = document.getElementById('gronote-mfa-qr');
                 const secret = document.getElementById('gronote-mfa-secret');
+                const qrCode = String(result.data?.totp?.qr_code || '').trim();
+                if (!qrCode) throw new Error('Supabase did not return an authenticator QR code.');
                 if (qr) {
-                    qr.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(result.data.totp.qr_code);
+                    // Supabase may return an SVG data URL or the raw SVG markup.
+                    // Avoid wrapping an existing data URL inside a second data URL.
+                    qr.onerror = () => {
+                        qr.classList.add('hidden');
+                        if (status) status.textContent = 'The QR code could not be displayed. You can still enter the setup key below manually.';
+                    };
+                    qr.onload = () => {
+                        if (qr.naturalWidth > 0) qr.classList.remove('hidden');
+                    };
+                    qr.src = /^data:image\//i.test(qrCode)
+                        ? qrCode
+                        : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qrCode);
                     qr.classList.remove('hidden');
                 }
                 if (secret) secret.textContent = result.data.totp.secret;
