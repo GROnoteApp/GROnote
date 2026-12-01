@@ -18,9 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
       - name: Render a genuine 192 x 192 PNG from the existing GROnote artwork
@@ -28,7 +28,7 @@ jobs:
           npm install --no-save sharp
           node -e "require('sharp')('gronote-app-icon-192.svg').resize(192, 192, { fit: 'fill' }).png().toFile('gronote-app-icon-192.png').then(() => console.log('Created 192 x 192 PNG'))"
       - name: Commit generated icon
-        uses: stefanzweifel/git-auto-commit-action@v5
+        uses: stefanzweifel/git-auto-commit-action@778341af668090896ca464160c2def5d1d1a3eb0 # v6.0.1
         with:
           commit_message: 'Add rendered 192px Android PWA icon'
           file_pattern: gronote-app-icon-192.png
