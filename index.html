@@ -5441,10 +5441,18 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 
 <style id="gronote-mobile-plants-watermark-navigation-gap">
 @media screen and (max-width: 640px) {
-    /* Move the Plants-page slogan 12px farther above the fixed bottom navigation. */
+    /* Use the exact same fixed position and bottom offset as the Settings-page slogan. */
     body:has(#view-plants:not(.hidden)) #app-feedback-footer:not(.gronote-settings-active) > #gronote-footer-watermark {
-        position: relative !important;
-        top: -12px !important;
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: calc(94px + env(safe-area-inset-bottom)) !important;
+        z-index: 999 !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 6px 12px 2px !important;
+        background: #f7f6f0 !important;
     }
 }
 </style>
