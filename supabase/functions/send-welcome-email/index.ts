@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const allowedOrigin = "https://gronote.pages.dev";
 const corsHeaders = {
@@ -52,11 +53,35 @@ Deno.serve(async (req: Request) => {
       return Response.json({ error: "The account is missing its email address or username." }, { status: 400, headers: corsHeaders });
     }
 
+    // Limit repeated welcome-email requests per authenticated account.
+    // Resend's stable idempotency key below additionally prevents duplicate
+    // deliveries when the same request is retried within its 24-hour window.
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) {
+      console.error("Welcome email rate limiting is not configured: SUPABASE_SERVICE_ROLE_KEY missing");
+      return Response.json({ error: "Welcome email sending is temporarily unavailable." }, { status: 503, headers: corsHeaders });
+    }
+    const adminClient = createClient(supabaseUrl, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: allowed, error: rateError } = await adminClient.rpc("consume_edge_rate_limit", {
+      p_key: "welcome-email-user:" + user.id,
+      p_max_attempts: 2,
+      p_window_seconds: 3600,
+    });
+    if (rateError) {
+      console.error("Welcome email rate-limit check failed:", rateError.message);
+      return Response.json({ error: "Welcome email sending is temporarily unavailable." }, { status: 503, headers: corsHeaders });
+    }
+    if (allowed !== true) {
+      return Response.json({ error: "A welcome email has already been requested recently. Please try again later." }, { status: 429, headers: corsHeaders });
+    }
+
     const safeUsername = escapeHtml(username);
     const signInUrl = "https://gronote.pages.dev/";
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json", "Idempotency-Key": `welcome-email/${user.id}` },
       body: JSON.stringify({
         from: `GROnote <${fromEmail}>`,
         to: [email],
