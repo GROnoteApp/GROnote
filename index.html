@@ -5784,6 +5784,17 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 }
 </style>
 
+<style id="gronote-desktop-page-end-bottom-spacing">
+@media screen and (min-width: 641px) {
+    /* Remove the main scroll area's 96px pb-24 padding so the page-end slogan
+       can sit right down at the bottom of Plants and Settings. */
+    main:has(#view-plants:not(.hidden)),
+    main:has(#view-settings:not(.hidden)) {
+        padding-bottom: 0 !important;
+    }
+}
+</style>
+
 <style id="gronote-watermark-scroll-to-page-end">
 @media screen and (min-width: 641px) {
     main > #gronote-footer-watermark {
