@@ -1,0 +1,9 @@
+# Dedicated scheduled-function credentials are verified in each handler.
+[functions.send-feed-reminders]
+verify_jwt = false
+
+[functions.weekly-govee-summary]
+verify_jwt = false
+
+[functions.govee-sensor-sampler]
+verify_jwt = false

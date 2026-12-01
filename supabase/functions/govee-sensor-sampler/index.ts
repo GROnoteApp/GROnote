@@ -9,16 +9,19 @@ Deno.serve(async (req: Request) => {
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const cronSecret = Deno.env.get("GOVEE_SAMPLER_CRON_SECRET");
   const apiKey = Deno.env.get("GOVEE_API_KEY");
-  if (!url || !serviceKey || !apiKey) return Response.json({ error: "Server configuration is incomplete" }, { status: 500, headers: corsHeaders });
+  if (!url || !serviceKey || !cronSecret || !apiKey) return Response.json({ error: "Server configuration is incomplete" }, { status: 500, headers: corsHeaders });
 
   const auth = req.headers.get("Authorization") || "";
   const token = auth.replace(/^Bearer\s+/i, "").trim();
   if (!auth.startsWith("Bearer ") || token.length < 20) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
 
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  // Only the scheduled job may use the service key; interactive sessions must be verified user JWTs.
-  if (token !== serviceKey) {
+  // Cron calls use a dedicated secret. All other calls must carry a verified user JWT.
+  // The service-role key is never accepted as a request credential.
+  const isCronCall = auth === `Bearer ${cronSecret}`;
+  if (!isCronCall) {
     const { data: { user }, error } = await supabase.auth.getUser(token);
     if (error || !user || (user.email || "").trim().toLowerCase() !== "markriches.mail@gmail.com") {
       return Response.json({ error: "Govee sensor access is restricted to the sensor owner account." }, { status: 403, headers: corsHeaders });
