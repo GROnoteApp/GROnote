@@ -901,21 +901,42 @@
 
         async function refreshGROnoteMfaSettings() {
             const status = document.getElementById('gronote-mfa-status');
-            const removeButton = document.getElementById('gronote-mfa-remove');
+            const toggle = document.getElementById('gronote-mfa-toggle');
             if (!supabaseClient || !currentUser) {
                 if (status) status.textContent = 'Sign in to manage two-step verification.';
+                if (toggle) { toggle.checked = false; toggle.disabled = true; }
                 return;
             }
+            if (toggle) toggle.disabled = true;
             const result = await supabaseClient.auth.mfa.listFactors();
             if (result.error) {
                 if (status) status.textContent = 'Could not load authenticator settings: ' + result.error.message;
+                if (toggle) toggle.disabled = false;
                 return;
             }
             const verified = (result.data?.totp || []).filter(factor => factor.status === 'verified');
+            if (toggle) { toggle.checked = verified.length > 0; toggle.disabled = false; }
             if (status) status.textContent = verified.length
                 ? 'Authenticator app enabled. Your journal and photographs require two-step verification.'
-                : 'Two-step verification is currently off. You can enable it with an authenticator app.';
-            if (removeButton) removeButton.classList.toggle('hidden', !verified.length);
+                : 'Two-step verification is currently off. Switch it on to set up an authenticator app.';
+        }
+
+        async function handleGROnoteMfaToggle(enabled) {
+            const toggle = document.getElementById('gronote-mfa-toggle');
+            const status = document.getElementById('gronote-mfa-status');
+            if (!toggle) return;
+            toggle.disabled = true;
+            try {
+                if (enabled) {
+                    // Keep the switch off until the authenticator has been verified.
+                    toggle.checked = false;
+                    await startGROnoteMfaEnrollment();
+                } else {
+                    await removeGROnoteMfaFactor();
+                }
+            } finally {
+                await refreshGROnoteMfaSettings();
+            }
         }
 
         async function startGROnoteMfaEnrollment() {
