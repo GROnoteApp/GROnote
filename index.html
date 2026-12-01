@@ -5720,3 +5720,32 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
     color: #294b34 !important;
 }
 </style>
+
+
+<style id="gronote-desktop-watermark-at-page-bottom">
+@media screen and (min-width: 641px) {
+    /* Keep the slogan as the final item in the page footer on Plants and Settings.
+       It stays in document flow, after the page content, rather than floating mid-page. */
+    body:has(#view-plants:not(.hidden)) #app-feedback-footer > #gronote-footer-watermark,
+    body:has(#view-settings:not(.hidden)) #app-feedback-footer > #gronote-footer-watermark {
+        position: static !important;
+        inset: auto !important;
+        top: auto !important;
+        right: auto !important;
+        bottom: auto !important;
+        left: auto !important;
+        transform: none !important;
+        z-index: auto !important;
+        display: block !important;
+        order: 99 !important;
+        align-self: stretch !important;
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        margin: 16px 0 0 !important;
+        padding: 6px 12px 2px !important;
+        background: transparent !important;
+        text-align: center !important;
+        pointer-events: none !important;
+    }
+}
+</style>
