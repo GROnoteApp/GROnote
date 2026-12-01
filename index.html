@@ -5459,37 +5459,37 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 
 
 
-<style id="gronote-mobile-watermark-hide-on-scroll">
-@media screen and (max-width: 640px) {
-    #app-feedback-footer > #gronote-footer-watermark {
-        transition: opacity 140ms ease, visibility 140ms ease !important;
-    }
-    body.gronote-page-scrolled #app-feedback-footer > #gronote-footer-watermark {
-        opacity: 0 !important;
-        visibility: hidden !important;
-    }
-}
-</style>
-<script id="gronote-mobile-watermark-scroll-behaviour">
-(() => {
-    const main = document.querySelector('main.overflow-y-auto');
-    const watermark = document.getElementById('gronote-footer-watermark');
-    if (!main || !watermark || main.dataset.watermarkScrollBound === 'true') return;
-    main.dataset.watermarkScrollBound = 'true';
-    const update = () => {
-        const mobile = window.matchMedia('(max-width: 640px)').matches;
-        const relevantPage = document.querySelector('#view-plants:not(.hidden), #view-settings:not(.hidden)');
-        document.body.classList.toggle('gronote-page-scrolled', mobile && !!relevantPage && main.scrollTop > 2);
-    };
-    main.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update, { passive: true });
-    update();
-})();
-</script>
+
 
 <style id="gronote-mobile-navigation-bottom-position-fix">
 @media screen and (max-width: 768px) {
     /* Preserve the mobile navigation as a fixed bottom bar. */
+    #main-navigation-tabs {
+        position: fixed !important;
+        top: auto !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        z-index: 1000 !important;
+    }
+}
+</style>
+
+<style id="gronote-mobile-watermark-behind-plant-cards">
+@media screen and (max-width: 640px) {
+    /* Keep the slogan visible at the bottom, but let opaque plant cards cover it as they pass. */
+    body:has(#view-plants:not(.hidden)) #app-feedback-footer:not(.gronote-settings-active) > #gronote-footer-watermark {
+        z-index: 1 !important;
+        pointer-events: none !important;
+    }
+    body:has(#view-plants:not(.hidden)) #view-plants #plants-grid,
+    body:has(#view-plants:not(.hidden)) #view-plants #plants-grid .location-group,
+    body:has(#view-plants:not(.hidden)) #view-plants #plants-grid .plant-card,
+    body:has(#view-plants:not(.hidden)) #view-plants #plants-grid [class*="plant-card"] {
+        position: relative !important;
+        z-index: 2 !important;
+        isolation: isolate !important;
+    }
     #main-navigation-tabs {
         position: fixed !important;
         top: auto !important;
