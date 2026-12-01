@@ -234,6 +234,9 @@
         });
         let currentUser = null;
         let floraMfaGatePromise = null;
+        // The explicit login handler owns fresh sign-in and MFA verification.
+        // Auth events emitted during that flow are ignored; the handler restores the UI itself.
+        let floraExplicitLoginInProgress = false;
         let floraMfaPendingFactorId = null;
         let floraIdleTimer = null;
         const FLORA_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
@@ -1139,6 +1142,10 @@
                     // example, signed-out) if a user signs in while startup is finishing.
                     // Processing that stale event would immediately hide the signed-in app.
                     if (event === 'INITIAL_SESSION') return;
+                    // Fresh sign-in and its MFA challenge are owned by handleSupabaseLogin.
+                    // Processing the same session here can race the MFA gate and leave the
+                    // login button waiting on overlapping auth-state work.
+                    if (floraExplicitLoginInProgress && session?.user) return;
                     const restoreGeneration = ++floraAuthRestoreGeneration;
                     const restoringUserId = session?.user?.id || null;
                     if (event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow) setTimeout(() => completeSupabasePasswordRecovery(), 0);
@@ -1821,6 +1828,8 @@
                 return;
             }
 
+            if (floraExplicitLoginInProgress) return;
+            floraExplicitLoginInProgress = true;
             const originalButtonText = loginButton?.textContent || 'Login';
             if (loginButton) {
                 loginButton.disabled = true;
@@ -1901,14 +1910,25 @@
                 // Suppress mobile interstitials immediately, before garden data loads.
                 document.documentElement.classList.add('flora-authenticated');
                 switchTab('plants');
-                // Stay on the current page. The Supabase SIGNED_IN listener restores
-                // this account's garden and switches straight to the Plants tab; a full
-                // reload would replay startup and briefly show intermediate screens.
+                // The auth-state listener deliberately ignores events while this explicit
+                // login is active, preventing it from starting a second MFA/session restore.
+                // Restore this account's garden here, only after MFA has been confirmed.
+                const loginUserId = currentUser.id;
+                await fetchPlantsFromCloudOrLocal();
+                if (currentUser?.id !== loginUserId) return;
+                renderPlants();
+                void fetchPlantLocationsFromCloudOrLocal().then(async () => {
+                    if (currentUser?.id !== loginUserId) return;
+                    renderPlantLocationControls();
+                    renderPlants();
+                    await syncPendingFloraChanges();
+                }).catch(error => console.warn('GROnote post-login location refresh failed:', error));
                 return;
             } catch (error) {
                 console.error('GROnote sign-in failed:', error);
                 alert('Sign in failed: ' + (error?.message || 'An unexpected error occurred. Please try again.'));
             } finally {
+                floraExplicitLoginInProgress = false;
                 if (loginButton) {
                     loginButton.disabled = false;
                     loginButton.textContent = originalButtonText;
