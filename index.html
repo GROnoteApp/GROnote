@@ -5456,6 +5456,25 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
     }
 }
 </style>
+
+<style id="gronote-mobile-watermark-behind-page-content">
+@media screen and (max-width: 640px) {
+    /* Keep the fixed slogan below the scrolling page content on Plants and Settings. */
+    #app-feedback-footer > #gronote-footer-watermark {
+        z-index: 0 !important;
+        pointer-events: none !important;
+    }
+    body:has(#view-plants:not(.hidden)) #view-plants,
+    body:has(#view-settings:not(.hidden)) #view-settings {
+        position: relative !important;
+        z-index: 1 !important;
+    }
+    #main-navigation-tabs {
+        position: relative !important;
+        z-index: 2 !important;
+    }
+}
+</style>
 </body>
 </html>
 
