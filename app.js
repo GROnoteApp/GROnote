@@ -1022,7 +1022,8 @@
                     session = null;
                 }
                 if (session?.user && !isFloraInviteFlow) {
-                    const mfaOk = await ensureGROnoteMfaVerified();
+                    if (loginButton) loginButton.textContent = 'Waiting for authenticator…';
+                const mfaOk = await ensureGROnoteMfaVerified();
                     if (!mfaOk) {
                         session = null;
                         currentUser = null;
@@ -1848,10 +1849,15 @@
                 } catch (_) {}
                 let data;
                 if (email.includes('@')) {
+                    // Keep the gardener informed about which authentication step is running.
+                    // This also makes a stalled Supabase password request distinguishable
+                    // from a later MFA assurance/challenge request.
+                    if (loginButton) loginButton.textContent = 'Checking account…';
                     // Preserve the existing direct email-and-password sign-in path.
                     const result = await supabaseClient.auth.signInWithPassword({ email, password });
                     if (result.error) throw result.error;
                     data = result.data;
+                    if (loginButton) loginButton.textContent = 'Checking security…';
                 } else {
                     // Username lookup and password verification happen server-side;
                     // the matched email address is never exposed to the browser.
