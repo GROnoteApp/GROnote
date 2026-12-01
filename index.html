@@ -1867,6 +1867,13 @@
             const settingsActive = !!settings && !settings.classList.contains('hidden') && getComputedStyle(settings).display !== 'none';
             const mobile = window.matchMedia('(max-width: 767px)').matches;
 
+            /* The sync/version row belongs to Settings only. Clear any inline
+               display style left behind when navigating back to Plants on mobile. */
+            if (mobile && !settingsActive) {
+                const syncInfo = document.getElementById('app-footer-sync-info');
+                if (syncInfo) syncInfo.style.setProperty('display', 'none', 'important');
+            }
+
             if (!mobile) {
                 mobileWatermark.style.setProperty('display', 'none', 'important');
                 footerWatermark.style.setProperty('display', 'none', 'important');
