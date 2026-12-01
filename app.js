@@ -960,23 +960,22 @@
             }
         }
 
+        let floraMfaToggleActionInProgress = false;
         async function handleGROnoteMfaToggle(enabled) {
             const toggle = document.getElementById('gronote-mfa-toggle');
-            const status = document.getElementById('gronote-mfa-status');
-            if (!toggle) return;
+            if (!toggle || floraMfaToggleActionInProgress) return;
+            floraMfaToggleActionInProgress = true;
             toggle.disabled = true;
             try {
                 if (enabled) {
-                    // Show that setup is in progress; only a verified factor is
-                    // treated as fully enabled by the security checks.
+                    floraMfaEnrollmentInProgress = true;
                     toggle.checked = true;
                     await startGROnoteMfaEnrollment();
-                    // Enrollment may fail or find an already verified factor.
-                    // Refresh the authoritative state after the attempt.
                 } else {
                     await removeGROnoteMfaFactor();
                 }
             } finally {
+                floraMfaToggleActionInProgress = false;
                 await refreshGROnoteMfaSettings();
             }
         }
@@ -1078,18 +1077,19 @@
 
         async function removeGROnoteMfaFactor() {
             if (!supabaseClient || !currentUser) return;
-            if (!confirm('Turn off two-step verification? Your account will no longer require an authenticator code.')) return;
             try {
                 const result = await supabaseClient.auth.mfa.listFactors();
                 if (result.error) throw result.error;
-                const verifiedFactors = (result.data?.totp || []).filter(item => item.status === 'verified');
-                for (const factor of verifiedFactors) {
-                    const removed = await supabaseClient.auth.mfa.unenroll({ factorId: factor.id });
-                    if (removed.error) throw removed.error;
+                const factors = result.data?.totp || [];
+                const hasVerifiedFactor = factors.some(item => item.status === 'verified');
+                // Cancelling an unfinished QR setup should be immediate; only
+                // disabling an already-active authenticator needs confirmation.
+                if (hasVerifiedFactor && !confirm('Turn off two-step verification? Your account will no longer require an authenticator code.')) {
+                    const toggle = document.getElementById('gronote-mfa-toggle');
+                    if (toggle) toggle.checked = true;
+                    return;
                 }
-                // Discard any abandoned setup so the next enable always starts
-                // with a clean enrollment and a newly generated QR code.
-                for (const factor of (result.data?.totp || []).filter(item => item.status !== 'verified')) {
+                for (const factor of factors) {
                     const removed = await supabaseClient.auth.mfa.unenroll({ factorId: factor.id });
                     if (removed.error) throw removed.error;
                 }
@@ -1103,8 +1103,8 @@
                 const enrolCode = document.getElementById('gronote-mfa-enrol-code');
                 if (enrolCode) enrolCode.value = '';
                 await supabaseClient.auth.refreshSession();
-                await refreshGROnoteMfaSettings();
             } catch (error) {
+                floraMfaEnrollmentInProgress = false;
                 const status = document.getElementById('gronote-mfa-status');
                 if (status) status.textContent = 'Could not turn off two-step verification: ' + error.message;
             }
