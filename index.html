@@ -117,6 +117,21 @@
             display: block !important;
             visibility: hidden !important;
         }
+        /* Show a branded cream loading surface instead of a blank screen while
+           Supabase restores the gardener's session. The MFA dialog stays above it. */
+        html.flora-auth-pending body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: 2147483000;
+            background-color: #f7f6f0;
+            background-image: url('./GROnote%20Leaf%20Stamp%20Logo.png');
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: min(220px, 62vw) auto;
+            visibility: visible !important;
+            pointer-events: none;
+        }
         html.flora-auth-pending body > #gronote-mfa-gate {
             visibility: visible !important;
         }
@@ -2957,7 +2972,7 @@
         </div>
     </div>
 
-    <script src="./app.js?v=20261130-2"></script>
+    <script src="./app.js?v=20261201-1"></script>
 
 
 
