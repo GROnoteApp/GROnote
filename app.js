@@ -907,8 +907,25 @@
         async function startGROnoteMfaEnrollment() {
             if (!supabaseClient || !currentUser) return alert('Please sign in first.');
             const status = document.getElementById('gronote-mfa-status');
+            const setup = document.getElementById('gronote-mfa-setup');
+            const friendlyName = 'GROnote authenticator';
             try {
-                const result = await supabaseClient.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'GROnote authenticator' });
+                // A previous interrupted setup can leave an unverified factor behind.
+                // Remove only that exact pending factor; never remove a verified factor.
+                const listed = await supabaseClient.auth.mfa.listFactors();
+                if (listed.error) throw listed.error;
+                const matching = (listed.data?.totp || []).filter(factor => factor.friendly_name === friendlyName);
+                if (matching.some(factor => factor.status === 'verified')) {
+                    floraMfaPendingFactorId = null;
+                    setup?.classList.add('hidden');
+                    if (status) status.textContent = 'Authenticator app is already enabled for this account.';
+                    return;
+                }
+                for (const pending of matching.filter(factor => factor.status !== 'verified')) {
+                    const removed = await supabaseClient.auth.mfa.unenroll({ factorId: pending.id });
+                    if (removed.error) throw removed.error;
+                }
+                const result = await supabaseClient.auth.mfa.enroll({ factorType: 'totp', friendlyName });
                 if (result.error) throw result.error;
                 floraMfaPendingFactorId = result.data.id;
                 const qr = document.getElementById('gronote-mfa-qr');
