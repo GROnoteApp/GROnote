@@ -10,13 +10,71 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://symklyxbcztdsmktvhgj.supabase.co wss://symklyxbcztdsmktvhgj.supabase.co https://api.open-meteo.com https://api.postcodes.io https://api.github.com https://raw.githubusercontent.com; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests">
 
     <script id="gronote-cloudfront-csp-diagnostic">
-        // TEMPORARY: identify the page resource that triggers a blocked CloudFront request.
-        // Remove this listener once the source has been identified.
+        // TEMPORARY: trace the JavaScript call site for blocked CloudFront connections.
+        // This observes only requests whose URL contains cloudfront.net and otherwise
+        // delegates to the original browser APIs unchanged.
+        (() => {
+            const isCloudFront = (value) => {
+                try {
+                    const url = typeof value === 'string' ? value : (value && value.url) || String(value || '');
+                    return url.includes('cloudfront.net');
+                } catch (_) { return false; }
+            };
+            const trace = (api, value) => {
+                if (!isCloudFront(value)) return;
+                console.group('[GROnote diagnostic] CloudFront request attempted via ' + api);
+                console.warn('Request:', typeof value === 'string' ? value : (value && value.url) || value);
+                console.trace('JavaScript call stack');
+                console.groupEnd();
+            };
+
+            if (typeof window.fetch === 'function') {
+                const originalFetch = window.fetch;
+                window.fetch = function(input, init) {
+                    trace('fetch', input);
+                    return originalFetch.apply(this, arguments);
+                };
+            }
+            if (window.XMLHttpRequest) {
+                const originalOpen = XMLHttpRequest.prototype.open;
+                XMLHttpRequest.prototype.open = function(method, url) {
+                    trace('XMLHttpRequest', url);
+                    return originalOpen.apply(this, arguments);
+                };
+            }
+            if (navigator.sendBeacon) {
+                const originalBeacon = navigator.sendBeacon.bind(navigator);
+                navigator.sendBeacon = function(url, data) {
+                    trace('sendBeacon', url);
+                    return originalBeacon(url, data);
+                };
+            }
+            if (window.WebSocket) {
+                const OriginalWebSocket = window.WebSocket;
+                window.WebSocket = new Proxy(OriginalWebSocket, {
+                    construct(target, args) {
+                        trace('WebSocket', args[0]);
+                        return Reflect.construct(target, args);
+                    }
+                });
+                window.WebSocket.prototype = OriginalWebSocket.prototype;
+            }
+            if (window.EventSource) {
+                const OriginalEventSource = window.EventSource;
+                window.EventSource = new Proxy(OriginalEventSource, {
+                    construct(target, args) {
+                        trace('EventSource', args[0]);
+                        return Reflect.construct(target, args);
+                    }
+                });
+                window.EventSource.prototype = OriginalEventSource.prototype;
+            }
+        })();
+
         document.addEventListener('securitypolicyviolation', (event) => {
             const blocked = String(event.blockedURI || '');
             if (!blocked.includes('cloudfront.net')) return;
 
-            const target = event.target;
             console.groupCollapsed('[GROnote diagnostic] Blocked CloudFront request');
             console.warn('Blocked URI:', blocked);
             console.warn('Source file:', event.sourceFile || '(not supplied by browser)');
@@ -24,15 +82,6 @@
             console.warn('Source column:', event.columnNumber || '(not supplied by browser)');
             console.warn('Violated directive:', event.effectiveDirective || '(unknown)');
             console.warn('Policy sample:', event.sample || '(not supplied by browser)');
-            if (target && target !== document) {
-                console.warn('Element that triggered the violation:', {
-                    tagName: target.tagName || '',
-                    id: target.id || '',
-                    className: typeof target.className === 'string' ? target.className : '',
-                    src: target.currentSrc || target.src || '',
-                    outerHTML: target.outerHTML ? target.outerHTML.slice(0, 1200) : ''
-                });
-            }
             console.groupEnd();
         }, true);
     </script>
