@@ -7932,8 +7932,12 @@
             if (!editButton) return;
             const menu = editButton.closest('details');
             if (menu) menu.open = false;
+            // The journal form already holds the raw plant ID. Prefer it over
+            // reading an HTML-escaped copy from the button attribute.
+            const plantId = document.getElementById('log-plant-id')?.value ||
+                editButton.getAttribute('data-journal-edit-plant') || '';
             editJournalLogByIndex(
-                editButton.getAttribute('data-journal-edit-plant') || '',
+                plantId,
                 Number(editButton.getAttribute('data-journal-edit-index'))
             );
         });
@@ -8179,15 +8183,12 @@
             }
         }
 
-        // Resolve the timeline entry by its current array index. This avoids fragile
-        // inline-handler arguments when IDs contain punctuation, and remains reliable
-        // after a log has been edited and re-rendered.
-        function editJournalLogByIndex(encodedPlantId, logIndex) {
-            if (isJournalPlantComposted((() => { try { return decodeURIComponent(String(encodedPlantId)); } catch (_) { return String(encodedPlantId); } })())) return;
-            let plantId;
-            try { plantId = decodeURIComponent(String(encodedPlantId)); }
-            catch (_) { plantId = String(encodedPlantId); }
-            const plant = plants.find(item => String(item.id) === String(plantId));
+        // Resolve the timeline entry by its current array index. The plant ID
+        // comes from the journal form as a raw value, not a URI-encoded handler string.
+        function editJournalLogByIndex(plantIdValue, logIndex) {
+            const plantId = String(plantIdValue ?? '');
+            if (isJournalPlantComposted(plantId)) return;
+            const plant = plants.find(item => String(item.id) === plantId);
             const index = Number(logIndex);
             if (!plant || !Array.isArray(plant.logs) || !Number.isInteger(index) || index < 0) {
                 console.warn('Could not resolve the journal entry selected for editing.');
