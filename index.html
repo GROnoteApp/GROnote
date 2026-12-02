@@ -1056,8 +1056,8 @@
                 <div>
                     <label for="flora-invite-password" class="block text-sm font-semibold mb-1 text-slate-700">Create password</label>
                     <div class="relative">
-                        <input id="flora-invite-password" type="password" autocomplete="new-password" minlength="12" data-auth-action="invite-password-strength" placeholder="Create a strong password" class="w-full px-4 py-3 pr-12 rounded-xl bg-white border border-slate-300 text-base">
-                        <button type="button" data-auth-toggle-password="flora-invite-password" aria-label="Show create password" aria-pressed="false" class="absolute inset-y-0 right-0 flex items-center px-4 text-slate-500 hover:text-emerald-700">
+                        <input id="flora-invite-password" type="password" autocomplete="new-password" minlength="12" oninput="updateFloraInvitePasswordStrength()" placeholder="Create a strong password" class="w-full px-4 py-3 pr-12 rounded-xl bg-white border border-slate-300 text-base">
+                        <button type="button" onclick="toggleFloraInvitePasswordVisibility('flora-invite-password', this)" aria-label="Show create password" aria-pressed="false" class="absolute inset-y-0 right-0 flex items-center px-4 text-slate-500 hover:text-emerald-700">
                             <i class="fa-regular fa-eye" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -1080,21 +1080,21 @@
                     <label for="flora-invite-password-confirm" class="block text-sm font-semibold mb-1 text-slate-700">Confirm password</label>
                     <div class="relative">
                         <input id="flora-invite-password-confirm" type="password" autocomplete="new-password" minlength="12" placeholder="Enter the password again" class="w-full px-4 py-3 pr-12 rounded-xl bg-white border border-slate-300 text-base">
-                        <button type="button" data-auth-toggle-password="flora-invite-password-confirm" aria-label="Show confirm password" aria-pressed="false" class="absolute inset-y-0 right-0 flex items-center px-4 text-slate-500 hover:text-emerald-700">
+                        <button type="button" onclick="toggleFloraInvitePasswordVisibility('flora-invite-password-confirm', this)" aria-label="Show confirm password" aria-pressed="false" class="absolute inset-y-0 right-0 flex items-center px-4 text-slate-500 hover:text-emerald-700">
                             <i class="fa-regular fa-eye" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
-                <button id="flora-invite-complete-button" type="button" data-auth-action="complete-invite" class="w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-semibold text-white shadow">Create my account</button>
+                <button id="flora-invite-complete-button" type="button" onclick="completeFloraInviteRegistration()" class="w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-semibold text-white shadow">Create my account</button>
             </div>
             <p id="flora-invite-status" class="text-sm text-slate-600 text-center" role="status" aria-live="polite">Checking your invitation…</p>
             <div id="flora-invite-recovery" class="hidden space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
                 <p class="text-xs text-emerald-950">If you already opened the invitation link but didn't finish setting a password, you can request a fresh password setup link here. Enter the email address the invitation was sent to.</p>
                 <label for="flora-invite-recovery-email" class="block text-xs font-semibold text-emerald-950">Invitation email address</label>
                 <input id="flora-invite-recovery-email" type="email" autocomplete="email" placeholder="you@example.com" class="w-full rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm text-slate-800">
-                <button id="flora-invite-recovery-button" type="button" data-auth-action="send-invite-recovery" class="w-full rounded-lg bg-emerald-800 px-3 py-2.5 text-sm font-semibold text-white">Email me a password setup link</button>
+                <button id="flora-invite-recovery-button" type="button" onclick="sendFloraInviteRecoveryEmail()" class="w-full rounded-lg bg-emerald-800 px-3 py-2.5 text-sm font-semibold text-white">Email me a password setup link</button>
             </div>
-            <button id="flora-invite-return-login" type="button" data-auth-action="leave-invite" class="hidden w-full text-sm font-semibold text-emerald-800 underline">Return to sign in</button>
+            <button id="flora-invite-return-login" type="button" onclick="leaveFloraInviteScreen()" class="hidden w-full text-sm font-semibold text-emerald-800 underline">Return to sign in</button>
         </div>
     </div>
 
@@ -1168,14 +1168,14 @@
                                 <label for="auth-password" class="block text-xs font-normal mb-1" style="color:#173b25 !important;-webkit-text-fill-color:#173b25 !important;opacity:1 !important;font-size:12px !important;font-weight:400 !important;">Password</label>
 <div class="relative">
     <input type="password" id="auth-password" name="flora-login-password" autocomplete="off" value="" placeholder="Password" data-auth-enter-login="true" class="w-full px-3.5 pr-16 py-2 rounded-xl bg-slate-50 border border-slate-200 dark:border-slate-700 text-sm" style="background:#fffef9 !important;background-color:#fffef9 !important;background-image:none !important;color:#294b34 !important;-webkit-text-fill-color:#294b34 !important;border-color:#cbd5cc !important;color-scheme:light !important;box-shadow:inset 0 0 0 1000px #fffef9 !important;-webkit-box-shadow:inset 0 0 0 1000px #fffef9 !important;forced-color-adjust:none !important;">
-    <button id="auth-password-visibility" type="button" data-auth-action="toggle-login-password" aria-label="Show password" aria-pressed="false" style="position:absolute;right:12px;top:50%;transform:translateY(-50%)!important;width:48px!important;min-width:48px!important;max-width:48px!important;height:24px!important;min-height:24px!important;margin:0!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap;transition:none!important;" class="text-xs font-semibold text-emerald-900 hover:text-emerald-800"><span style="display:block;width:100%;text-align:center;">Show</span></button>
+    <button id="auth-password-visibility" type="button" onclick="const p=document.getElementById('auth-password'); const showing=p.type==='password'; p.type=showing?'text':'password'; this.querySelector('span').textContent=showing?'Hide':'Show'; this.setAttribute('aria-pressed', showing);" aria-label="Show password" aria-pressed="false" style="position:absolute;right:12px;top:50%;transform:translateY(-50%)!important;width:48px!important;min-width:48px!important;max-width:48px!important;height:24px!important;min-height:24px!important;margin:0!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap;transition:none!important;" class="text-xs font-semibold text-emerald-900 hover:text-emerald-800"><span style="display:block;width:100%;text-align:center;">Show</span></button>
 </div>
                             <div class="flex items-center justify-between mt-3">
                                 <label class="flex items-center gap-2 text-sm text-emerald-900 dark:text-emerald-900">
                                     <input type="checkbox" id="auth-remember-me" checked class="h-4 w-4 rounded border-slate-300 accent-emerald-900 focus:ring-emerald-900" style="accent-color:#14532d;">
                                     <span>Remember me</span>
                                 </label>
-                                <button type="button" data-auth-action="password-reset" class="text-emerald-900 underline text-xs font-semibold px-2 py-1">
+                                <button type="button" onclick="handleSupabasePasswordReset()" class="text-emerald-900 underline text-xs font-semibold px-2 py-1">
                                     Forgot?
                                 </button>
                             </div>
@@ -1185,7 +1185,7 @@
                             <button type="button" data-auth-action="login" class="w-full bg-emerald-900 hover:bg-emerald-800 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow transition">
                                 <span>Login</span>
                             </button>
-                            <a href="#" data-auth-action="show-signup" class="block w-full pt-1 text-center text-emerald-900 text-xs font-normal hover:text-emerald-800" style="font-weight: 400;">
+                            <a href="#" onclick="event.preventDefault(); showSupabaseSignUpView();" class="block w-full pt-1 text-center text-emerald-900 text-xs font-normal hover:text-emerald-800" style="font-weight: 400;">
                                 <span style="font-weight: 400;">New to GROnote?</span> <span class="underline" style="font-weight: 400;">Create an account.</span>
                             </a>
                         </div>
@@ -1194,10 +1194,10 @@
                                 <label for="auth-signup-email" class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400">Email Address</label>
                                 <input type="email" id="auth-signup-email" placeholder="gardener@example.com" autocomplete="email" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 dark:border-slate-700 text-sm" style="background:#fffef9 !important;background-color:#fffef9 !important;background-image:none !important;color:#294b34 !important;-webkit-text-fill-color:#294b34 !important;border-color:#cbd5cc !important;color-scheme:light !important;box-shadow:inset 0 0 0 1000px #fffef9 !important;-webkit-box-shadow:inset 0 0 0 1000px #fffef9 !important;forced-color-adjust:none !important;">
                             </div>
-                            <button type="button" data-auth-action="signup" class="w-full bg-emerald-900 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow">
+                            <button type="button" onclick="handleSupabaseSignUp()" class="w-full bg-emerald-900 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow">
                                 Submit
                             </button>
-                            <button type="button" data-auth-action="show-login" class="w-full pt-1 text-center text-emerald-900 text-xs font-semibold">
+                            <button type="button" onclick="showSupabaseLoginView()" class="w-full pt-1 text-center text-emerald-900 text-xs font-semibold">
                                 Back to Login
                             </button>
                         </div>
@@ -1217,10 +1217,10 @@
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 pl-12 sm:pl-0">
-                            <button data-auth-action="change-password" class="bg-emerald-600  text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">
+                            <button onclick="handleSupabaseChangePassword()" class="bg-emerald-600  text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">
                                 Change Password
                             </button>
-                            <button data-auth-action="sign-out" class="bg-slate-200  dark:bg-slate-800 dark: text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">
+                            <button onclick="handleSupabaseSignOut()" class="bg-slate-200  dark:bg-slate-800 dark: text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">
                                 Sign Out
                             </button>
                         </div>
