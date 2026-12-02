@@ -7919,11 +7919,24 @@
                             const reminderLabel = Number.isNaN(reminderDate.getTime()) ? log.feedReminderDate : reminderDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
                             return '<span class="inline-flex items-center space-x-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-[#c6537b]/15 text-[#c6537b] dark:bg-[#c6537b]/25 dark:text-[#f2a6c1] border border-[#c6537b]/40 whitespace-nowrap"><i class="fa-regular fa-bell"></i><span>Repeat feed · ' + escapeHtml(reminderLabel) + '</span></span>';
                         })() : ''}
-                        ${p.archivedAt ? '' : "                        <details class=\"relative\">\n                            <summary aria-label=\"Growth log options\" title=\"More options\" class=\"list-none cursor-pointer rounded-lg p-2 text-[#294b34] bg-white border border-slate-200 shadow-sm [&::-webkit-details-marker]:hidden\">\n                                <i class=\"fa-solid fa-ellipsis-vertical\"></i>\n                            </summary>\n                            <div class=\"absolute right-0 top-full z-30 mt-1 min-w-36 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg\">\n                                <button type=\"button\" onclick=\"this.closest('details').open=false; editJournalLogByIndex('${encodeInlineArgument(p.id)}', ${originalIndex})\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 dark:text-slate-200  dark:\"><i class=\"fa-solid fa-pen w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Edit</button>\n                                <button type=\"button\" onclick=\"this.closest('details').open=false; deleteJournalLog(decodeURIComponent('${encodeInlineArgument(p.id)}'), decodeURIComponent('${encodeInlineArgument(log.id || originalIndex)}'))\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-[#B0466C]  dark:\"><i class=\"fa-regular fa-trash-can w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Delete</button>\n                            </div>\n                        </details>"}
+                        ${p.archivedAt ? '' : "                        <details class=\"relative\">\n                            <summary aria-label=\"Growth log options\" title=\"More options\" class=\"list-none cursor-pointer rounded-lg p-2 text-[#294b34] bg-white border border-slate-200 shadow-sm [&::-webkit-details-marker]:hidden\">\n                                <i class=\"fa-solid fa-ellipsis-vertical\"></i>\n                            </summary>\n                            <div class=\"absolute right-0 top-full z-30 mt-1 min-w-36 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg\">\n                                <button type=\"button\" data-journal-edit-plant=\"${escapeHtml(p.id)}\" data-journal-edit-index=\"${originalIndex}\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 dark:text-slate-200\"><i class=\"fa-solid fa-pen w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Edit</button>\n                                <button type=\"button\" onclick=\"this.closest('details').open=false; deleteJournalLog(decodeURIComponent('${encodeInlineArgument(p.id)}'), decodeURIComponent('${encodeInlineArgument(log.id || originalIndex)}'))\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-[#B0466C]  dark:\"><i class=\"fa-regular fa-trash-can w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Delete</button>\n                            </div>\n                        </details>"}
                     </div>
                 </div>
             `).join('');
         }
+
+        // Use delegated events for the growth-log Edit action instead of constructing
+        // inline JavaScript from dynamic plant IDs and log indexes.
+        document.addEventListener('click', (event) => {
+            const editButton = event.target?.closest?.('#journal-logs-container [data-journal-edit-index]');
+            if (!editButton) return;
+            const menu = editButton.closest('details');
+            if (menu) menu.open = false;
+            editJournalLogByIndex(
+                editButton.getAttribute('data-journal-edit-plant') || '',
+                Number(editButton.getAttribute('data-journal-edit-index'))
+            );
+        });
 
         let pendingJournalPlantIconImage = null;
         let journalIconCropOffsetX = 0;
