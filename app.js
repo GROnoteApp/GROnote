@@ -7919,28 +7919,31 @@
                             const reminderLabel = Number.isNaN(reminderDate.getTime()) ? log.feedReminderDate : reminderDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
                             return '<span class="inline-flex items-center space-x-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-[#c6537b]/15 text-[#c6537b] dark:bg-[#c6537b]/25 dark:text-[#f2a6c1] border border-[#c6537b]/40 whitespace-nowrap"><i class="fa-regular fa-bell"></i><span>Repeat feed · ' + escapeHtml(reminderLabel) + '</span></span>';
                         })() : ''}
-                        ${p.archivedAt ? '' : "                        <details class=\"relative\">\n                            <summary aria-label=\"Growth log options\" title=\"More options\" class=\"list-none cursor-pointer rounded-lg p-2 text-[#294b34] bg-white border border-slate-200 shadow-sm [&::-webkit-details-marker]:hidden\">\n                                <i class=\"fa-solid fa-ellipsis-vertical\"></i>\n                            </summary>\n                            <div class=\"absolute right-0 top-full z-30 mt-1 min-w-36 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg\">\n                                <button type=\"button\" data-journal-edit-plant=\"${escapeHtml(p.id)}\" data-journal-edit-index=\"${originalIndex}\" data-journal-edit-log-id=\"${escapeHtml(log.id || originalIndex)}\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 dark:text-slate-200\"><i class=\"fa-solid fa-pen w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Edit</button>\n                                <button type=\"button\" onclick=\"this.closest('details').open=false; deleteJournalLog(decodeURIComponent('${encodeInlineArgument(p.id)}'), decodeURIComponent('${encodeInlineArgument(log.id || originalIndex)}'))\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-[#B0466C]  dark:\"><i class=\"fa-regular fa-trash-can w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Delete</button>\n                            </div>\n                        </details>"}
+                        ${p.archivedAt ? '' : "                        <details class=\"relative\">\n                            <summary aria-label=\"Growth log options\" title=\"More options\" class=\"list-none cursor-pointer rounded-lg p-2 text-[#294b34] bg-white border border-slate-200 shadow-sm [&::-webkit-details-marker]:hidden\">\n                                <i class=\"fa-solid fa-ellipsis-vertical\"></i>\n                            </summary>\n                            <div class=\"absolute right-0 top-full z-30 mt-1 min-w-36 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg\">\n                                <button type=\"button\" data-journal-action=\"edit\" data-journal-plant-id=\"${escapeHtml(String(p.id))}\" data-journal-log-id=\"${escapeHtml(log.id || "")}\" data-journal-log-index=\"${originalIndex}\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 dark:text-slate-200\"><i class=\"fa-solid fa-pen w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Edit</button>\n                                <button type=\"button\" data-journal-action=\"delete\" data-journal-plant-id=\"${escapeHtml(String(p.id))}\" data-journal-log-id=\"${escapeHtml(log.id || "")}\" data-journal-log-index=\"${originalIndex}\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-[#B0466C]  dark:\"><i class=\"fa-regular fa-trash-can w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Delete</button>\n                            </div>\n                        </details>"}
                     </div>
                 </div>
             `).join('');
         }
 
-        // Use delegated events for the growth-log Edit action instead of constructing
-        // inline JavaScript from dynamic plant IDs and log indexes.
+        // Handle both growth-log actions through one delegated listener. IDs are
+        // read from data attributes and compared as strings to avoid coercion issues
+        // and unsafe inline JavaScript.
         document.addEventListener('click', (event) => {
-            const editButton = event.target?.closest?.('#journal-logs-container [data-journal-edit-index]');
-            if (!editButton) return;
-            const menu = editButton.closest('details');
+            const actionButton = event.target?.closest?.('#journal-logs-container [data-journal-action]');
+            if (!actionButton) return;
+            event.preventDefault();
+            const menu = actionButton.closest('details');
             if (menu) menu.open = false;
-            // The journal form already holds the raw plant ID. Prefer it over
-            // reading an HTML-escaped copy from the button attribute.
-            const plantId = document.getElementById('log-plant-id')?.value ||
-                editButton.getAttribute('data-journal-edit-plant') || '';
-            // Prefer the entry's stable ID so sorting or a concurrent re-render
-            // cannot make the original array index point at a different record.
-            const logId = editButton.getAttribute('data-journal-edit-log-id') ||
-                String(Number(editButton.getAttribute('data-journal-edit-index')));
-            editJournalLog(plantId, logId);
+            const plantId = actionButton.getAttribute('data-journal-plant-id') || '';
+            const storedLogId = actionButton.getAttribute('data-journal-log-id') || '';
+            const legacyIndex = actionButton.getAttribute('data-journal-log-index') || '';
+            const logId = storedLogId || legacyIndex;
+            if (!plantId || !logId) return;
+            if (actionButton.getAttribute('data-journal-action') === 'edit') {
+                editJournalLog(plantId, logId);
+            } else if (actionButton.getAttribute('data-journal-action') === 'delete') {
+                deleteJournalLog(plantId, logId);
+            }
         });
 
         let pendingJournalPlantIconImage = null;
@@ -8939,18 +8942,31 @@
         }
 
         async function deleteJournalLog(plantId, logId) {
-            const p = plants.find(item => item.id === plantId);
-            if (!p || !p.logs) return;
+            const plant = plants.find(item => String(item.id) === String(plantId));
+            if (!plant || !Array.isArray(plant.logs) || isJournalPlantComposted(plant.id)) return;
 
-            p.logs = p.logs.filter((l, idx) => (l.id ? l.id !== logId : idx.toString() !== logId));
+            const logIndex = plant.logs.findIndex((entry, index) =>
+                String(entry.id || index) === String(logId)
+            );
+            if (logIndex < 0) {
+                console.warn('Could not resolve the growth log selected for deletion.');
+                return;
+            }
+
+            const [removedLog] = plant.logs.splice(logIndex, 1);
             saveLocalPlantsForCurrentUser(plants);
-            markFloraSyncPending('log-delete', logId);
-            const cloudDeleteResult = await deleteLogFromCloud(logId);
+            markFloraSyncPending('log-delete', removedLog.id || logId);
+
+            // Only a real database log ID can be deleted from Supabase. Legacy
+            // local-only entries are removed locally and remain queued for sync.
+            const cloudDeleteResult = removedLog.id
+                ? await deleteLogFromCloud(removedLog.id)
+                : null;
             if (cloudDeleteResult === false) {
                 alert("The journal entry was removed on this device, but cloud cleanup failed. The cloud entry and/or photos may still be present. Please try again after checking your connection.");
             }
 
-            renderJournalLogs(p);
+            renderJournalLogs(plant);
             renderPlants();
         }
 
