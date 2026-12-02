@@ -7928,7 +7928,7 @@
                                 <button type="button" data-journal-action="edit" data-journal-plant-id="${escapeHtml(String(p.id))}" data-journal-log-id="${escapeHtml(log.id || '')}" data-journal-log-index="${originalIndex}" class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 dark:text-slate-200"><i class="fa-solid fa-pen w-4 text-[#294b34]" style="color:#294b34!important"></i> Edit</button>
                                 <button type="button" data-journal-action="delete" data-journal-plant-id="${escapeHtml(String(p.id))}" data-journal-log-id="${escapeHtml(log.id || '')}" data-journal-log-index="${originalIndex}" class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-[#B0466C]"><i class="fa-regular fa-trash-can w-4 text-[#294b34]" style="color:#294b34!important"></i> Delete</button>
                             </div>
-                        </details>`
+                        </details>`}
                     </div>
                 </div>
             `).join('');
