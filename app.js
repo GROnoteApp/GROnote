@@ -7919,7 +7919,7 @@
                             const reminderLabel = Number.isNaN(reminderDate.getTime()) ? log.feedReminderDate : reminderDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
                             return '<span class="inline-flex items-center space-x-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-[#c6537b]/15 text-[#c6537b] dark:bg-[#c6537b]/25 dark:text-[#f2a6c1] border border-[#c6537b]/40 whitespace-nowrap"><i class="fa-regular fa-bell"></i><span>Repeat feed · ' + escapeHtml(reminderLabel) + '</span></span>';
                         })() : ''}
-                        ${p.archivedAt ? '' : "                        <details class=\"relative\">\n                            <summary aria-label=\"Growth log options\" title=\"More options\" class=\"list-none cursor-pointer rounded-lg p-2 text-[#294b34] bg-white border border-slate-200 shadow-sm [&::-webkit-details-marker]:hidden\">\n                                <i class=\"fa-solid fa-ellipsis-vertical\"></i>\n                            </summary>\n                            <div class=\"absolute right-0 top-full z-30 mt-1 min-w-36 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg\">\n                                <button type=\"button\" data-journal-edit-plant=\"${escapeHtml(p.id)}\" data-journal-edit-index=\"${originalIndex}\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 dark:text-slate-200\"><i class=\"fa-solid fa-pen w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Edit</button>\n                                <button type=\"button\" onclick=\"this.closest('details').open=false; deleteJournalLog(decodeURIComponent('${encodeInlineArgument(p.id)}'), decodeURIComponent('${encodeInlineArgument(log.id || originalIndex)}'))\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-[#B0466C]  dark:\"><i class=\"fa-regular fa-trash-can w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Delete</button>\n                            </div>\n                        </details>"}
+                        ${p.archivedAt ? '' : "                        <details class=\"relative\">\n                            <summary aria-label=\"Growth log options\" title=\"More options\" class=\"list-none cursor-pointer rounded-lg p-2 text-[#294b34] bg-white border border-slate-200 shadow-sm [&::-webkit-details-marker]:hidden\">\n                                <i class=\"fa-solid fa-ellipsis-vertical\"></i>\n                            </summary>\n                            <div class=\"absolute right-0 top-full z-30 mt-1 min-w-36 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg\">\n                                <button type=\"button\" data-journal-edit-plant=\"${escapeHtml(p.id)}\" data-journal-edit-index=\"${originalIndex}\" data-journal-edit-log-id=\"${escapeHtml(log.id || originalIndex)}\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 dark:text-slate-200\"><i class=\"fa-solid fa-pen w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Edit</button>\n                                <button type=\"button\" onclick=\"this.closest('details').open=false; deleteJournalLog(decodeURIComponent('${encodeInlineArgument(p.id)}'), decodeURIComponent('${encodeInlineArgument(log.id || originalIndex)}'))\" class=\"flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-[#B0466C]  dark:\"><i class=\"fa-regular fa-trash-can w-4 text-[#294b34]\" style=\"color:#294b34!important\"></i> Delete</button>\n                            </div>\n                        </details>"}
                     </div>
                 </div>
             `).join('');
@@ -7936,10 +7936,17 @@
             // reading an HTML-escaped copy from the button attribute.
             const plantId = document.getElementById('log-plant-id')?.value ||
                 editButton.getAttribute('data-journal-edit-plant') || '';
-            editJournalLogByIndex(
-                plantId,
-                Number(editButton.getAttribute('data-journal-edit-index'))
-            );
+            const logId = editButton.getAttribute('data-journal-edit-log-id');
+            if (logId !== null) {
+                // Prefer the entry's stable ID so sorting or a concurrent re-render
+                // cannot make the original array index point at a different record.
+                editJournalLog(plantId, logId);
+            } else {
+                editJournalLogByIndex(
+                    plantId,
+                    Number(editButton.getAttribute('data-journal-edit-index'))
+                );
+            }
         });
 
         let pendingJournalPlantIconImage = null;
@@ -8181,25 +8188,6 @@
                 console.error('Could not delete journal photo:', error);
                 alert('The photo could not be fully deleted from cloud storage. Please try again.');
             }
-        }
-
-        // Resolve the timeline entry by its current array index. The plant ID
-        // comes from the journal form as a raw value, not a URI-encoded handler string.
-        function editJournalLogByIndex(plantIdValue, logIndex) {
-            const plantId = String(plantIdValue ?? '');
-            if (isJournalPlantComposted(plantId)) return;
-            const plant = plants.find(item => String(item.id) === plantId);
-            const index = Number(logIndex);
-            if (!plant || !Array.isArray(plant.logs) || !Number.isInteger(index) || index < 0) {
-                console.warn('Could not resolve the journal entry selected for editing.');
-                return;
-            }
-            const log = plant.logs[index];
-            if (!log) {
-                alert('This growth log is no longer available. Please refresh the journal and try again.');
-                return;
-            }
-            editJournalLog(plant.id, log.id || String(index));
         }
 
         function moveWateringCanLineBeforeNutrients(text) {
