@@ -1,34 +1,75 @@
 /*
- * GROnote login event handlers.
- * Uses a same-origin script for login actions so those controls no longer
- * require inline JavaScript event attributes.
+ * GROnote account-screen event handlers.
+ * Delegated handlers keep inline JavaScript out of the authentication markup.
  */
 (() => {
     'use strict';
 
-    const login = () => {
-        if (typeof window.handleSupabaseLogin === 'function') {
-            window.handleSupabaseLogin();
-        } else {
-            console.error('GROnote login handler is unavailable.');
-        }
+    const invoke = (name) => {
+        const handler = window[name];
+        if (typeof handler === 'function') handler();
+        else console.error('GROnote account handler is unavailable:', name);
+    };
+
+    const actions = {
+        login: 'handleSupabaseLogin',
+        'reset-password': 'handleSupabasePasswordReset',
+        'show-signup': 'showSupabaseSignUpView',
+        'sign-up': 'handleSupabaseSignUp',
+        'show-login': 'showSupabaseLoginView',
+        'change-password': 'handleSupabaseChangePassword',
+        'sign-out': 'handleSupabaseSignOut',
+        'complete-invite': 'completeFloraInviteRegistration',
+        'send-invite-recovery': 'sendFloraInviteRecoveryEmail',
+        'leave-invite': 'leaveFloraInviteScreen'
     };
 
     document.addEventListener('click', (event) => {
         const target = event.target instanceof Element ? event.target : null;
-        const loginButton = target?.closest('[data-auth-action="login"]');
-        if (loginButton) login();
+        if (!target) return;
+
+        const actionElement = target.closest('[data-auth-action]');
+        if (actionElement) {
+            const action = actionElement.dataset.authAction;
+            if (action === 'show-signup') event.preventDefault();
+
+            if (action === 'toggle-invite-password') {
+                const handler = window.toggleFloraInvitePasswordVisibility;
+                if (typeof handler === 'function') handler(actionElement.dataset.authPasswordTarget, actionElement);
+                else console.error('GROnote invitation password handler is unavailable.');
+                return;
+            }
+
+            const handlerName = actions[action];
+            if (handlerName) invoke(handlerName);
+        }
+
+        const visibilityButton = target.closest('[data-auth-password-toggle="true"]');
+        if (visibilityButton) {
+            const input = document.getElementById(visibilityButton.dataset.authPasswordTarget || '');
+            if (!input) return;
+            const showing = input.type === 'password';
+            input.type = showing ? 'text' : 'password';
+            visibilityButton.setAttribute('aria-pressed', String(showing));
+            visibilityButton.setAttribute('aria-label', showing ? 'Hide password' : 'Show password');
+            const label = visibilityButton.querySelector('span');
+            if (label) label.textContent = showing ? 'Hide' : 'Show';
+        }
+    });
+
+    document.addEventListener('input', (event) => {
+        const target = event.target;
+        if (target instanceof Element && target.matches('[data-auth-password-strength="true"]')) {
+            const handler = window.updateFloraInvitePasswordStrength;
+            if (typeof handler === 'function') handler();
+        }
     });
 
     document.addEventListener('keydown', (event) => {
         const target = event.target;
         if (!(target instanceof Element) || !target.matches('[data-auth-enter-login="true"]')) return;
         if (event.key !== 'Enter') return;
-
-        // Let the existing login function handle empty-field validation.
-        // Prevent the browser's default Enter behaviour from submitting or
-        // reloading the page before the asynchronous login flow starts.
         event.preventDefault();
-        login();
+        invoke('handleSupabaseLogin');
     });
 })();
