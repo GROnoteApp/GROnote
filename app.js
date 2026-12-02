@@ -7936,17 +7936,11 @@
             // reading an HTML-escaped copy from the button attribute.
             const plantId = document.getElementById('log-plant-id')?.value ||
                 editButton.getAttribute('data-journal-edit-plant') || '';
-            const logId = editButton.getAttribute('data-journal-edit-log-id');
-            if (logId !== null) {
-                // Prefer the entry's stable ID so sorting or a concurrent re-render
-                // cannot make the original array index point at a different record.
-                editJournalLog(plantId, logId);
-            } else {
-                editJournalLogByIndex(
-                    plantId,
-                    Number(editButton.getAttribute('data-journal-edit-index'))
-                );
-            }
+            // Prefer the entry's stable ID so sorting or a concurrent re-render
+            // cannot make the original array index point at a different record.
+            const logId = editButton.getAttribute('data-journal-edit-log-id') ||
+                String(Number(editButton.getAttribute('data-journal-edit-index')));
+            editJournalLog(plantId, logId);
         });
 
         let pendingJournalPlantIconImage = null;
