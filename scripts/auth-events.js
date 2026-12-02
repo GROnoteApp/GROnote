@@ -23,13 +23,12 @@
     document.addEventListener('keydown', (event) => {
         const target = event.target;
         if (!(target instanceof Element) || !target.matches('[data-auth-enter-login="true"]')) return;
-        if (event.key !== 'Enter' || !window.matchMedia('(min-width: 768px)').matches) return;
+        if (event.key !== 'Enter') return;
 
-        const email = document.getElementById('auth-email');
-        const password = document.getElementById('auth-password');
-        if (email?.value.trim() && password?.value) {
-            event.preventDefault();
-            login();
-        }
+        // Let the existing login function handle empty-field validation.
+        // Prevent the browser's default Enter behaviour from submitting or
+        // reloading the page before the asynchronous login flow starts.
+        event.preventDefault();
+        login();
     });
 })();
