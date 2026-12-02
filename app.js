@@ -1921,7 +1921,7 @@
         }
 
         async function handleSupabaseLogin() {
-            const loginButton = document.querySelector('#auth-logged-out button[onclick*="handleSupabaseLogin"]');
+            const loginButton = document.querySelector('#auth-logged-out button[data-auth-action="login"]');
             const emailInput = document.getElementById('auth-email');
             const passwordInput = document.getElementById('auth-password');
             const email = emailInput?.value.trim() || '';
