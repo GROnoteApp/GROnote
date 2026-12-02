@@ -2064,8 +2064,19 @@
             }
         }
 
-        // Expose the handler explicitly for the login button's inline click action.
+        // Expose account-screen actions to the same-origin delegated event handler.
         window.handleSupabaseLogin = handleSupabaseLogin;
+        window.handleSupabaseChangePassword = handleSupabaseChangePassword;
+        window.handleSupabasePasswordReset = handleSupabasePasswordReset;
+        window.handleSupabaseSignUp = handleSupabaseSignUp;
+        window.showSupabaseSignUpView = showSupabaseSignUpView;
+        window.showSupabaseLoginView = showSupabaseLoginView;
+        window.handleSupabaseSignOut = handleSupabaseSignOut;
+        window.toggleFloraInvitePasswordVisibility = toggleFloraInvitePasswordVisibility;
+        window.updateFloraInvitePasswordStrength = updateFloraInvitePasswordStrength;
+        window.completeFloraInviteRegistration = completeFloraInviteRegistration;
+        window.sendFloraInviteRecoveryEmail = sendFloraInviteRecoveryEmail;
+        window.leaveFloraInviteScreen = leaveFloraInviteScreen;
 
         async function handleSupabaseChangePassword() {
             if (!supabaseClient) { alert('Supabase is not connected.'); return; }
