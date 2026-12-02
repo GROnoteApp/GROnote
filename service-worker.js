@@ -1,9 +1,9 @@
-const CACHE_NAME = 'gronote-shell-v112';
+const CACHE_NAME = 'gronote-shell-v113';
 const APP_SHELL = [
     './',
     './index.html',
-    './app.js?v=20261202-2',
-    './scripts/auth-events.js?v=20261202-1',
+    './app.js?v=20261202-3',
+    './scripts/auth-events.js?v=20261202-2',
     './scripts/inline-01.js?v=20261202-1',
     './scripts/inline-02.js?v=20261202-1',
     './scripts/inline-03.js?v=20261202-1',
