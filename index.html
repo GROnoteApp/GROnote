@@ -140,10 +140,12 @@
         }
     </style>
     <style id="gronote-footer-auth-first-paint-guard">
-        /* Prevent footer actions flashing before session restoration selects the page. */
-        html.flora-authenticated:not(.flora-auth-view-ready) #app-feedback-footer > button:first-child,
-        html.flora-authenticated:not(.flora-auth-view-ready) #app-feedback-footer > #desktop-footer-logout {
-            visibility: hidden !important;
+        /* Footer controls must remain out of layout until the startup view is chosen.
+           The body-level pending state alone is insufficient because later button
+           rules explicitly set visibility:visible, overriding inherited visibility. */
+        html:not(.flora-auth-view-ready) #app-feedback-footer > button:first-child,
+        html:not(.flora-auth-view-ready) #app-feedback-footer > #desktop-footer-logout {
+            display: none !important;
         }
     </style>
     <style id="settings-first-paint-guard">
