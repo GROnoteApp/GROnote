@@ -2072,6 +2072,17 @@
         window.showSupabaseSignUpView = showSupabaseSignUpView;
         window.showSupabaseLoginView = showSupabaseLoginView;
         window.handleSupabaseSignOut = handleSupabaseSignOut;
+        window.verifyGROnoteMfaEnrollment = verifyGROnoteMfaEnrollment;
+        window.handleGROnoteMfaToggle = handleGROnoteMfaToggle;
+        window.requestSignInEmailChange = requestSignInEmailChange;
+        window.saveBrandingSettings = saveBrandingSettings;
+        window.setLocationHeaderWeatherVisibility = setLocationHeaderWeatherVisibility;
+        window.addPlantLocation = addPlantLocation;
+        window.addPlantToPersonalLibrary = addPlantToPersonalLibrary;
+        window.inviteFloraAdminUser = inviteFloraAdminUser;
+        window.refreshFloraAdminUsers = refreshFloraAdminUsers;
+        window.closeProfilePreferencesSavedModal = closeProfilePreferencesSavedModal;
+        window.closeScannerPreferenceSavedModal = closeScannerPreferenceSavedModal;
         window.toggleFloraInvitePasswordVisibility = toggleFloraInvitePasswordVisibility;
         window.updateFloraInvitePasswordStrength = updateFloraInvitePasswordStrength;
         window.completeFloraInviteRegistration = completeFloraInviteRegistration;
