@@ -3700,6 +3700,8 @@
                 activeView.style.display = '';
             }
             setActiveNavigationTab(tabId);
+            // Reveal shared footer actions only after the restored page is selected.
+            document.documentElement.classList.add('flora-auth-view-ready');
         }
 
         function escapeHtml(value) {

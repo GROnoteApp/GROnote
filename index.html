@@ -139,6 +139,13 @@
             pointer-events: none !important;
         }
     </style>
+    <style id="gronote-footer-auth-first-paint-guard">
+        /* Prevent footer actions flashing before session restoration selects the page. */
+        html.flora-authenticated:not(.flora-auth-view-ready) #app-feedback-footer > button:first-child,
+        html.flora-authenticated:not(.flora-auth-view-ready) #app-feedback-footer > #desktop-footer-logout {
+            visibility: hidden !important;
+        }
+    </style>
     <style id="settings-first-paint-guard">
         /* Keep Settings hidden from the first paint until the user explicitly selects it. */
         html.flora-settings-inactive #view-settings { display: none !important; }
@@ -2461,7 +2468,7 @@
         </div>
     </div>
 
-    <script src="./app.js?v=20261203-1"></script>
+    <script src="./app.js?v=20261203-2"></script>
 
 
 
