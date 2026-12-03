@@ -60,6 +60,26 @@
         }
     });
 
+    const changeActions = {
+        'toggle-multisow-fields': () => window.toggleMultisowFields(),
+        'update-multisow-labels': () => window.updateMultisowLabels(),
+        'update-multisow-total': () => window.updateMultisowTotal()
+    };
+
+    document.addEventListener('change', (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const action = changeActions[target.dataset.uiChangeAction];
+        if (action) action();
+    });
+
+    document.addEventListener('input', (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const action = changeActions[target.dataset.uiInputAction];
+        if (action) action();
+    });
+
     document.addEventListener('change', (event) => {
         const target = event.target;
         if (target instanceof Element && target.matches('[data-ui-change="feedback-screenshot"]')) {
