@@ -1661,7 +1661,7 @@
     }
 </style>
     <footer id="app-feedback-footer" class="w-full max-w-4xl ml-0 mr-auto px-4 pb-5 pt-4 flex items-center justify-between gap-3">
-        <button type="button" onclick="openFeedbackModal()" class="w-auto rounded-2xl border px-4 py-3 shadow-sm flex items-center justify-start gap-3 text-left transition">
+        <button type="button" data-ui-action="open-feedback" class="w-auto rounded-2xl border px-4 py-3 shadow-sm flex items-center justify-start gap-3 text-left transition">
             <span class="flex items-center gap-2 font-semibold text-sm">
                 <i class="fa-regular fa-comments" aria-hidden="true" style="color:#294b34;"></i>
                 Feedback &amp; comments
@@ -1751,10 +1751,10 @@
         </div>
     </div>
 
-    <div id="feedback-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="if(event.target===this) closeFeedbackModal()">
+    <div id="feedback-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto" data-ui-feedback-backdrop>
         <div class="relative bg-white max-w-lg w-full max-h-[90dvh] rounded-2xl shadow-xl overflow-y-auto my-auto">
             <div class="absolute top-3 right-3 z-10">
-                <button type="button" onclick="closeFeedbackModal()" class="w-9 h-9 flex items-center justify-center rounded-full" aria-label="Close feedback"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" data-ui-action="close-feedback" class="w-9 h-9 flex items-center justify-center rounded-full" aria-label="Close feedback"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="px-5 py-4 flex items-center justify-between border-b border-slate-200">
                 <div>
@@ -1762,10 +1762,10 @@
                     <p class="text-xs mt-1" style="color:#294b34 !important;">Have a suggestion or spotted something that needs fixing? Send a message.</p>
                 </div>
             </div>
-            <form id="app-feedback-form" onsubmit="sendAppFeedback(event)" class="p-5">
+            <form id="app-feedback-form" data-ui-submit="send-feedback" class="p-5">
                 <textarea id="app-feedback-message" rows="5" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-800" placeholder="Write your feedback or comments..." required></textarea>
                 <div class="mt-4">
-                    <input id="app-feedback-screenshot" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleFeedbackScreenshotChange(this)">
+                    <input id="app-feedback-screenshot" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" data-ui-change="feedback-screenshot">
                     <label for="app-feedback-screenshot" class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold" style="color:#294b34;background:#fffef9;">
                         <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
                         Attach screenshot
@@ -1773,7 +1773,7 @@
                     <p class="mt-1 text-xs" style="color:#647568;">PNG, JPG or WebP · up to 5 MB</p>
                     <div id="app-feedback-screenshot-preview" class="hidden mt-2 flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs" style="color:#294b34;">
                         <span id="app-feedback-screenshot-name" class="min-w-0 truncate"></span>
-                        <button type="button" onclick="removeFeedbackScreenshot()" class="shrink-0 rounded px-2 py-1" aria-label="Remove screenshot" style="color:#294b34;">Remove</button>
+                        <button type="button" data-ui-action="remove-feedback-screenshot" class="shrink-0 rounded px-2 py-1" aria-label="Remove screenshot" style="color:#294b34;">Remove</button>
                     </div>
                 </div>
                 <button type="submit" class="mt-3 w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition flex items-center justify-center gap-2">
@@ -4624,7 +4624,7 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 </style>
 
 <script id="gronote-centre-sync-between-logout-and-slogan" src="./scripts/inline-22.js?v=20261202-1"></script>
-    <script id="gronote-external-auth-events" src="./scripts/auth-events.js?v=20261203-3"></script>
+    <script id="gronote-external-auth-events" src="./scripts/auth-events.js?v=20261203-4"></script>
 </body>
 </html>
 

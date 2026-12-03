@@ -24,7 +24,10 @@
         'close-scan-options': () => window.closeScanOptions(),
         'stop-qr-scan': () => window.stopQrScan(),
         'stop-nfc-scan': () => window.stopNfcScan(),
-        'save-scanner-preference': () => window.saveScannerPreference()
+        'save-scanner-preference': () => window.saveScannerPreference(),
+        'open-feedback': () => window.openFeedbackModal(),
+        'close-feedback': () => window.closeFeedbackModal(),
+        'remove-feedback-screenshot': () => window.removeFeedbackScreenshot()
     };
 
     document.addEventListener('click', (event) => {
@@ -53,6 +56,27 @@
         const target = event.target;
         if (target instanceof Element && target.matches('[data-ui-change="scanner-preference"]')) {
             if (typeof window.scannerPreferenceChanged === 'function') window.scannerPreferenceChanged();
+        }
+    });
+
+    document.addEventListener('change', (event) => {
+        const target = event.target;
+        if (target instanceof Element && target.matches('[data-ui-change="feedback-screenshot"]')) {
+            if (typeof window.handleFeedbackScreenshotChange === 'function') window.handleFeedbackScreenshotChange(target);
+        }
+    });
+
+    document.addEventListener('submit', (event) => {
+        const target = event.target;
+        if (target instanceof Element && target.matches('[data-ui-submit="send-feedback"]')) {
+            if (typeof window.sendAppFeedback === 'function') window.sendAppFeedback(event);
+        }
+    });
+
+    document.addEventListener('click', (event) => {
+        const target = event.target;
+        if (target instanceof Element && target.matches('[data-ui-feedback-backdrop]') && event.target === target) {
+            if (typeof window.closeFeedbackModal === 'function') window.closeFeedbackModal();
         }
     });
 
