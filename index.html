@@ -1790,9 +1790,9 @@
     <div id="plant-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
         <div class="relative bg-white dark:bg-slate-800 max-w-lg w-full rounded-2xl shadow-xl overflow-hidden my-8">
             <div class="absolute top-3 right-3 z-10">
-                <button type="button" onclick="closePlantModal()" class="w-9 h-9 flex items-center justify-center rounded-full bg-[#e4eadf]  text-[#31583b] transition" aria-label="Close plant form"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" data-ui-action="close-plant-modal" class="w-9 h-9 flex items-center justify-center rounded-full bg-[#e4eadf]  text-[#31583b] transition" aria-label="Close plant form"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <form id="plant-form" onsubmit="handlePlantSubmit(event)" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto custom-scrollbar">
+            <form id="plant-form" data-ui-submit="plant-form" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto custom-scrollbar">
                 <h3 id="modal-title" class="hidden">Add New Plant</h3>
                 <input type="hidden" id="edit-plant-id">
                 <input type="hidden" id="plant-nfc-pending-id">
@@ -2041,7 +2041,7 @@
                 <textarea id="plant-notes" class="hidden" aria-hidden="true"></textarea>
 
                 <div class="flex justify-end space-x-3 pt-2">
-                    <button type="button" onclick="closePlantModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400  dark: transition">Cancel</button>
+                    <button type="button" data-ui-action="close-plant-modal" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400  dark: transition">Cancel</button>
                     <button type="submit" class="bg-emerald-600  text-white px-5 py-2 rounded-xl text-sm font-semibold shadow transition">Save Plant</button>
                 </div>
             </form>
@@ -4624,7 +4624,7 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 </style>
 
 <script id="gronote-centre-sync-between-logout-and-slogan" src="./scripts/inline-22.js?v=20261202-1"></script>
-    <script id="gronote-external-auth-events" src="./scripts/auth-events.js?v=20261203-4"></script>
+    <script id="gronote-external-auth-events" src="./scripts/auth-events.js?v=20261203-5"></script>
 </body>
 </html>
 

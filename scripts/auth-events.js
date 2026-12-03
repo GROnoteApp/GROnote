@@ -27,7 +27,8 @@
         'save-scanner-preference': () => window.saveScannerPreference(),
         'open-feedback': () => window.openFeedbackModal(),
         'close-feedback': () => window.closeFeedbackModal(),
-        'remove-feedback-screenshot': () => window.removeFeedbackScreenshot()
+        'remove-feedback-screenshot': () => window.removeFeedbackScreenshot(),
+        'close-plant-modal': () => window.closePlantModal()
     };
 
     document.addEventListener('click', (event) => {
@@ -70,6 +71,13 @@
         const target = event.target;
         if (target instanceof Element && target.matches('[data-ui-submit="send-feedback"]')) {
             if (typeof window.sendAppFeedback === 'function') window.sendAppFeedback(event);
+        }
+    });
+
+    document.addEventListener('submit', (event) => {
+        const target = event.target;
+        if (target instanceof Element && target.matches('[data-ui-submit="plant-form"]')) {
+            if (typeof window.handlePlantSubmit === 'function') window.handlePlantSubmit(event);
         }
     });
 
