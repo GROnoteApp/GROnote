@@ -2095,13 +2095,13 @@
             <div class="p-6 space-y-6 max-h-[80vh] overflow-y-auto custom-scrollbar">
                 <!-- Summary Card -->
                 <div class="relative flex flex-row items-start gap-4 bg-slate-50 dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
-                    <details id="journal-options-menu" class="absolute top-3 right-3 z-20" onclick="event.stopPropagation()">
+                    <details id="journal-options-menu" class="absolute top-3 right-3 z-20">
                         <summary class="list-none cursor-pointer flex h-9 w-9 items-center justify-center rounded-lg border border-[#294b34] bg-[#294b34] text-white shadow-sm" aria-label="Journal editing options" title="Journal editing options" style="background-color:transparent!important;border-color:#d1d5db!important;color:#294b34!important"><i class="fa-solid fa-ellipsis-vertical" style="color:#294b34!important"></i></summary>
                         <div class="absolute right-0 mt-1 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-600 dark:bg-slate-800">
-                            <button type="button" onclick="toggleJournalPlantDetailsEdit(); this.closest('details').open=false;" class="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-pen-to-square mr-2 text-[#294b34]" style="color:#294b34!important"></i>Edit plant name / variety</button>
-                            <button type="button" onclick="document.getElementById('journal-amount-editor').classList.toggle('hidden'); this.closest('details').open=false;" class="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-sliders mr-2 text-[#294b34]" style="color:#294b34!important"></i>Amount in this journal</button>
-                            <button type="button" onclick="this.closest('details').open=false; const plantId=document.getElementById('log-plant-id').value; if(plantId) togglePlantArchive(plantId);" class="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-900 dark:text-slate-100"><i class="fa-solid fa-box-archive mr-2 text-[#294b34]" style="color:#294b34!important"></i><span id="journal-archive-action-label">Compost plant</span></button>
-                            <button type="button" id="journal-delete-plant-action" onclick="this.closest('details').open=false; const plantId=document.getElementById('log-plant-id').value; if(plantId) promptDeletePlant(plantId);" class="hidden w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-900 dark:text-slate-100"><i class="fa-solid fa-trash-can mr-2 text-[#294b34]" style="color:#294b34!important"></i>Delete plant</button>
+                            <button type="button" data-gr-action="edit-journal-plant-details" class="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-pen-to-square mr-2 text-[#294b34]" style="color:#294b34!important"></i>Edit plant name / variety</button>
+                            <button type="button" data-gr-action="toggle-journal-amount-editor" class="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-sliders mr-2 text-[#294b34]" style="color:#294b34!important"></i>Amount in this journal</button>
+                            <button type="button" data-gr-action="toggle-journal-plant-archive" class="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-900 dark:text-slate-100"><i class="fa-solid fa-box-archive mr-2 text-[#294b34]" style="color:#294b34!important"></i><span id="journal-archive-action-label">Compost plant</span></button>
+                            <button type="button" id="journal-delete-plant-action" data-gr-action="delete-journal-plant" class="hidden w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-900 dark:text-slate-100"><i class="fa-solid fa-trash-can mr-2 text-[#294b34]" style="color:#294b34!important"></i>Delete plant</button>
                         </div>
                     </details>
                     <div class="flex flex-col items-center gap-2 flex-shrink-0">
@@ -4635,7 +4635,7 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 <script id="gronote-centre-sync-between-logout-and-slogan" src="./scripts/inline-22.js?v=20261202-1"></script>
     <script id="gronote-external-auth-events" src="./scripts/auth-events.js?v=20261203-6"></script>
 
-<script src="./scripts/journal-events.js?v=20261203-1" defer></script>
+<script src="./scripts/journal-events.js?v=20261203-2" defer></script>
 <script src="./scripts/feed-reminder-events.js?v=20261203-1" defer></script>
 </body>
 </html>

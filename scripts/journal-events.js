@@ -23,10 +23,34 @@
         'close-journal-amount-editor': () => document.getElementById('journal-amount-editor')?.classList.add('hidden')
     };
 
-    document.addEventListener('click', event => {
-        const control = event.target.closest('[data-gr-action]');
-        if (!control) return;
+    const runAction = control => {
         const action = actions[control.dataset.grAction];
         if (action) action();
+    };
+
+    const journalOptionsMenu = document.getElementById('journal-options-menu');
+    journalOptionsMenu?.addEventListener('click', event => {
+        event.stopPropagation();
+        const control = event.target.closest('[data-gr-action]');
+        if (!control) return;
+        journalOptionsMenu.open = false;
+        const action = control.dataset.grAction;
+        if (action === 'edit-journal-plant-details') {
+            window.toggleJournalPlantDetailsEdit?.();
+        } else if (action === 'toggle-journal-amount-editor') {
+            document.getElementById('journal-amount-editor')?.classList.toggle('hidden');
+        } else if (action === 'toggle-journal-plant-archive') {
+            const plantId = document.getElementById('log-plant-id')?.value;
+            if (plantId) window.togglePlantArchive?.(plantId);
+        } else if (action === 'delete-journal-plant') {
+            const plantId = document.getElementById('log-plant-id')?.value;
+            if (plantId) window.promptDeletePlant?.(plantId);
+        }
+    });
+
+    document.addEventListener('click', event => {
+        const control = event.target.closest('[data-gr-action]');
+        if (!control || control.closest('#journal-options-menu')) return;
+        runAction(control);
     });
 })();
