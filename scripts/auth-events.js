@@ -19,6 +19,11 @@
         'show-settings': () => window.switchTab('settings'),
         'toggle-plant-search': () => window.togglePlantSearch(),
         'show-compost': () => window.setPlantArchiveView('archived')
+        , 'start-nfc-scan': () => window.startNfcScan()
+        , 'start-qr-scan': () => window.startQrScan()
+        , 'close-scan-options': () => window.closeScanOptions()
+        , 'stop-qr-scan': () => window.stopQrScan()
+        , 'stop-nfc-scan': () => window.stopNfcScan()
     };
 
     document.addEventListener('click', (event) => {
