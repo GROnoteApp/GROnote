@@ -23,7 +23,8 @@
         'start-qr-scan': () => window.startQrScan(),
         'close-scan-options': () => window.closeScanOptions(),
         'stop-qr-scan': () => window.stopQrScan(),
-        'stop-nfc-scan': () => window.stopNfcScan()
+        'stop-nfc-scan': () => window.stopNfcScan(),
+        'save-scanner-preference': () => window.saveScannerPreference()
     };
 
     document.addEventListener('click', (event) => {
@@ -45,6 +46,13 @@
         const target = event.target;
         if (target instanceof Element && target.matches('[data-ui-change="render-plants"]')) {
             if (typeof window.renderPlants === 'function') window.renderPlants();
+        }
+    });
+
+    document.addEventListener('change', (event) => {
+        const target = event.target;
+        if (target instanceof Element && target.matches('[data-ui-change="scanner-preference"]')) {
+            if (typeof window.scannerPreferenceChanged === 'function') window.scannerPreferenceChanged();
         }
     });
 
