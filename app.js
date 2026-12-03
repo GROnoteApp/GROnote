@@ -6332,7 +6332,7 @@
                 }
 
                 const notificationEmail = String(currentUser.email || '').trim().toLowerCase();
-                if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(notificationEmail)) {
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationEmail)) {
                     alert('Your GROnote account does not have a confirmed email address. Please update it in Settings → Profile before scheduling a feed reminder.');
                     return false;
                 }
