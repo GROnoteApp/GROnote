@@ -2,8 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const htmlPath = path.join(root, 'index.html');
-const html = fs.readFileSync(htmlPath, 'utf8');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const jsFiles = ['app.js', ...fs.readdirSync(path.join(root, 'scripts'))
   .filter(name => name.endsWith('.js'))
   .map(name => path.join('scripts', name))];
@@ -12,24 +11,24 @@ const jsSources = jsFiles.map(file => ({
   source: fs.readFileSync(path.join(root, file), 'utf8')
 }));
 
-const eventAttributes = [...html.matchAll(/<[^>]+\\son[a-z]+\\s*=\\s*(?:"[^"]*"|'[^']*')/gi)];
-const inlineScripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
-  .filter(match => !/\\bsrc\\s*=/.test(match[1]) && match[2].trim());
-const styleBlocks = [...html.matchAll(/<style\\b/gi)].length;
-const styleAttributes = [...html.matchAll(/\\sstyle\\s*=\\s*(?:"[^"]*"|'[^']*')/gi)].length;
+const eventAttributes = [...html.matchAll(/<[^>]+\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*')/gi)];
+const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+  .filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].trim());
+const styleBlocks = [...html.matchAll(/<style\b/gi)].length;
+const styleAttributes = [...html.matchAll(/\sstyle\s*=\s*(?:"[^"]*"|'[^']*')/gi)].length;
 const generatedEventAttributes = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/\\son(?:click|change|input|submit|keydown|keyup|pointerdown|pointermove|pointerup|pointercancel)\\s*=/gi)].length, 0);
+  total + [...item.source.matchAll(/\son(?:click|change|input|submit|keydown|keyup|pointerdown|pointermove|pointerup|pointercancel)\s*=/gi)].length, 0);
 const htmlSinks = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/\\.(?:innerHTML|outerHTML)\\s*=/g)].length, 0);
+  total + [...item.source.matchAll(/\.(?:innerHTML|outerHTML)\s*=/g)].length, 0);
 const documentWrites = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/document\\.write\\s*\\(/g)].length, 0);
+  total + [...item.source.matchAll(/document\.write\s*\(/g)].length, 0);
 const forbidden = [];
 for (const item of jsSources) {
-  if (/\\beval\\s*\\(/.test(item.source)) forbidden.push(item.file + ': eval()');
-  if (/\\bnew\\s+Function\\s*\\(/.test(item.source)) forbidden.push(item.file + ': new Function()');
-  if (/javascript\\s*:/i.test(item.source)) forbidden.push(item.file + ': javascript: URL');
+  if (/\beval\s*\(/.test(item.source)) forbidden.push(item.file + ': eval()');
+  if (/\bnew\s+Function\s*\(/.test(item.source)) forbidden.push(item.file + ': new Function()');
+  if (/javascript\s*:/i.test(item.source)) forbidden.push(item.file + ': javascript: URL');
 }
-if (/javascript\\s*:/i.test(html)) forbidden.push('index.html: javascript: URL');
+if (/javascript\s*:/i.test(html)) forbidden.push('index.html: javascript: URL');
 
 console.log('GROnote security audit summary');
 console.log('HTML inline event attributes: ' + eventAttributes.length);
