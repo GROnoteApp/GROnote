@@ -2072,6 +2072,17 @@
         window.showSupabaseSignUpView = showSupabaseSignUpView;
         window.showSupabaseLoginView = showSupabaseLoginView;
         window.handleSupabaseSignOut = handleSupabaseSignOut;
+        window.verifyGROnoteMfaEnrollment = verifyGROnoteMfaEnrollment;
+        window.handleGROnoteMfaToggle = handleGROnoteMfaToggle;
+        window.requestSignInEmailChange = requestSignInEmailChange;
+        window.saveBrandingSettings = saveBrandingSettings;
+        window.setLocationHeaderWeatherVisibility = setLocationHeaderWeatherVisibility;
+        window.addPlantLocation = addPlantLocation;
+        window.addPlantToPersonalLibrary = addPlantToPersonalLibrary;
+        window.inviteFloraAdminUser = inviteFloraAdminUser;
+        window.refreshFloraAdminUsers = refreshFloraAdminUsers;
+        window.closeProfilePreferencesSavedModal = closeProfilePreferencesSavedModal;
+        window.closeScannerPreferenceSavedModal = closeScannerPreferenceSavedModal;
         window.toggleFloraInvitePasswordVisibility = toggleFloraInvitePasswordVisibility;
         window.updateFloraInvitePasswordStrength = updateFloraInvitePasswordStrength;
         window.completeFloraInviteRegistration = completeFloraInviteRegistration;
@@ -3013,7 +3024,7 @@
                 return;
             }
 
-            const button = emailInput?.closest('div')?.querySelector('button[onclick="requestSignInEmailChange()"]');
+            const button = emailInput?.closest('div')?.querySelector('button[data-gr-settings-action="change-sign-in-email"]');
             const originalText = button?.textContent || 'Change sign-in email';
             if (button) {
                 button.disabled = true;

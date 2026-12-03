@@ -1413,7 +1413,7 @@
                         <span class="block text-xs text-slate-500 dark:text-slate-400">Enable or disable authenticator protection</span>
                     </div>
                     <label class="relative inline-flex shrink-0 items-center cursor-pointer">
-                        <input id="gronote-mfa-toggle" type="checkbox" role="switch" class="sr-only peer" onchange="handleGROnoteMfaToggle(this.checked)" disabled>
+                        <input id="gronote-mfa-toggle" type="checkbox" role="switch" class="sr-only peer" data-gr-settings-change="mfa-toggle" disabled>
                         <span class="h-6 w-11 rounded-full bg-slate-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-emerald-200 dark:peer-focus:ring-emerald-900 peer-checked:bg-emerald-900 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5"></span>
                     </label>
                 </div>
@@ -1424,7 +1424,7 @@
                     <code id="gronote-mfa-secret" class="block break-all select-all text-sm p-2 bg-slate-100 dark:bg-slate-900 rounded-lg"></code>
                     <label for="gronote-mfa-enrol-code" class="block text-sm font-semibold">2. Enter the six-digit code to confirm setup</label>
                     <input id="gronote-mfa-enrol-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent px-3 py-2 text-center text-lg tracking-widest" placeholder="000000">
-                    <button type="button" onclick="verifyGROnoteMfaEnrollment()" style="display:block; margin-top:16px !important;" class="rounded-xl bg-emerald-900 text-white px-4 py-2 text-sm font-semibold">Enable two-step verification</button>
+                    <button type="button" data-gr-settings-action="verify-mfa-enrollment" style="display:block; margin-top:16px !important;" class="rounded-xl bg-emerald-900 text-white px-4 py-2 text-sm font-semibold">Enable two-step verification</button>
                 </div>
                 </div>
             </details>
@@ -1467,7 +1467,7 @@
                         <input type="email" id="setting-login-email" autocomplete="email" placeholder="Your account email address" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
                         <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">This is the email address used for sign-in, feed reminders and all GROnote notifications. Changing it requires email confirmation. Your username, password and plant journal will stay the same.</p>
                         <div class="flex justify-end pt-2">
-                            <button type="button" onclick="requestSignInEmailChange()" class="rounded-xl px-4 py-2 text-sm font-semibold text-white shadow transition" style="background:#294b34;">Change sign-in email</button>
+                            <button type="button" data-gr-settings-action="change-sign-in-email" class="rounded-xl px-4 py-2 text-sm font-semibold text-white shadow transition" style="background:#294b34;">Change sign-in email</button>
                         </div>
                     </div>
                     <div>
@@ -1477,7 +1477,7 @@
                     </div>
                 </div>
                 <div class="flex justify-end pt-2">
-                    <button onclick="saveBrandingSettings()" class="bg-emerald-600  text-white px-5 py-2 rounded-xl text-sm font-semibold shadow transition">
+                    <button data-gr-settings-action="save-profile-preferences" class="bg-emerald-600  text-white px-5 py-2 rounded-xl text-sm font-semibold shadow transition">
                         Save Profile Preferences
                     </button>
                 </div>
@@ -1500,16 +1500,16 @@
                             <span class="block text-xs text-slate-500 dark:text-slate-400 mt-1">Show or hide current sensor and outdoor weather readings beside each growing location.</span>
                         </span>
                         <span class="relative inline-flex h-6 w-11 shrink-0 items-center">
-                            <input id="setting-location-header-weather" type="checkbox" role="switch" aria-label="Show live temperature and humidity in location headers" class="peer sr-only" checked onchange="setLocationHeaderWeatherVisibility(this.checked)">
+                            <input id="setting-location-header-weather" type="checkbox" role="switch" aria-label="Show live temperature and humidity in location headers" class="peer sr-only" checked data-gr-settings-change="location-header-weather">
                             <span aria-hidden="true" class="absolute inset-0 rounded-full bg-slate-300 transition-colors duration-200 peer-checked:bg-[#c6537b] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#c6537b]"></span>
                             <span aria-hidden="true" class="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 peer-checked:translate-x-5"></span>
                         </span>
                     </label>
                     <div id="setting-plant-locations-list" class="space-y-2"></div>
                     <div class="flex flex-col sm:flex-row gap-2">
-                        <input id="new-plant-location" type="text" maxlength="80" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="New location name" onkeydown="if(event.key==='Enter'){event.preventDefault();addPlantLocation();}">
+                        <input id="new-plant-location" type="text" maxlength="80" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="New location name" data-gr-settings-keydown="add-location">
                         <select id="new-plant-location-type" aria-label="Location type" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"><option value="indoor">Indoor</option><option value="outdoor">Outdoor</option></select>
-                        <button type="button" onclick="addPlantLocation()" class="bg-emerald-600  text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow transition"><i class="fa-solid fa-plus mr-1"></i> Add Location</button>
+                        <button type="button" data-gr-settings-action="add-location" class="bg-emerald-600  text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow transition"><i class="fa-solid fa-plus mr-1"></i> Add Location</button>
                     </div>
                 </div>
             </div>
@@ -1539,7 +1539,7 @@
                             <label for="library-new-plant-variety" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Variety (optional)</label>
                             <input id="library-new-plant-variety" type="text" maxlength="80" placeholder="e.g. Sungold" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-sm">
                         </div>
-                        <button type="button" onclick="addPlantToPersonalLibrary()" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-emerald-700  text-white text-sm font-semibold"><i class="fa-solid fa-plus mr-1"></i> Add to library</button>
+                        <button type="button" data-gr-settings-action="add-library-plant" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-emerald-700  text-white text-sm font-semibold"><i class="fa-solid fa-plus mr-1"></i> Add to library</button>
                     </div>
                     <div id="my-plant-library-az" class="flex flex-wrap gap-1.5" aria-label="Filter plant library alphabetically"></div>
                     <div id="my-plant-library-list" class="space-y-2">
@@ -1579,10 +1579,10 @@
                     <p id="flora-admin-access-note" class="text-xs text-[#526653]">Connect to Supabase and sign in with the administrator account to unlock account management.</p>
                     <div id="flora-admin-tools" class="hidden space-y-3">
                     <p class="text-xs text-[#526653]">Manage gardener accounts. Garden records remain private to each user.</p>
-                    <form id="flora-admin-invite-form" class="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr_auto_auto] items-center gap-2" onsubmit="inviteFloraAdminUser(event)">
+                    <form id="flora-admin-invite-form" class="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr_auto_auto] items-center gap-2" data-gr-settings-submit="admin-invite">
                         <input id="flora-admin-invite-name" type="text" required maxlength="80" autocomplete="name" placeholder="Gardener's name" aria-label="Gardener's name" class="min-w-0 w-full rounded-lg border border-[#d9ddcf] bg-[#fffef9] text-[#294b34] placeholder:text-[#829080] px-3 py-2 text-sm">
                         <input id="flora-admin-invite-email" type="email" required autocomplete="email" placeholder="new.gardener@example.com" aria-label="Email address" class="min-w-0 w-full rounded-lg border border-[#d9ddcf] bg-[#fffef9] text-[#294b34] placeholder:text-[#829080] px-3 py-2 text-sm">
-                        <button type="button" onclick="refreshFloraAdminUsers()" class="shrink-0 rounded-lg bg-[#e4eadf] px-3 py-2 text-xs font-semibold text-[#294b34]">Refresh</button>
+                        <button type="button" data-gr-settings-action="refresh-admin-users" class="shrink-0 rounded-lg bg-[#e4eadf] px-3 py-2 text-xs font-semibold text-[#294b34]">Refresh</button>
                         <button type="submit" class="shrink-0 rounded-lg bg-[#294b34] px-4 py-2 text-xs font-semibold text-white">Invite user</button>
                     </form>
                     <p id="flora-admin-status" class="text-xs text-[#526653]" aria-live="polite"></p>
@@ -1747,7 +1747,7 @@
             <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full" style="background:#e8efe8;color:#294b34;"><i class="fa-solid fa-check text-xl"></i></div>
             <h2 id="profile-preferences-saved-title" class="text-lg font-bold" style="color:#294b34;">Profile preferences saved</h2>
             <p class="mt-2 text-sm" style="color:#526653;">Your username and profile preferences have been saved and synced across your devices.</p>
-            <button type="button" onclick="closeProfilePreferencesSavedModal()" class="mt-5 w-full rounded-xl px-5 py-2.5 text-sm font-semibold text-white" style="background:#294b34;">Okay</button>
+            <button type="button" data-gr-settings-action="close-profile-saved" class="mt-5 w-full rounded-xl px-5 py-2.5 text-sm font-semibold text-white" style="background:#294b34;">Okay</button>
         </div>
     </div>
 
@@ -1756,7 +1756,7 @@
             <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full" style="background:#e8efe8;color:#294b34;"><i class="fa-solid fa-check text-xl"></i></div>
             <h2 id="scanner-preference-saved-title" class="text-lg font-bold" style="color:#294b34;">Scanner preference saved</h2>
             <p id="scanner-preference-saved-message" class="mt-2 text-sm" style="color:#526653;">Your scanner preference has been updated.</p>
-            <button type="button" onclick="closeScannerPreferenceSavedModal()" class="mt-5 w-full rounded-xl px-5 py-2.5 text-sm font-semibold text-white" style="background:#294b34;">Okay</button>
+            <button type="button" data-gr-settings-action="close-scanner-saved" class="mt-5 w-full rounded-xl px-5 py-2.5 text-sm font-semibold text-white" style="background:#294b34;">Okay</button>
         </div>
     </div>
 
@@ -2470,7 +2470,7 @@
         </div>
     </div>
 
-    <script src="./app.js?v=20261203-2"></script>
+    <script src="./app.js?v=20261203-3"></script>
 
 
 
@@ -4637,6 +4637,7 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 
 <script src="./scripts/journal-events.js?v=20261203-3" defer></script>
 <script src="./scripts/feed-reminder-events.js?v=20261203-1" defer></script>
+<script src="./scripts/settings-events.js?v=20261203-1" defer></script>
 </body>
 </html>
 
