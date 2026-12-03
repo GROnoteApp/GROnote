@@ -1,0 +1,52 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = process.cwd();
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const jsFiles = ['app.js', ...fs.readdirSync(path.join(root, 'scripts'))
+  .filter(name => name.endsWith('.js'))
+  .map(name => path.join('scripts', name))];
+const jsSources = jsFiles.map(file => ({
+  file,
+  source: fs.readFileSync(path.join(root, file), 'utf8')
+}));
+
+const eventAttributes = [...html.matchAll(/<[^>]+\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*')/gi)];
+const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+  .filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].trim());
+const styleBlocks = [...html.matchAll(/<style\b/gi)].length;
+const styleAttributes = [...html.matchAll(/\sstyle\s*=\s*(?:"[^"]*"|'[^']*')/gi)].length;
+const generatedEventAttributes = jsSources.reduce((total, item) =>
+  total + [...item.source.matchAll(/\son(?:click|change|input|submit|keydown|keyup|pointerdown|pointermove|pointerup|pointercancel)\s*=/gi)].length, 0);
+const htmlSinks = jsSources.reduce((total, item) =>
+  total + [...item.source.matchAll(/\.(?:innerHTML|outerHTML)\s*=/g)].length, 0);
+const documentWrites = jsSources.reduce((total, item) =>
+  total + [...item.source.matchAll(/document\.write\s*\(/g)].length, 0);
+const forbidden = [];
+for (const item of jsSources) {
+  if (/\beval\s*\(/.test(item.source)) forbidden.push(item.file + ': eval()');
+  if (/\bnew\s+Function\s*\(/.test(item.source)) forbidden.push(item.file + ': new Function()');
+  if (/javascript\s*:/i.test(item.source)) forbidden.push(item.file + ': javascript: URL');
+}
+if (/javascript\s*:/i.test(html)) forbidden.push('index.html: javascript: URL');
+
+console.log('GROnote security audit summary');
+console.log('HTML inline event attributes: ' + eventAttributes.length);
+console.log('Generated-JS event attribute patterns: ' + generatedEventAttributes);
+console.log('Inline script blocks: ' + inlineScripts.length);
+console.log('Inline style blocks: ' + styleBlocks);
+console.log('Inline style attributes: ' + styleAttributes);
+console.log('innerHTML/outerHTML assignments: ' + htmlSinks);
+console.log('document.write() calls: ' + documentWrites);
+console.log('JavaScript files syntax-checked by workflow: ' + jsSources.length);
+if (eventAttributes.length || generatedEventAttributes || styleBlocks || styleAttributes || htmlSinks || documentWrites) {
+  console.log('NOTE: Remaining legacy patterns are reported for planned remediation; this audit does not treat them as confirmed vulnerabilities.');
+}
+if (inlineScripts.length) forbidden.push('index.html: inline executable script block');
+if (forbidden.length) {
+  console.error('Security audit failures:');
+  for (const issue of forbidden) console.error('- ' + issue);
+  process.exitCode = 1;
+} else {
+  console.log('No prohibited inline scripts, eval(), new Function(), or javascript: URLs detected.');
+}
