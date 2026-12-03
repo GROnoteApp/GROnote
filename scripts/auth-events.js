@@ -11,6 +11,45 @@
         else console.error('GROnote account handler is unavailable:', name);
     };
 
+    const uiActions = {
+        'show-plants': () => window.switchTab('plants'),
+        'show-scanner': () => window.switchTab('scanner'),
+        'add-plant': () => window.openAddPlantModal(),
+        'show-active-plants': () => window.setPlantArchiveView('active'),
+        'show-settings': () => window.switchTab('settings'),
+        'toggle-plant-search': () => window.togglePlantSearch(),
+        'show-compost': () => window.setPlantArchiveView('archived')
+    };
+
+    document.addEventListener('click', (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const actionElement = target && target.closest('[data-ui-action]');
+        if (!actionElement) return;
+        const action = uiActions[actionElement.dataset.uiAction];
+        if (action) action();
+    });
+
+    document.addEventListener('input', (event) => {
+        const target = event.target;
+        if (target instanceof Element && target.matches('[data-ui-input="render-plants"]')) {
+            if (typeof window.renderPlants === 'function') window.renderPlants();
+        }
+    });
+
+    document.addEventListener('change', (event) => {
+        const target = event.target;
+        if (target instanceof Element && target.matches('[data-ui-change="render-plants"]')) {
+            if (typeof window.renderPlants === 'function') window.renderPlants();
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        const target = event.target;
+        if (event.key === 'Escape' && target instanceof Element && target.matches('[data-ui-keydown="plant-search"]')) {
+            if (typeof window.togglePlantSearch === 'function') window.togglePlantSearch(false);
+        }
+    });
+
     const actions = {
         login: 'handleSupabaseLogin',
         'reset-password': 'handleSupabasePasswordReset',
