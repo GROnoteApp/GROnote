@@ -1845,7 +1845,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400" for="plant-quantity-type">Quantity type</label>
-                        <select id="plant-quantity-type" onchange="toggleMultisowFields()" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                        <select id="plant-quantity-type" data-ui-change-action="toggle-multisow-fields" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
                             <option value="plants">Plants</option>
                             <option value="seeds">Seeds sown</option>
                             <option value="cuttings">Cuttings</option>
@@ -1853,25 +1853,25 @@
                     </div>
                     <div class="sm:col-span-2 rounded-xl p-3 space-y-2">
                         <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            <input type="checkbox" id="plant-multisow" class="rounded" style="accent-color:#C4557C;border-color:#C4557C;outline:none;box-shadow:none;" onchange="toggleMultisowFields()">
+                            <input type="checkbox" id="plant-multisow" class="rounded" style="accent-color:#C4557C;border-color:#C4557C;outline:none;box-shadow:none;" data-ui-change-action="toggle-multisow-fields">
                             Multisow seeds
                         </label>
                         <div id="plant-multisow-details" class="hidden">
                             <div class="grid grid-cols-2 gap-2">
                                 <div class="col-span-2">
                                     <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400" for="plant-multisow-container-type">Container type</label>
-                                    <select id="plant-multisow-container-type" onchange="updateMultisowLabels()" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                                    <select id="plant-multisow-container-type" data-ui-change-action="update-multisow-labels" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
                                         <option value="pots">Pots</option>
                                         <option value="plugs">Plugs</option>
                                     </select>
                                 </div>
                                 <div>
                                     <label id="plant-multisow-count-label" class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400" for="plant-multisow-pots">Number of Pots</label>
-                                    <input type="number" id="plant-multisow-pots" min="1" step="1" value="1" required inputmode="numeric" onchange="updateMultisowTotal()" oninput="updateMultisowTotal()" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 6">
+                                    <input type="number" id="plant-multisow-pots" min="1" step="1" value="1" required inputmode="numeric" data-ui-change-action="update-multisow-total" data-ui-input-action="update-multisow-total" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 6">
                                 </div>
                                 <div>
                                     <label id="plant-multisow-seeds-label" class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400" for="plant-multisow-seeds-per-pot">Seeds per Pot</label>
-                                    <input type="number" id="plant-multisow-seeds-per-pot" min="1" step="1" value="2" required inputmode="numeric" onchange="updateMultisowTotal()" oninput="updateMultisowTotal()" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 4">
+                                    <input type="number" id="plant-multisow-seeds-per-pot" min="1" step="1" value="2" required inputmode="numeric" data-ui-change-action="update-multisow-total" data-ui-input-action="update-multisow-total" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 4">
                                 </div>
                             </div>
                             <p id="plant-multisow-help" class="text-[11px] text-[#718071] mt-1">Total seeds sown is calculated automatically: number of Pots × seeds per Pot.</p>
@@ -4624,7 +4624,7 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 </style>
 
 <script id="gronote-centre-sync-between-logout-and-slogan" src="./scripts/inline-22.js?v=20261202-1"></script>
-    <script id="gronote-external-auth-events" src="./scripts/auth-events.js?v=20261203-5"></script>
+    <script id="gronote-external-auth-events" src="./scripts/auth-events.js?v=20261203-6"></script>
 </body>
 </html>
 
