@@ -1230,23 +1230,23 @@
 
         <!-- Navigation Tabs -->
         <div id="main-navigation-tabs" class="flex space-x-1 bg-slate-200 dark:bg-slate-800 p-1 rounded-2xl mb-6 text-sm font-medium">
-            <button onclick="switchTab('plants')" id="tab-plants" aria-current="page" class="flex-1 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 bg-[#e4eadf] border border-[#d7dfd0] text-[#294b34] shadow-sm font-semibold">
+            <button data-ui-action="show-plants" id="tab-plants" aria-current="page" class="flex-1 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 bg-[#e4eadf] border border-[#d7dfd0] text-[#294b34] shadow-sm font-semibold">
                 <img src="./Leaf%20Icon%20Dark%20Green.svg" alt="" aria-hidden="true" class="w-6 h-6 object-contain">
                 <span>Plants</span>
             </button>
-            <button onclick="switchTab('scanner')" id="tab-scanner" class="flex-1 py-2.5 rounded-xl transition text-slate-600 dark:text-slate-400 " style="display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:4px;">
+            <button data-ui-action="show-scanner" id="tab-scanner" class="flex-1 py-2.5 rounded-xl transition text-slate-600 dark:text-slate-400 " style="display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:4px;">
                 <span id="scanner-tab-icon" style="display:flex; width:100%; align-items:center; justify-content:center; text-align:center;"><i class="fa-solid fa-qrcode"></i></span>
                 <span id="scanner-tab-label" style="display:block; width:100%; text-align:center;">QR Scan</span>
             </button>
-            <button onclick="openAddPlantModal()" id="tab-add-plant" class="flex-1 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-400 ">
+            <button data-ui-action="add-plant" id="tab-add-plant" class="flex-1 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-400 ">
                 <i class="fa-solid fa-plus"></i>
                 <span>Add Plant</span>
             </button>
-            <button onclick="setPlantArchiveView('active')" id="tab-compost-back-to-plants" class="hidden flex-1 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-400" style="display:none !important;">
+            <button data-ui-action="show-active-plants" id="tab-compost-back-to-plants" class="hidden flex-1 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-400" style="display:none !important;">
                 <i class="fa-solid fa-arrow-left"></i>
                 <span>Back to Plants</span>
             </button>
-            <button onclick="switchTab('settings')" id="tab-settings" class="flex-1 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-400 ">
+            <button data-ui-action="show-settings" id="tab-settings" class="flex-1 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-400 ">
                 <i class="fa-solid fa-sliders"></i>
                 <span>Settings</span>
             </button>
@@ -1256,24 +1256,24 @@
         <div id="view-plants" class="space-y-4">
             <div id="plants-toolbar" class="flex flex-col sm:flex-row sm:items-center gap-3">
                 <div id="plants-search-control" class="flex items-center gap-2 flex-1 min-w-0">
-                    <button type="button" id="plant-search-toggle" onclick="togglePlantSearch()" aria-label="Open plant search" aria-expanded="false" aria-controls="plant-search-wrap" title="Search plants">
+                    <button type="button" id="plant-search-toggle" data-ui-action="toggle-plant-search" aria-label="Open plant search" aria-expanded="false" aria-controls="plant-search-wrap" title="Search plants">
                         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                     </button>
                     <div id="plant-search-wrap" class="relative flex-1 min-w-0 hidden">
-                        <input type="text" id="plant-search" oninput="renderPlants()" onkeydown="if(event.key === 'Escape') togglePlantSearch(false)" placeholder="Search plants by name, variety, or notes..." aria-label="Search plants by name, variety, or notes" class="w-full px-4 py-2.5 rounded-xl border text-sm">
+                        <input type="text" id="plant-search" data-ui-input="render-plants" data-ui-keydown="plant-search" placeholder="Search plants by name, variety, or notes..." aria-label="Search plants by name, variety, or notes" class="w-full px-4 py-2.5 rounded-xl border text-sm">
                     </div>
                 </div>
                 <div id="plants-location-control" class="flex items-center gap-3 sm:w-auto min-w-0">
                     <div class="w-full min-w-0 sm:flex-1">
                         <label class="sr-only" id="plant-location-tabs-label">Filter plants by location</label>
                         <div id="plant-location-tabs" role="group" aria-labelledby="plant-location-tabs-label" class="flex w-full min-w-0 items-center gap-2 overflow-x-auto py-1"></div>
-                        <select id="plant-location-filter" onchange="renderPlants()" class="hidden" aria-hidden="true" tabindex="-1">
+                        <select id="plant-location-filter" data-ui-change="render-plants" class="hidden" aria-hidden="true" tabindex="-1">
                             <option value="">All locations</option>
                         </select>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 sm:ml-auto">
-                    <button type="button" id="archived-plants-tab" onclick="setPlantArchiveView('archived')" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[#294b34]/30 text-[#294b34] bg-white">Compost bin</button>
+                    <button type="button" id="archived-plants-tab" data-ui-action="show-compost" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[#294b34]/30 text-[#294b34] bg-white">Compost bin</button>
                 </div>
             </div>
             <!-- Plants Grid -->
@@ -4624,7 +4624,7 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 </style>
 
 <script id="gronote-centre-sync-between-logout-and-slogan" src="./scripts/inline-22.js?v=20261202-1"></script>
-    <script id="gronote-external-auth-events" src="./scripts/auth-events.js?v=20261202-2"></script>
+    <script id="gronote-external-auth-events" src="./scripts/auth-events.js?v=20261203-1"></script>
 </body>
 </html>
 
