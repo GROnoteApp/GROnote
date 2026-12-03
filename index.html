@@ -1286,7 +1286,7 @@
                 </div>
                 <h3 class="text-lg font-semibold mb-1" style="color: #14532d;">No plants added yet</h3>
                 <p class="text-sm mb-6 max-w-sm mx-auto" style="color: #526b57;">This location is ready to grow. Add your first plant here to start tracking its progress.</p>
-                <button onclick="openAddPlantModal()" class="inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-offset-2 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm  transition" style="background-color: #14532d; --tw-ring-color: rgba(20,83,45,.35);">
+                <button data-ui-action="add-plant" class="inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-offset-2 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm  transition" style="background-color: #14532d; --tw-ring-color: rgba(20,83,45,.35);">
                     <i class="fa-solid fa-plus"></i>
                     Add Your First Plant
                 </button>
@@ -1299,9 +1299,9 @@
                 <div class="mx-auto w-14 h-14 rounded-2xl flex items-center justify-center" style="background:#fff0f4;color:#c6537b"><i class="fa-solid fa-qrcode text-2xl"></i></div>
                 <h2 id="scan-options-title" class="text-xl font-bold" style="color:#294b34">Scan a plant tag</h2>
                 <p class="text-sm" style="color:#647568">Choose how you’d like to open a plant journal.</p>
-                <button id="scan-option-nfc" type="button" onclick="startNfcScan()" class="w-full rounded-xl p-4 flex items-center gap-3 text-left font-semibold" style="background:#fff0f4;color:#a63d65;border:1px solid #e8a7bd"><i class="fa-solid fa-wifi text-xl w-7 text-center"></i><span>Scan NFC tag</span></button>
-                <button id="scan-option-qr" type="button" onclick="startQrScan()" class="w-full rounded-xl p-4 flex items-center gap-3 text-left font-semibold" style="background:#fff0f4;color:#a63d65;border:1px solid #e8a7bd"><i class="fa-solid fa-qrcode text-xl w-7 text-center"></i><span>Scan QR code</span></button>
-                <button type="button" onclick="closeScanOptions()" class="text-sm font-semibold py-2" style="color:#647568">Cancel</button>
+                <button id="scan-option-nfc" type="button" data-ui-action="start-nfc-scan" class="w-full rounded-xl p-4 flex items-center gap-3 text-left font-semibold" style="background:#fff0f4;color:#a63d65;border:1px solid #e8a7bd"><i class="fa-solid fa-wifi text-xl w-7 text-center"></i><span>Scan NFC tag</span></button>
+                <button id="scan-option-qr" type="button" data-ui-action="start-qr-scan" class="w-full rounded-xl p-4 flex items-center gap-3 text-left font-semibold" style="background:#fff0f4;color:#a63d65;border:1px solid #e8a7bd"><i class="fa-solid fa-qrcode text-xl w-7 text-center"></i><span>Scan QR code</span></button>
+                <button type="button" data-ui-action="close-scan-options" class="text-sm font-semibold py-2" style="color:#647568">Cancel</button>
             </div>
         </div>
 
@@ -1314,7 +1314,7 @@
                     <video id="qr-scan-video" class="w-full" style="max-height:55vh;object-fit:cover" playsinline muted></video>
                 </div>
                 <p id="qr-scan-status" class="text-sm font-semibold my-4" style="color:#c6537b" role="status" aria-live="polite">Starting camera…</p>
-                <button type="button" onclick="stopQrScan()" class="rounded-xl px-7 py-3 font-semibold" style="border:1px solid #c6537b;color:#a63d65">Stop scanning</button>
+                <button type="button" data-ui-action="stop-qr-scan" class="rounded-xl px-7 py-3 font-semibold" style="border:1px solid #c6537b;color:#a63d65">Stop scanning</button>
             </div>
         </div>
 
@@ -1330,7 +1330,7 @@
                 <h2 id="nfc-overlay-title">Ready to scan</h2>
                 <p class="nfc-overlay-instruction">Hold the back of your phone close to the plant’s NFC tag.</p>
                 <p id="nfc-overlay-status" class="nfc-overlay-hint" role="status" aria-live="polite"><i class="fa-solid fa-circle-dot"></i> Listening for a tag…</p>
-                <button type="button" class="nfc-overlay-stop" onclick="stopNfcScan()">Stop scanning</button>
+                <button type="button" class="nfc-overlay-stop" data-ui-action="stop-nfc-scan">Stop scanning</button>
             </div>
         </div>
 
@@ -4624,7 +4624,7 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 </style>
 
 <script id="gronote-centre-sync-between-logout-and-slogan" src="./scripts/inline-22.js?v=20261202-1"></script>
-    <script id="gronote-external-auth-events" src="./scripts/auth-events.js?v=20261203-1"></script>
+    <script id="gronote-external-auth-events" src="./scripts/auth-events.js?v=20261203-2"></script>
 </body>
 </html>
 
