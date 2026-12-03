@@ -3024,7 +3024,7 @@
                 return;
             }
 
-            const button = emailInput?.closest('div')?.querySelector('button[onclick="requestSignInEmailChange()"]');
+            const button = emailInput?.closest('div')?.querySelector('button[data-gr-settings-action="change-sign-in-email"]');
             const originalText = button?.textContent || 'Change sign-in email';
             if (button) {
                 button.disabled = true;
