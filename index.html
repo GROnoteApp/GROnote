@@ -2081,7 +2081,7 @@
     <div id="journal-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white dark:bg-slate-800 max-w-2xl w-full rounded-2xl shadow-xl overflow-hidden my-8">
             <div id="journal-header" class="px-4 py-2 bg-white text-slate-800 flex items-center justify-end border-b border-slate-200">
-                <button onclick="closeJournalModal()" class="text-slate-500  text-base leading-none p-1" aria-label="Close journal"><i class="fa-solid fa-xmark"></i></button>
+                <button data-gr-action="close-journal" class="text-slate-500  text-base leading-none p-1" aria-label="Close journal"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="p-6 space-y-6 max-h-[80vh] overflow-y-auto custom-scrollbar">
                 <!-- Summary Card -->
@@ -2097,7 +2097,7 @@
                     </details>
                     <div class="flex flex-col items-center gap-2 flex-shrink-0">
                         <div class="relative h-20 w-20">
-                            <button type="button" id="journal-icon-container" onclick="openJournalPlantIconModal()" aria-label="Edit plant photo" title="Click to edit plant photo" class="absolute inset-0 h-full w-full rounded-2xl plant-photo-no-frame flex items-center justify-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#c6537b]">
+                            <button type="button" id="journal-icon-container" data-gr-action="open-journal-plant-icon" aria-label="Edit plant photo" title="Click to edit plant photo" class="absolute inset-0 h-full w-full rounded-2xl plant-photo-no-frame flex items-center justify-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#c6537b]">
                                 <!-- Plant photo rendered dynamically -->
                             </button>
                             <span aria-hidden="true" class="pointer-events-none absolute bottom-0 right-0 z-10 flex h-6 w-6 translate-x-1 translate-y-1 items-center justify-center rounded-full border-2 border-white bg-[#c6537b] text-white shadow-sm">
@@ -2112,7 +2112,7 @@
                                 <div class="flex flex-wrap items-center gap-2"><h4 id="journal-name" class="text-xl font-bold">Plant Name</h4></div>
                                 <div class="flex items-center gap-2 flex-wrap">
                                 <span id="journal-variety" class="text-xs font-semibold px-2.5 py-1 rounded-full">Variety</span>
-                                <button type="button" id="journal-feed-reminder" onclick="manageJournalFeedReminder()" title="Manage feed schedule" style="height:24px;min-height:24px;max-height:24px;padding-top:0;padding-bottom:0;box-sizing:border-box;line-height:16px" class="hidden inline-flex items-center gap-1 text-xs px-2.5 rounded-full font-bold bg-[#c6537b]/15 text-[#c6537b] dark:bg-[#c6537b]/25 dark:text-[#f2a6c1] border-0 whitespace-nowrap "><i class="fa-regular fa-bell"></i><span id="journal-feed-reminder-label"></span></button>
+                                <button type="button" id="journal-feed-reminder" data-gr-action="manage-journal-feed-reminder" title="Manage feed schedule" style="height:24px;min-height:24px;max-height:24px;padding-top:0;padding-bottom:0;box-sizing:border-box;line-height:16px" class="hidden inline-flex items-center gap-1 text-xs px-2.5 rounded-full font-bold bg-[#c6537b]/15 text-[#c6537b] dark:bg-[#c6537b]/25 dark:text-[#f2a6c1] border-0 whitespace-nowrap "><i class="fa-regular fa-bell"></i><span id="journal-feed-reminder-label"></span></button>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
                                     <div><strong class="text-slate-800 dark:text-slate-200">Planted:</strong> <span id="journal-date">-</span></div>
@@ -2130,8 +2130,8 @@
                                                 <option value="seeds">Seeds</option>
                                                 <option value="cuttings">Cuttings</option>
                                             </select>
-                                            <button type="button" onclick="saveJournalPlantQuantity()" class="px-3 py-2 rounded-lg text-xs font-semibold text-white" style="background:#294b34!important;">Save amount</button>
-                                            <button type="button" onclick="document.getElementById('journal-amount-editor').classList.add('hidden')" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[#d1d5db] bg-white text-[#294b34]">Cancel</button>
+                                            <button type="button" data-gr-action="save-journal-plant-quantity" class="px-3 py-2 rounded-lg text-xs font-semibold text-white" style="background:#294b34!important;">Save amount</button>
+                                            <button type="button" data-gr-action="close-journal-amount-editor" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[#d1d5db] bg-white text-[#294b34]">Cancel</button>
                                         </div>
                                         <p id="journal-multisow-summary" class="hidden text-[11px] text-[#294b34]"></p>
                                         <p class="text-[11px] text-[#55705c]">Update how many plants, seeds, or cuttings this journal tracks. Multisown seed totals are calculated from Pots / Plugs × seeds per Pot / Plug.</p>
@@ -2140,20 +2140,20 @@
                                 <div id="journal-plant-details-editor" class="hidden mt-3 space-y-2">
                                     <div><label for="journal-edit-plant-name" class="block text-xs font-semibold mb-1">Plant name</label><input id="journal-edit-plant-name" type="text" maxlength="100" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm" placeholder="Plant name"></div>
                                     <div><label for="journal-edit-plant-variety" class="block text-xs font-semibold mb-1">Variety</label><input id="journal-edit-plant-variety" type="text" maxlength="100" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm" placeholder="Variety"></div>
-                                    <div class="flex gap-2"><button type="button" onclick="saveJournalPlantDetails()" class="px-3 py-2 rounded-lg bg-emerald-600  text-white text-xs font-semibold">Save changes</button><button type="button" onclick="toggleJournalPlantDetailsEdit(false)" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold">Cancel</button></div>
+                                    <div class="flex gap-2"><button type="button" data-gr-action="save-journal-plant-details" class="px-3 py-2 rounded-lg bg-emerald-600  text-white text-xs font-semibold">Save changes</button><button type="button" data-gr-action="cancel-journal-plant-details-edit" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold">Cancel</button></div>
                                 </div>
                             </div>
                             <div id="journal-header-actions" class="relative box-border min-w-0 -ml-24 w-[calc(100%+96px)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-stretch gap-2 mt-1 pt-2 before:content-[''] before:absolute before:top-0 before:left-0 before:right-0 before:border-t before:border-slate-200 dark:before:border-slate-700">
                                 <button type="button" onclick="duplicatePlantJournal(document.getElementById('log-plant-id').value)" class="inline-flex w-full justify-center items-center gap-1.5 sm:gap-2 bg-white text-[#294b34] border border-[#294b34]/30 hover:bg-emerald-50 px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition shadow-sm whitespace-nowrap" title="Create a new journal using this plant's details"><i class="fa-solid fa-copy text-[#294b34]"></i> Duplicate Plant</button>
-                                <button type="button" onclick="openAiGrowingGuide()" class="inline-flex w-full justify-center items-center gap-1.5 sm:gap-2 bg-white text-[#294b34] border border-[#294b34]/30 px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-semibold shadow-sm whitespace-nowrap" title="Open a personalised growing guide in ChatGPT"><span aria-hidden="true" class="text-base leading-none" style="filter: brightness(0) saturate(100%) invert(21%) sepia(17%) saturate(1060%) hue-rotate(82deg) brightness(91%) contrast(91%);">✨</span> Plant help</button>
+                                <button type="button" data-gr-action="open-ai-growing-guide" class="inline-flex w-full justify-center items-center gap-1.5 sm:gap-2 bg-white text-[#294b34] border border-[#294b34]/30 px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-semibold shadow-sm whitespace-nowrap" title="Open a personalised growing guide in ChatGPT"><span aria-hidden="true" class="text-base leading-none" style="filter: brightness(0) saturate(100%) invert(21%) sepia(17%) saturate(1060%) hue-rotate(82deg) brightness(91%) contrast(91%);">✨</span> Plant help</button>
                                 <button type="button" onclick="downloadPlantJournalPDF(document.getElementById('log-plant-id').value)" class="inline-flex w-full justify-center items-center gap-1.5 sm:gap-2 bg-white text-[#294b34] border border-[#294b34]/30 hover:bg-emerald-50 px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition shadow-sm whitespace-nowrap" title="Export this plant journal as a PDF"><i class="fa-solid fa-file-pdf text-[#294b34]" aria-hidden="true"></i> Download PDF</button>
                                 <div id="journal-nfc-unassign-row" class="col-span-1" style="display:flex !important; flex-direction:column !important; flex-wrap:nowrap !important; align-items:stretch; gap:8px; width:100%; min-width:0; flex:1 1 100%;">
                                     <div id="journal-nfc-tag-actions" class="w-full min-w-0" style="flex:1 1 100%; min-width:0;">
-                                        <button type="button" onclick="rewriteJournalPlantNfcTag()" class="inline-flex w-full min-w-0 justify-center items-center gap-1.5 sm:gap-2 bg-white text-[#294b34] border border-[#294b34]/30 hover:bg-emerald-50 px-2 sm:px-3 py-2 rounded-lg text-[10px] sm:text-xs font-semibold transition shadow-sm whitespace-nowrap"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="" class="inline-block w-4 h-4 object-contain" style="filter: brightness(0) saturate(100%) invert(24%) sepia(13%) saturate(1115%) hue-rotate(79deg) brightness(93%) contrast(89%);" /><span id="journal-nfc-button-label">Add NFC Tag</span></button>
+                                        <button type="button" data-gr-action="rewrite-journal-plant-nfc-tag" class="inline-flex w-full min-w-0 justify-center items-center gap-1.5 sm:gap-2 bg-white text-[#294b34] border border-[#294b34]/30 hover:bg-emerald-50 px-2 sm:px-3 py-2 rounded-lg text-[10px] sm:text-xs font-semibold transition shadow-sm whitespace-nowrap"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="" class="inline-block w-4 h-4 object-contain" style="filter: brightness(0) saturate(100%) invert(24%) sepia(13%) saturate(1115%) hue-rotate(79deg) brightness(93%) contrast(89%);" /><span id="journal-nfc-button-label">Add NFC Tag</span></button>
                                         <span id="journal-nfc-status" class="block mt-1 text-xs text-slate-500" role="status"></span>
                                     </div>
                                     <div id="journal-unassign-tag-actions" class="min-w-0 hidden" style="flex:0 0 auto; min-width:0;">
-                                        <button type="button" onclick="unassignJournalPlantTag()" class="inline-flex w-full min-w-0 justify-center items-center gap-1.5 sm:gap-2 bg-white  text-[#294b34] border border-[#294b34]/30 hover:bg-emerald-50 px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition shadow-sm whitespace-nowrap"><i class="fa-solid fa-link-slash"></i> Unassign tag</button>
+                                        <button type="button" data-gr-action="unassign-journal-plant-tag" class="inline-flex w-full min-w-0 justify-center items-center gap-1.5 sm:gap-2 bg-white  text-[#294b34] border border-[#294b34]/30 hover:bg-emerald-50 px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition shadow-sm whitespace-nowrap"><i class="fa-solid fa-link-slash"></i> Unassign tag</button>
                                         <span id="journal-unassign-tag-status" class="block mt-1 text-xs text-slate-500" role="status" aria-live="polite"></span>
                                     </div>
                                 </div>
@@ -2195,7 +2195,7 @@
                             </select>
                         <div id="journal-edit-location-field">
                             <label for="journal-plant-location" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Move to location</label>
-                            <div id="journal-plant-location-control" class="relative"><button type="button" id="journal-plant-location" aria-label="Move plant to location" aria-haspopup="listbox" aria-expanded="false" onclick="toggleJournalLocationMenu()" class="w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-left"><span id="journal-plant-location-label" class="text-slate-900 dark:text-slate-100" style="color:#294b34 !important;">Choose location</span><i class="fa-solid fa-chevron-down text-xs text-slate-400"></i></button><div id="journal-plant-location-menu" role="listbox" class="hidden absolute z-50 left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg"></div></div>
+                            <div id="journal-plant-location-control" class="relative"><button type="button" id="journal-plant-location" aria-label="Move plant to location" aria-haspopup="listbox" aria-expanded="false" data-gr-action="toggle-journal-location-menu" class="w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-left"><span id="journal-plant-location-label" class="text-slate-900 dark:text-slate-100" style="color:#294b34 !important;">Choose location</span><i class="fa-solid fa-chevron-down text-xs text-slate-400"></i></button><div id="journal-plant-location-menu" role="listbox" class="hidden absolute z-50 left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg"></div></div>
                         </div>
                         </div>
                         <div id="harvest-measurement-section" class="hidden rounded-xl border border-[#d1d5db] bg-[#f4f5ee] p-3 space-y-3">
@@ -2398,10 +2398,10 @@
                             </div>
 
                             <div class="flex items-center justify-end gap-2 pt-1 flex-wrap">
-                                <button type="button" id="feed-reminder-toggle" aria-expanded="false" aria-controls="feed-reminder-inputs" onclick="toggleFeedReminderInputs()" style="color:#ffffff !important;" class="hidden inline-flex items-center gap-1.5 bg-emerald-700  text-white px-3 py-1.5 rounded-lg text-[11px] font-semibold transition">
+                                <button type="button" id="feed-reminder-toggle" aria-expanded="false" aria-controls="feed-reminder-inputs" data-gr-action="toggle-feed-reminder-inputs" style="color:#ffffff !important;" class="hidden inline-flex items-center gap-1.5 bg-emerald-700  text-white px-3 py-1.5 rounded-lg text-[11px] font-semibold transition">
                                     <i class="fa-regular fa-bell"></i><span style="color:#ffffff !important;">Feed Schedule</span>
                                 </button>
-                                <button id="add-selected-nutrients-button" type="button" onclick="applyNutrientSelection()" style="color:#ffffff !important;" class="bg-emerald-700  text-white px-3 py-1.5 rounded-lg text-[11px] font-semibold transition flex items-center space-x-1">
+                                <button id="add-selected-nutrients-button" type="button" data-gr-action="apply-nutrient-selection" style="color:#ffffff !important;" class="bg-emerald-700  text-white px-3 py-1.5 rounded-lg text-[11px] font-semibold transition flex items-center space-x-1">
                                     <i class="fa-solid fa-plus text-[10px]" style="color:#ffffff !important;"></i>
                                     <span style="color:#ffffff !important;">Add Selected Nutrients to Log</span>
                                 </button>
@@ -2417,7 +2417,7 @@
                             <div>
                                 <input id="journal-photo-input" type="file" accept="image/*" multiple onchange="previewJournalPhotos()" class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-emerald-800">
                                 <input id="journal-camera-input" type="file" accept="image/*" capture="environment" onchange="addJournalCameraPhoto()" class="hidden">
-                                <button type="button" onclick="document.getElementById('journal-camera-input').click()" class="mt-2 inline-flex items-center gap-2 rounded-xl bg-emerald-600  text-white px-4 py-2 text-xs font-semibold shadow transition">
+                                <button type="button" data-gr-action="open-journal-camera" class="mt-2 inline-flex items-center gap-2 rounded-xl bg-emerald-600  text-white px-4 py-2 text-xs font-semibold shadow transition">
                                     <i class="fa-solid fa-camera"></i><span>Take Photo</span>
                                 </button>
                             </div>
@@ -2427,7 +2427,7 @@
                             </div>
                         </details>
                         <div class="flex justify-end gap-2">
-                            <button type="button" id="cancel-nutrient-edit-button" onclick="cancelJournalLogEdit()" class="hidden px-4 py-2 rounded-xl text-xs font-semibold text-white transition" style="background:#C4557C !important; background-color:#C4557C !important; background-image:none !important; color:#ffffff !important; border:1px solid #C4557C !important;">Cancel edit</button>
+                            <button type="button" id="cancel-nutrient-edit-button" data-gr-action="cancel-journal-log-edit" class="hidden px-4 py-2 rounded-xl text-xs font-semibold text-white transition" style="background:#C4557C !important; background-color:#C4557C !important; background-image:none !important; color:#ffffff !important; border:1px solid #C4557C !important;">Cancel edit</button>
                             <button id="journal-log-submit-button" type="submit" class="bg-emerald-600  text-white px-4 py-2 rounded-xl text-xs font-semibold shadow transition">Add Log Entry</button>
                         </div>
                     </form>
@@ -2455,7 +2455,7 @@
                 <input id="delete-confirmation-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Type delete" oninput="updateDeleteConfirmation()" class="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2" style="background:#fff;border-color:#d1d5db;color:#294b34;--tw-ring-color:#294b34;">
             </div>
             <div class="flex justify-center space-x-3 pt-2">
-                <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl text-xs font-semibold transition border" style="background:#f4f5ee;border-color:#d1d5db;color:#294b34;">Cancel</button>
+                <button data-gr-action="close-delete-modal" class="px-4 py-2 rounded-xl text-xs font-semibold transition border" style="background:#f4f5ee;border-color:#d1d5db;color:#294b34;">Cancel</button>
                 <button id="confirm-delete-btn" disabled class="px-4 py-2 rounded-xl text-xs font-semibold shadow transition opacity-50 cursor-not-allowed" style="background:#294b34;border:1px solid #294b34;color:#ffffff;">Delete Permanently</button>
             </div>
         </div>
@@ -2569,7 +2569,7 @@
     <div id="journal-plant-icon-modal" class="fixed inset-0 z-[10000] hidden items-center justify-center bg-black/60 p-4" onclick="if(event.target===this) closeJournalPlantIconModal()" role="dialog" aria-modal="true" aria-label="Plant photo editor">
         <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-800" onclick="event.stopPropagation()">
             <div class="mb-4 flex items-center justify-between">
-                <button type="button" onclick="closeJournalPlantIconModal()" aria-label="Close" class="rounded-lg p-2 text-slate-500  dark:"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" data-gr-action="close-journal-plant-icon" aria-label="Close" class="rounded-lg p-2 text-slate-500  dark:"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <p class="mb-3 text-sm text-slate-600 dark:text-slate-300">Choose a new photo or adjust the square crop with the zoom slider.</p>
             <div id="journal-icon-crop-viewport" class="mx-auto mb-4 h-64 w-64 max-w-full overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center cursor-grab active:cursor-grabbing select-none" style="touch-action:none;" onpointerdown="startJournalIconCropDrag(event)" onpointermove="moveJournalIconCropDrag(event)" onpointerup="endJournalIconCropDrag(event)" onpointercancel="endJournalIconCropDrag(event)">
@@ -2580,12 +2580,12 @@
             <label for="journal-icon-zoom" class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">Zoom / crop</label>
             <input id="journal-icon-zoom" type="range" min="1" max="3" step="0.05" value="1" oninput="updateJournalIconCropPreview()" class="mb-4 w-full">
             <div class="mt-4 flex items-center gap-2">
-                <button type="button" id="journal-icon-change-action" onclick="document.getElementById('journal-icon-file-input').click()" class="min-w-0 flex-1 rounded-xl border border-slate-200 px-2 py-2.5 text-sm font-semibold text-slate-700  dark:border-slate-600 dark:text-slate-100 dark:"><i class="fa-solid fa-camera mr-1"></i><span id="journal-icon-change-action-label">Add photo</span></button>
-                <button type="button" onclick="closeJournalPlantIconModal()" class="min-w-0 flex-1 rounded-xl border border-slate-200 px-2 py-2.5 text-sm font-semibold text-slate-600  dark:border-slate-600 dark:text-slate-200 dark:">Cancel</button>
-                <button type="button" onclick="saveJournalPlantIconCrop()" class="min-w-0 flex-1 rounded-xl bg-[#c6537b] px-2 py-2.5 text-sm font-semibold text-white ">Save photo</button>
+                <button type="button" id="journal-icon-change-action" data-gr-action="open-journal-icon-file" class="min-w-0 flex-1 rounded-xl border border-slate-200 px-2 py-2.5 text-sm font-semibold text-slate-700  dark:border-slate-600 dark:text-slate-100 dark:"><i class="fa-solid fa-camera mr-1"></i><span id="journal-icon-change-action-label">Add photo</span></button>
+                <button type="button" data-gr-action="close-journal-plant-icon" class="min-w-0 flex-1 rounded-xl border border-slate-200 px-2 py-2.5 text-sm font-semibold text-slate-600  dark:border-slate-600 dark:text-slate-200 dark:">Cancel</button>
+                <button type="button" data-gr-action="save-journal-plant-icon-crop" class="min-w-0 flex-1 rounded-xl bg-[#c6537b] px-2 py-2.5 text-sm font-semibold text-white ">Save photo</button>
             </div>
             <div class="mt-2 flex justify-end">
-                <button type="button" id="journal-icon-delete-action" onclick="removeJournalPlantIcon()" class="hidden rounded-xl border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700  dark:border-rose-900 dark:text-rose-300"><i class="fa-regular fa-trash-can mr-2"></i>Delete photo</button>
+                <button type="button" id="journal-icon-delete-action" data-gr-action="remove-journal-plant-icon" class="hidden rounded-xl border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700  dark:border-rose-900 dark:text-rose-300"><i class="fa-regular fa-trash-can mr-2"></i>Delete photo</button>
             </div>
         </div>
     </div>
@@ -4625,6 +4625,8 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 
 <script id="gronote-centre-sync-between-logout-and-slogan" src="./scripts/inline-22.js?v=20261202-1"></script>
     <script id="gronote-external-auth-events" src="./scripts/auth-events.js?v=20261203-6"></script>
+
+<script src="./scripts/journal-events.js?v=20261203-1" defer></script>
 </body>
 </html>
 
