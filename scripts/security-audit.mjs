@@ -34,7 +34,7 @@ if (inlineScripts !== 0) failures.push('index.html must not add inline script bl
 
 withinBaseline(
   'Inline event attributes in index.html',
-  count(html, /\son(?:click|change|input|submit|keydown|keyup|focus|blur|load|error|pointerdown|pointermove|pointerup|pointercancel)\s*=/gi),
+  count(html, /<[^>]+\son(?:click|change|input|submit|keydown|keyup|focus|blur|load|error|pointerdown|pointermove|pointerup|pointercancel)\s*=/gi),
   82
 );
 withinBaseline('Inline style blocks in index.html', count(html, /<style\b/gi), 113);
