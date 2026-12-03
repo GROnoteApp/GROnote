@@ -8,6 +8,15 @@
         'save-journal-plant-details': () => window.saveJournalPlantDetails?.(),
         'cancel-journal-plant-details-edit': () => window.toggleJournalPlantDetailsEdit?.(false),
         'open-ai-growing-guide': () => window.openAiGrowingGuide?.(),
+        'duplicate-journal-plant': () => {
+            const plantId = document.getElementById('log-plant-id')?.value;
+            if (plantId) window.duplicatePlantJournal?.(plantId);
+        },
+        'download-journal-pdf': () => {
+            const plantId = document.getElementById('log-plant-id')?.value;
+            if (plantId) window.downloadPlantJournalPDF?.(plantId);
+        },
+        'start-journal-qr-scan': () => window.startQrScan?.('journal-link'),
         'rewrite-journal-plant-nfc-tag': () => window.rewriteJournalPlantNfcTag?.(),
         'unassign-journal-plant-tag': () => window.unassignJournalPlantTag?.(),
         'toggle-journal-location-menu': () => window.toggleJournalLocationMenu?.(),
