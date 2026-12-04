@@ -8210,6 +8210,16 @@
             }
         }
 
+        // Expose the photo editor controls to the external delegated event handlers.
+        window.openJournalPlantIconModal = openJournalPlantIconModal;
+        window.closeJournalPlantIconModal = closeJournalPlantIconModal;
+        window.updateJournalIconCropPreview = updateJournalIconCropPreview;
+        window.startJournalIconCropDrag = startJournalIconCropDrag;
+        window.moveJournalIconCropDrag = moveJournalIconCropDrag;
+        window.endJournalIconCropDrag = endJournalIconCropDrag;
+        window.saveJournalPlantIconCrop = saveJournalPlantIconCrop;
+        window.removeJournalPlantIcon = removeJournalPlantIcon;
+
         async function removeJournalPlantIcon() {
             const plantId = document.getElementById('log-plant-id').value;
             const plant = plants.find(item => String(item.id) === String(plantId));
