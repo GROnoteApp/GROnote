@@ -8114,6 +8114,7 @@
             reader.readAsDataURL(file);
             input.value = '';
         }
+        window.handleJournalPlantIconFile = handleJournalPlantIconFile;
 
         async function saveJournalPlantIconCrop() {
             const plantId = document.getElementById('log-plant-id').value;
