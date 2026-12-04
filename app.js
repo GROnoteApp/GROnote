@@ -2083,6 +2083,8 @@
         window.refreshFloraAdminUsers = refreshFloraAdminUsers;
         window.closeProfilePreferencesSavedModal = closeProfilePreferencesSavedModal;
         window.closeScannerPreferenceSavedModal = closeScannerPreferenceSavedModal;
+        window.startQrScan = startQrScan;
+        window.writePlantNfcTag = writePlantNfcTag;
         window.toggleFloraInvitePasswordVisibility = toggleFloraInvitePasswordVisibility;
         window.updateFloraInvitePasswordStrength = updateFloraInvitePasswordStrength;
         window.completeFloraInviteRegistration = completeFloraInviteRegistration;
