@@ -4264,6 +4264,18 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
 
 <style id="gronote-mobile-settings-logout-position">
 @media screen and (max-width: 640px) {
+    /* Keep the mobile footer above fixed Settings overlays so its controls receive taps. */
+    #app-feedback-footer.gronote-settings-active {
+        position: relative !important;
+        z-index: 1002 !important;
+        pointer-events: auto !important;
+    }
+    #app-feedback-footer.gronote-settings-active > #desktop-footer-logout {
+        position: relative !important;
+        z-index: 1003 !important;
+        pointer-events: auto !important;
+        touch-action: manipulation !important;
+    }
     /* Keep mobile sign-out after the complete Settings section, not above its controls. */
     #settings-account-session button[data-auth-action="sign-out"] {
         display: none !important;
