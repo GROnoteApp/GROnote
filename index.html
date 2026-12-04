@@ -1388,7 +1388,7 @@
                         </div>
                     </div>
                     <div class="flex flex-col items-end gap-2">
-                        <button type="button" onclick="handleSupabaseSignOut()" class="shrink-0 rounded-xl bg-emerald-900 text-white px-4 py-2.5 text-sm font-semibold hover:bg-emerald-800 transition">
+                        <button type="button" data-auth-action="sign-out" class="shrink-0 rounded-xl bg-emerald-900 text-white px-4 py-2.5 text-sm font-semibold hover:bg-emerald-800 transition">
                             Log out
                         </button>
                     </div>
@@ -1596,7 +1596,7 @@
     #settings-account-session {
         display: none !important;
     }
-    #settings-account-session button[onclick="handleSupabaseSignOut()"] {
+    #settings-account-session button[data-auth-action="sign-out"] {
         display: none !important;
     }
 </style>
@@ -1659,7 +1659,7 @@
             visibility: visible !important;
             text-align: center !important;
         }
-        #settings-account-session button[onclick="handleSupabaseSignOut()"] {
+        #settings-account-session button[data-auth-action="sign-out"] {
             display: none !important;
         }
     }
@@ -1676,7 +1676,7 @@
                 Feedback &amp; comments
             </span>
         </button>
-        <button id="desktop-footer-logout" type="button" onclick="handleSupabaseSignOut()" class="shrink-0 rounded-xl bg-emerald-900 text-white px-4 py-3 text-sm font-semibold transition">
+        <button id="desktop-footer-logout" type="button" data-auth-action="sign-out" class="shrink-0 rounded-xl bg-emerald-900 text-white px-4 py-3 text-sm font-semibold transition">
             Log out
         </button>
         <p id="app-footer-sync-info" class="text-xs font-normal text-slate-400 dark:text-slate-400 whitespace-nowrap text-right">
@@ -4265,7 +4265,7 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
 <style id="gronote-mobile-settings-logout-position">
 @media screen and (max-width: 640px) {
     /* Keep mobile sign-out after the complete Settings section, not above its controls. */
-    #settings-account-session button[onclick="handleSupabaseSignOut()"] {
+    #settings-account-session button[data-auth-action="sign-out"] {
         display: none !important;
     }
     #app-feedback-footer {
@@ -4368,7 +4368,7 @@ html body > details#plant-setup-dropdown.plant-growing-picker-portal[open] > #pl
 /* Feedback remains available elsewhere, but is omitted while the Plants tab is active. */
 body:has(#view-plants:not(.hidden)) #app-feedback-footer > button:first-child,
 body:has(#view-plants:not(.hidden)) #app-feedback-footer > #desktop-footer-logout,
-body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="handleSupabaseSignOut()"] {
+body:has(#view-plants:not(.hidden)) #settings-account-session button[data-auth-action="sign-out"] {
     display: none !important;
 }
 </style>
@@ -4784,7 +4784,7 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 <style id="gronote-logout-button-light-style">
 /* Use the GROnote cream surface and dark-green text for the Settings Log out action. */
 #app-feedback-footer > #desktop-footer-logout,
-#settings-account-session button[onclick="handleSupabaseSignOut()"] {
+#settings-account-session button[data-auth-action="sign-out"] {
     background: #F7F6F0 !important;
     background-color: #F7F6F0 !important;
     color: #294b34 !important;
@@ -4798,7 +4798,7 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
     box-shadow: none !important;
 }
 #app-feedback-footer > #desktop-footer-logout:hover,
-#settings-account-session button[onclick="handleSupabaseSignOut()"]:hover {
+#settings-account-session button[data-auth-action="sign-out"]:hover {
     background: #F4F5EE !important;
     background-color: #F4F5EE !important;
     color: #294b34 !important;
