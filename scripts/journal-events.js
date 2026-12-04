@@ -57,6 +57,13 @@
         }
     });
 
+    document.addEventListener('change', event => {
+        const control = event.target;
+        if (control?.id === 'journal-icon-file-input') {
+            window.handleJournalPlantIconFile?.(control);
+        }
+    });
+
     document.addEventListener('click', event => {
         const control = event.target.closest('[data-gr-action]');
         if (!control || control.closest('#journal-options-menu')) return;
