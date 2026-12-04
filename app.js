@@ -2395,10 +2395,31 @@
             }
         }
 
+        function journalPhotoDataUrlToBlob(dataUrl) {
+            const match = /^data:([^;,]+)?;base64,([\\s\\S]*)$/.exec(String(dataUrl || ''));
+            if (!match) throw new Error('The compressed photo data could not be decoded.');
+            let binary;
+            try {
+                binary = atob(match[2]);
+            } catch (_) {
+                throw new Error('The compressed photo data is not valid base64.');
+            }
+            const bytes = new Uint8Array(binary.length);
+            for (let offset = 0; offset < binary.length; offset += 0x8000) {
+                const end = Math.min(offset + 0x8000, binary.length);
+                for (let index = offset; index < end; index++) {
+                    bytes[index] = binary.charCodeAt(index);
+                }
+            }
+            return new Blob([bytes], { type: match[1] || 'image/jpeg' });
+        }
+
         async function uploadJournalPhoto(dataUrl, plantId, logId, index) {
             if (!supabaseClient || !currentUser) throw new Error('Sign in to Supabase before syncing journal photos across devices.');
-            const response = await fetch(dataUrl);
-            const blob = await response.blob();
+            // Decode the locally generated data URL directly. Fetching a data: URL can
+            // fail in some browser contexts before the Supabase request is even sent.
+            const blob = journalPhotoDataUrlToBlob(dataUrl);
+            if (!blob.size) throw new Error('The compressed photo is empty.');
             const path = currentUser.id + '/' + plantId + '/' + logId + '/' + index + '.jpg';
             const { error } = await supabaseClient.storage.from(JOURNAL_PHOTO_BUCKET).upload(path, blob, {
                 contentType: 'image/jpeg',
