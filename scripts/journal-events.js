@@ -57,6 +57,21 @@
         }
     });
 
+    const plantIconModal = document.getElementById('journal-plant-icon-modal');
+    plantIconModal?.addEventListener('click', event => {
+        if (event.target === plantIconModal) window.closeJournalPlantIconModal?.();
+    });
+
+    const plantIconCropViewport = document.getElementById('journal-icon-crop-viewport');
+    plantIconCropViewport?.addEventListener('pointerdown', event => window.startJournalIconCropDrag?.(event));
+    plantIconCropViewport?.addEventListener('pointermove', event => window.moveJournalIconCropDrag?.(event));
+    plantIconCropViewport?.addEventListener('pointerup', event => window.endJournalIconCropDrag?.(event));
+    plantIconCropViewport?.addEventListener('pointercancel', event => window.endJournalIconCropDrag?.(event));
+
+    document.addEventListener('input', event => {
+        if (event.target?.id === 'journal-icon-zoom') window.updateJournalIconCropPreview?.();
+    });
+
     document.addEventListener('change', event => {
         const control = event.target;
         if (control?.id === 'journal-icon-file-input') {

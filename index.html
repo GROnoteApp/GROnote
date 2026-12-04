@@ -2575,19 +2575,19 @@
             box-shadow: 0 0 0 3px rgba(198,83,123,.14) !important;
         }
     </style>
-    <div id="journal-plant-icon-modal" class="fixed inset-0 z-[10000] hidden items-center justify-center bg-black/60 p-4" onclick="if(event.target===this) closeJournalPlantIconModal()" role="dialog" aria-modal="true" aria-label="Plant photo editor">
-        <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-800" onclick="event.stopPropagation()">
+    <div id="journal-plant-icon-modal" class="fixed inset-0 z-[10000] hidden items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Plant photo editor">
+        <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-800">
             <div class="mb-4 flex items-center justify-between">
                 <button type="button" data-gr-action="close-journal-plant-icon" aria-label="Close" class="rounded-lg p-2 text-slate-500  dark:"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <p class="mb-3 text-sm text-slate-600 dark:text-slate-300">Choose a new photo or adjust the square crop with the zoom slider.</p>
-            <div id="journal-icon-crop-viewport" class="mx-auto mb-4 h-64 w-64 max-w-full overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center cursor-grab active:cursor-grabbing select-none" style="touch-action:none;" onpointerdown="startJournalIconCropDrag(event)" onpointermove="moveJournalIconCropDrag(event)" onpointerup="endJournalIconCropDrag(event)" onpointercancel="endJournalIconCropDrag(event)">
+            <div id="journal-icon-crop-viewport" class="mx-auto mb-4 h-64 w-64 max-w-full overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center cursor-grab active:cursor-grabbing select-none" style="touch-action:none;">
                 <img id="journal-icon-crop-image" alt="Plant photo crop preview — drag to reposition" draggable="false" class="hidden h-full w-full object-cover pointer-events-none" style="transform:translate3d(0,0,0) scale(1);transform-origin:center center;">
                 <div id="journal-icon-crop-empty" class="pointer-events-none flex h-28 w-28 items-center justify-center text-center text-slate-400"><img src="./Leaf-Stamp-Logo-Dark-Green.png" alt="" aria-hidden="true" class="h-full w-full object-contain" /></div>
             </div>
             <p class="mb-3 text-center text-xs text-slate-500 dark:text-slate-400">Drag the photo to reposition it inside the square.</p>
             <label for="journal-icon-zoom" class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">Zoom / crop</label>
-            <input id="journal-icon-zoom" type="range" min="1" max="3" step="0.05" value="1" oninput="updateJournalIconCropPreview()" class="mb-4 w-full">
+            <input id="journal-icon-zoom" type="range" min="1" max="3" step="0.05" value="1" class="mb-4 w-full">
             <div class="mt-4 flex items-center gap-2">
                 <button type="button" id="journal-icon-change-action" data-gr-action="open-journal-icon-file" class="min-w-0 flex-1 rounded-xl border border-slate-200 px-2 py-2.5 text-sm font-semibold text-slate-700  dark:border-slate-600 dark:text-slate-100 dark:"><i class="fa-solid fa-camera mr-1"></i><span id="journal-icon-change-action-label">Add photo</span></button>
                 <button type="button" data-gr-action="close-journal-plant-icon" class="min-w-0 flex-1 rounded-xl border border-slate-200 px-2 py-2.5 text-sm font-semibold text-slate-600  dark:border-slate-600 dark:text-slate-200 dark:">Cancel</button>
@@ -4635,7 +4635,7 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 <script id="gronote-centre-sync-between-logout-and-slogan" src="./scripts/inline-22.js?v=20261202-1"></script>
     <script id="gronote-external-auth-events" src="./scripts/auth-events.js?v=20261203-6"></script>
 
-<script src="./scripts/journal-events.js?v=20261204-2" defer></script>
+<script src="./scripts/journal-events.js?v=20261204-3" defer></script>
 <script src="./scripts/feed-reminder-events.js?v=20261203-1" defer></script>
 <script src="./scripts/settings-events.js?v=20261203-1" defer></script>
 <script src="./scripts/qr-nfc-events.js?v=20261204-1" defer></script>
