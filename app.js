@@ -7668,20 +7668,45 @@
 
         function compressJournalPhoto(file) {
             return new Promise((resolve, reject) => {
+                if (!file || !String(file.type || '').startsWith('image/')) {
+                    reject(new Error('The selected file is not a supported image.'));
+                    return;
+                }
                 const reader = new FileReader();
-                reader.onerror = () => reject(new Error('Could not read photo.'));
+                reader.onerror = () => reject(new Error('Could not read the selected photo.'));
                 reader.onload = () => {
                     const image = new Image();
-                    image.onerror = () => reject(new Error('Could not process photo.'));
+                    image.onerror = () => reject(new Error('The selected photo could not be decoded.'));
                     image.onload = () => {
+                        if (!image.naturalWidth || !image.naturalHeight) {
+                            reject(new Error('The selected photo has invalid image dimensions.'));
+                            return;
+                        }
                         const maxSide = 1200;
-                        const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+                        const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
                         const canvas = document.createElement('canvas');
-                        canvas.width = Math.max(1, Math.round(image.width * scale));
-                        canvas.height = Math.max(1, Math.round(image.height * scale));
+                        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+                        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
                         const context = canvas.getContext('2d');
-                        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-                        resolve(canvas.toDataURL('image/jpeg', 0.72));
+                        if (!context) {
+                            reject(new Error('Your browser could not prepare the photo for upload.'));
+                            return;
+                        }
+                        try {
+                            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+                            canvas.toBlob(blob => {
+                                if (!blob || !blob.size) {
+                                    reject(new Error('Your browser could not compress the selected photo.'));
+                                    return;
+                                }
+                                const output = new FileReader();
+                                output.onerror = () => reject(new Error('Could not prepare the compressed photo.'));
+                                output.onload = () => resolve(output.result);
+                                output.readAsDataURL(blob);
+                            }, 'image/jpeg', 0.72);
+                        } catch (error) {
+                            reject(new Error('Could not process the selected photo: ' + (error?.message || 'unknown image-processing error')));
+                        }
                     };
                     image.src = reader.result;
                 };
