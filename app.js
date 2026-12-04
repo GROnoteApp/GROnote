@@ -2396,7 +2396,7 @@
         }
 
         function journalPhotoDataUrlToBlob(dataUrl) {
-            const match = /^data:([^;,]+)?;base64,([\\s\\S]*)$/.exec(String(dataUrl || ''));
+            const match = /^data:([^;,]+)?;base64,([\s\S]*)$/.exec(String(dataUrl || ''));
             if (!match) throw new Error('The compressed photo data could not be decoded.');
             let binary;
             try {
