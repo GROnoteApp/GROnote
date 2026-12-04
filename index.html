@@ -1835,7 +1835,7 @@
                 <div id="plant-qr-link-section" class="p-4 rounded-xl space-y-3 bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
                     <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-qrcode"></i><span>LINK A QR CODE</span></div>
                     <p class="text-xs font-normal" style="color:#203b29 !important; opacity:1 !important; font-weight:400 !important;">Scan here to assign its unique ID to this new plant.</p>
-                    <button type="button" onclick="startQrScan('link')" class="w-full rounded-xl bg-emerald-600  text-white py-2.5 text-sm font-semibold transition"><i class="fa-solid fa-camera mr-1"></i> Scan QR Code</button>
+                    <button type="button" data-gr-qr-action="start-link-scan" class="w-full rounded-xl bg-emerald-600  text-white py-2.5 text-sm font-semibold transition"><i class="fa-solid fa-camera mr-1"></i> Scan QR Code</button>
                     <p id="plant-qr-link-status" class="text-xs text-emerald-700 dark:text-emerald-300" role="status" aria-live="polite">No QR code linked yet.</p>
                 </div>
 
@@ -1843,7 +1843,7 @@
                     <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="NFC logo" class="inline-block w-4 h-4 object-contain inline-flex items-center justify-center" style="filter: brightness(0) saturate(100%) invert(24%) sepia(13%) saturate(1115%) hue-rotate(79deg) brightness(93%) contrast(89%);" /><span style="color:#203b29 !important;">Plant NFC Tag</span></div>
                     <p class="text-xs text-slate-500 dark:text-slate-400">For a new plant, write the tag here first, then select Save Plant. The tag will open this plant's journal after it has been saved.</p>
                     <input type="hidden" id="form-color-hex" value="#16a34a">
-                    <button type="button" onclick="writePlantNfcTag()" class="w-full rounded-xl bg-emerald-600  text-white py-2.5 text-sm font-semibold"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="NFC logo" class="inline-block w-4 h-4 mr-2 object-contain align-middle inline-flex items-center justify-center" style="filter: brightness(0) invert(1);" />Write NFC Tag</button>
+                    <button type="button" data-gr-qr-action="write-nfc-tag" class="w-full rounded-xl bg-emerald-600  text-white py-2.5 text-sm font-semibold"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="NFC logo" class="inline-block w-4 h-4 mr-2 object-contain align-middle inline-flex items-center justify-center" style="filter: brightness(0) invert(1);" />Write NFC Tag</button>
                     <p id="plant-nfc-status" class="text-xs text-slate-500" role="status">Use a compatible Android phone with NFC enabled.</p>
                 </div>
 
@@ -4638,6 +4638,7 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[onclick="ha
 <script src="./scripts/journal-events.js?v=20261203-3" defer></script>
 <script src="./scripts/feed-reminder-events.js?v=20261203-1" defer></script>
 <script src="./scripts/settings-events.js?v=20261203-1" defer></script>
+<script src="./scripts/qr-nfc-events.js?v=20261204-1" defer></script>
 </body>
 </html>
 
