@@ -8766,13 +8766,16 @@
             }
             let photos = [];
             let photoPaths = [];
+            let photoFailureStage = 'preparing the selected photo';
             try {
                 photos = await Promise.all(photoFiles.map(compressJournalPhoto));
                 if (photos.length && supabaseClient && currentUser && navigator.onLine) {
+                    photoFailureStage = 'uploading the photo to Supabase Storage';
                     const logId = 'log_' + Date.now();
                     photoPaths = await Promise.all(photos.map((photo, index) => uploadJournalPhoto(photo, plantId, logId, index)));
+                    photoFailureStage = 'creating the uploaded photo preview';
                     photos = await Promise.all(photoPaths.map(createJournalPhotoUrl));
-                    if (photos.some(photo => !photo)) throw new Error('Could not prepare uploaded photo previews.');
+                    if (photos.some(photo => !photo)) throw new Error('Supabase uploaded the photo, but could not create its preview URL.');
                     window.pendingJournalLogId = logId;
                 } else if (photos.length && supabaseClient && currentUser && !navigator.onLine) {
                     // Keep compressed data URLs locally; syncPendingFloraChanges uploads them after reconnect.
@@ -8781,12 +8784,13 @@
                     alert('These photos will be saved on this device only. Sign in to your GROnote account to sync them across devices.');
                 }
             } catch (error) {
-                console.error('Journal photo upload failed; retaining local photo data for retry:', error);
+                console.error('Journal photo processing/upload failed at stage "' + photoFailureStage + '":', error);
                 if (!navigator.onLine && supabaseClient && currentUser) {
                     photoPaths = [];
                     markFloraSyncPending();
                 } else {
-                    alert('Could not upload journal photos. Check your Supabase connection and photo storage setup, then try again. No journal entry was saved.');
+                    const detail = error?.message || String(error || 'Unknown error');
+                    alert('Could not save the journal photos. Failed while ' + photoFailureStage + '.\n\nDetails: ' + detail + '\n\nNo journal entry was saved.');
                     return;
                 }
             }
