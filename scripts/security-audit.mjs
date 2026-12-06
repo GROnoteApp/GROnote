@@ -207,6 +207,27 @@ if (!supabaseVersion) {
 }
 report('Supabase JavaScript CDN version', supabaseVersion?.[1] || 'not pinned');
 
+const externalScriptRefs = localScriptRefs.filter(ref => /^(?:https?:)?\/\//i.test(ref));
+const approvedExternalScript = supabaseScriptUrl;
+for (const ref of externalScriptRefs) {
+  if (!approvedExternalScript || ref !== approvedExternalScript) {
+    failures.push('Unapproved external JavaScript dependency in index.html: ' + ref);
+  }
+}
+const externalScriptAuditTests = [
+  { refs: ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0'], approved: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0', expectedFailures: 0 },
+  { refs: ['https://example.com/untrusted.js'], approved: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0', expectedFailures: 1 },
+  { refs: ['//example.com/untrusted.js'], approved: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0', expectedFailures: 1 }
+];
+for (const test of externalScriptAuditTests) {
+  const detectedFailures = test.refs.filter(ref => !test.approved || ref !== test.approved).length;
+  if (detectedFailures !== test.expectedFailures) {
+    failures.push('External script-origin audit self-check failed.');
+    break;
+  }
+}
+report('External JavaScript references checked', externalScriptRefs.length);
+
 const checkedRefs = new Set();
 for (const ref of localScriptRefs) {
   if (/^(?:https?:)?\/\//i.test(ref) || /^(?:data:|blob:)/i.test(ref)) continue;
