@@ -55,10 +55,14 @@ Deno.serve(async (req: Request) => {
       console.error("Username lookup failed:", lookupError.message);
       return Response.json({ error: "Sign-in is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
-    if (!usernameRow?.user_id) return Response.json({ error: "Invalid username or password." }, { status: 401, headers: corsHeaders });
-    const { data: userData, error: userError } = await admin.auth.admin.getUserById(usernameRow.user_id);
-    const email = userData?.user?.email;
-    if (userError || !email) return Response.json({ error: "Invalid username or password." }, { status: 401, headers: corsHeaders });
+    // Always perform the password-grant request, even when the username is unknown.
+    // This avoids an obvious early-return timing difference that could help enumerate accounts.
+    // The reserved .invalid domain cannot belong to a real GROnote account.
+    let email = "gronote-login@invalid.invalid";
+    if (usernameRow?.user_id) {
+      const { data: userData, error: userError } = await admin.auth.admin.getUserById(usernameRow.user_id);
+      if (!userError && userData?.user?.email) email = userData.user.email;
+    }
     // Supabase Auth remains responsible for password verification and its configured rate limits.
     const authResponse = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
       method: "POST",
