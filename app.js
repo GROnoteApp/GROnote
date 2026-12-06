@@ -2367,7 +2367,8 @@
         async function createJournalPhotoUrl(path, forceRefresh = false) {
             const requestedClient = supabaseClient;
             const requestedUserId = currentUser?.id;
-            if (!requestedClient || !requestedUserId || !path || path.startsWith('data:') || path.startsWith('blob:')) return path;
+            if (!requestedClient || !path || path.startsWith('data:') || path.startsWith('blob:')) return path;
+            if (!requestedUserId) return '';
 
             const cacheId = getJournalPhotoUrlCacheId(path);
             const now = Date.now();
