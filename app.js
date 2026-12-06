@@ -2511,6 +2511,16 @@
         async function syncPendingFloraChanges() {
             if (!navigator.onLine || !supabaseClient || !currentUser) return false;
             if (window.floraSyncInProgress) return false;
+
+            // Pin this replay to the account and client that started it.
+            const requestedUserId = currentUser.id;
+            const requestedClient = supabaseClient;
+            const assertSyncAccount = () => {
+                if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) {
+                    throw new Error('The signed-in account changed during sync.');
+                }
+            };
+
             let queue = getFloraSyncQueue();
             if (!queue.dirty && !queue.profileDirty && !queue.plantLibraryDirty && !queue.locationsDirty &&
                 !(queue.deletedPlantIds || []).length && !(queue.deletedLogIds || []).length) return true;
@@ -2518,7 +2528,7 @@
                 updateSyncBadge('local', 'Pending Changes · Original Account Unknown');
                 return false;
             }
-            if (queue.userId !== currentUser.id) {
+            if (queue.userId !== requestedUserId) {
                 updateSyncBadge('local', 'Pending Changes · Original Account Required');
                 return false;
             }
@@ -2526,19 +2536,20 @@
             window.floraSyncInProgress = true;
             updateSyncBadge('local', 'Syncing Offline Changes…');
             try {
-                const localPlants = JSON.parse(localStorage.getItem(floraUserStorageKey('flora_plants_user', currentUser.id)) || '[]');
+                const localPlants = JSON.parse(localStorage.getItem(floraUserStorageKey('flora_plants_user', requestedUserId)) || '[]');
                 const deletedLogs = Array.isArray(queue.deletedLogIds) ? queue.deletedLogIds : [];
                 const deletedPlants = Array.isArray(queue.deletedPlantIds) ? queue.deletedPlantIds : [];
 
-                // Upload independent plants in parallel. Each plant is saved before its
-                // journal entries, while independent photos/logs can upload together.
                 await Promise.all(localPlants.map(async plant => {
+                    assertSyncAccount();
                     if (deletedPlants.includes(plant.id)) return;
                     if (plant.customIconUrl && plant.customIconUrl.startsWith('data:') && !plant.customIconPath) {
                         plant.customIconPath = await uploadJournalPhoto(plant.customIconUrl, plant.id, 'plant-icon', 0);
+                        assertSyncAccount();
                     }
-                    const { error: plantError } = await supabaseClient.from('plants').upsert({
-                        id: plant.id, user_id: currentUser.id, name: plant.name, variety: plant.variety,
+                    assertSyncAccount();
+                    const { error: plantError } = await requestedClient.from('plants').upsert({
+                        id: plant.id, user_id: requestedUserId, name: plant.name, variety: plant.variety,
                         quantity: Math.max(1, Number(plant.quantity) || 1),
                         quantity_type: ['plants', 'seeds', 'cuttings'].includes(plant.quantityType) ? plant.quantityType : 'plants',
                         remaining_seeds: Math.max(0, Number(plant.remainingSeeds) || 0),
@@ -2554,61 +2565,83 @@
                         notes: plant.notes, location: plant.location || '',
                         nfc_tag_linked: !!plant.nfcTagLinked, qr_code_value: plant.qrCodeValue || null
                     });
+                    assertSyncAccount();
                     if (plantError) throw plantError;
-                    if (plant.customIconPath) plant.customIconUrl = await createJournalPhotoUrl(plant.customIconPath);
+                    if (plant.customIconPath) {
+                        plant.customIconUrl = await createJournalPhotoUrl(plant.customIconPath);
+                        assertSyncAccount();
+                    }
 
                     await Promise.all((plant.logs || []).map(async log => {
+                        assertSyncAccount();
                         if (deletedLogs.includes(log.id)) return;
                         let photoPaths = Array.isArray(log.photoPaths) ? [...log.photoPaths] : [];
                         const photos = Array.isArray(log.photos) ? log.photos : [];
                         await Promise.all(photos.map(async (photo, index) => {
+                            assertSyncAccount();
                             if (typeof photo === 'string' && photo.startsWith('data:')) {
                                 photoPaths[index] = await uploadJournalPhoto(photo, plant.id, log.id, index);
+                                assertSyncAccount();
                             }
                         }));
-                        const { error: logError } = await supabaseClient.from('plant_logs').upsert({
-                            id: log.id, plant_id: plant.id, user_id: currentUser.id,
+                        assertSyncAccount();
+                        const { error: logError } = await requestedClient.from('plant_logs').upsert({
+                            id: log.id, plant_id: plant.id, user_id: requestedUserId,
                             date: log.date, type: log.type, text: serializeJournalLogText(log), photos: photoPaths, feed_reminder_date: log.feedReminderDate || null,
                             feed_reminder_mode: log.feedReminderMode || 'once', feed_reminder_interval: log.feedReminderInterval !== '' && log.feedReminderInterval != null ? (Number(log.feedReminderInterval) || null) : null, feed_reminder_unit: log.feedReminderUnit || 'days'
                         });
+                        assertSyncAccount();
                         if (logError) throw logError;
                         log.photoPaths = photoPaths;
                         if (photoPaths.length) {
                             log.photos = (await Promise.all(photoPaths.map(createJournalPhotoUrl))).filter(Boolean);
+                            assertSyncAccount();
                         }
                     }));
                 }));
 
-                // Replay tombstones after upserts so removed records are not recreated.
                 for (const logId of deletedLogs) {
-                    const { data: oldLog, error: oldLogReadError } = await supabaseClient
-                        .from('plant_logs').select('photos').eq('id', logId).eq('user_id', currentUser.id).maybeSingle();
+                    assertSyncAccount();
+                    const { data: oldLog, error: oldLogReadError } = await requestedClient
+                        .from('plant_logs').select('photos').eq('id', logId).eq('user_id', requestedUserId).maybeSingle();
+                    assertSyncAccount();
                     if (oldLogReadError) throw oldLogReadError;
                     await deleteJournalPhotoFiles(oldLog?.photos || []);
-                    const { error: reminderError } = await supabaseClient.from('feed_reminders').delete().eq('log_id', String(logId)).eq('user_id', currentUser.id);
+                    assertSyncAccount();
+                    const { error: reminderError } = await requestedClient.from('feed_reminders').delete().eq('log_id', String(logId)).eq('user_id', requestedUserId);
+                    assertSyncAccount();
                     if (reminderError) throw reminderError;
-                    const { error } = await supabaseClient.from('plant_logs').delete().eq('id', logId).eq('user_id', currentUser.id);
+                    const { error } = await requestedClient.from('plant_logs').delete().eq('id', logId).eq('user_id', requestedUserId);
+                    assertSyncAccount();
                     if (error) throw error;
                 }
                 for (const plantId of deletedPlants) {
-                    const { data: oldLogs, error: oldLogsReadError } = await supabaseClient
-                        .from('plant_logs').select('photos').eq('plant_id', plantId).eq('user_id', currentUser.id);
+                    assertSyncAccount();
+                    const { data: oldLogs, error: oldLogsReadError } = await requestedClient
+                        .from('plant_logs').select('photos').eq('plant_id', plantId).eq('user_id', requestedUserId);
+                    assertSyncAccount();
                     if (oldLogsReadError) throw oldLogsReadError;
                     await deleteJournalPhotoFiles((oldLogs || []).flatMap(log => log.photos || []));
-                    const { error: reminderError } = await supabaseClient.from('feed_reminders').delete().eq('plant_id', String(plantId)).eq('user_id', currentUser.id);
+                    assertSyncAccount();
+                    const { error: reminderError } = await requestedClient.from('feed_reminders').delete().eq('plant_id', String(plantId)).eq('user_id', requestedUserId);
+                    assertSyncAccount();
                     if (reminderError) throw reminderError;
-                    const { error: logsError } = await supabaseClient.from('plant_logs').delete().eq('plant_id', plantId).eq('user_id', currentUser.id);
+                    const { error: logsError } = await requestedClient.from('plant_logs').delete().eq('plant_id', plantId).eq('user_id', requestedUserId);
+                    assertSyncAccount();
                     if (logsError) throw logsError;
-                    const { error: plantError } = await supabaseClient.from('plants').delete().eq('id', plantId).eq('user_id', currentUser.id);
+                    const { error: plantError } = await requestedClient.from('plants').delete().eq('id', plantId).eq('user_id', requestedUserId);
+                    assertSyncAccount();
                     if (plantError) throw plantError;
                 }
 
+                assertSyncAccount();
                 queue = getFloraSyncQueue();
-                if (queue.userId && queue.userId !== currentUser.id) throw new Error('The signed-in account changed during sync.');
+                if (queue.userId && queue.userId !== requestedUserId) throw new Error('The signed-in account changed during sync.');
 
                 if (queue.locationsDirty) {
-                    const { error } = await supabaseClient.from('user_plant_locations').upsert({
-                        user_id: currentUser.id,
+                    assertSyncAccount();
+                    const { error } = await requestedClient.from('user_plant_locations').upsert({
+                        user_id: requestedUserId,
                         locations: {
                             names: plantLocations,
                             types: locationTypes,
@@ -2621,43 +2654,51 @@
                         },
                         updated_at: new Date().toISOString()
                     }, { onConflict: 'user_id' });
+                    assertSyncAccount();
                     if (error) throw error;
                 }
 
                 if (queue.profileDirty || queue.plantLibraryDirty) {
+                    assertSyncAccount();
                     const settings = JSON.parse(getFloraAccountItem('flora_settings') || '{}');
                     if (settings.username) {
-                        const { error } = await supabaseClient.auth.updateUser({
+                        const { error } = await requestedClient.auth.updateUser({
                             data: {
                                 ...(settings.username ? { username: settings.username } : {}),
                                 ...(queue.plantLibraryDirty ? { personal_plant_library: JSON.parse(getFloraAccountItem('flora_personal_plant_library') || '[]') } : {})
                             }
                         });
+                        assertSyncAccount();
                         if (error) throw error;
-                        currentUser = (await supabaseClient.auth.getUser()).data.user || currentUser;
+                        currentUser = (await requestedClient.auth.getUser()).data.user || currentUser;
+                        assertSyncAccount();
                     }
                 }
 
+                assertSyncAccount();
                 saveLocalPlantsForCurrentUser(localPlants);
                 saveFloraSyncQueue({
-                    dirty: false, plantsDirty: false, userId: currentUser.id, deletedPlantIds: [], deletedLogIds: [],
+                    dirty: false, plantsDirty: false, userId: requestedUserId, deletedPlantIds: [], deletedLogIds: [],
                     profileDirty: false, plantLibraryDirty: false, locationsDirty: false, syncedAt: new Date().toISOString()
                 });
-                // Pull records created on other devices after this device's pending work is safely uploaded.
                 await fetchPlantsFromCloudOrLocal();
+                assertSyncAccount();
                 await fetchPlantLocationsFromCloudOrLocal();
+                assertSyncAccount();
                 renderPlantLocationControls();
                 renderPlants();
                 updateSyncBadge('cloud', 'Cloud Synced');
                 return true;
             } catch (error) {
-                console.error('GROnote sync is still pending:', error);
-                queue = getFloraSyncQueue();
-                queue.dirty = true;
-                queue.userId = currentUser.id;
-                queue.lastError = error.message || String(error);
-                saveFloraSyncQueue(queue);
-                updateSyncBadge('local', 'Sync Pending · Retry When Online');
+                if (currentUser?.id === requestedUserId && supabaseClient === requestedClient) {
+                    console.error('GROnote sync is still pending:', error);
+                    queue = getFloraSyncQueue();
+                    queue.dirty = true;
+                    queue.userId = requestedUserId;
+                    queue.lastError = error.message || String(error);
+                    saveFloraSyncQueue(queue);
+                    updateSyncBadge('local', 'Sync Pending · Retry When Online');
+                }
                 return false;
             } finally {
                 window.floraSyncInProgress = false;
