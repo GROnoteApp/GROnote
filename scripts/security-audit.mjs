@@ -253,6 +253,34 @@ for (const test of stylesheetAuditTests) {
 }
 report('External stylesheet references checked', externalStylesheetRefs.length);
 
+const appShellBlock = serviceWorker.match(/const\s+APP_SHELL\s*=\s*\[([\s\S]*?)\];/);
+const cacheAllowlistBlock = serviceWorker.match(/const\s+approvedPublicLibraryUrls\s*=\s*\[([\s\S]*?)\];/);
+const extractQuotedUrls = (block) => [...(block || '').matchAll(/["'](https?:\/\/[^"']+)["']/g)].map(match => match[1]);
+const appShellExternalUrls = extractQuotedUrls(appShellBlock?.[1]);
+const serviceWorkerCdnAllowlist = extractQuotedUrls(cacheAllowlistBlock?.[1]);
+const expectedServiceWorkerCdnUrls = [
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-solid-900.woff2',
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-regular-400.woff2',
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-brands-400.woff2',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0'
+];
+if (!appShellBlock) failures.push('Service worker APP_SHELL resource list could not be audited.');
+if (!cacheAllowlistBlock) failures.push('Service worker exact CDN cache allowlist could not be audited.');
+const sameStringSet = (actual, expected) =>
+  actual.length === expected.length && new Set(actual).size === actual.length &&
+  expected.every(value => actual.includes(value));
+if (!sameStringSet(appShellExternalUrls, expectedServiceWorkerCdnUrls)) {
+  failures.push('Service worker APP_SHELL must contain only the five reviewed, exact external CDN asset URLs.');
+}
+if (!sameStringSet(serviceWorkerCdnAllowlist, expectedServiceWorkerCdnUrls)) {
+  failures.push('Service worker CDN cache allowlist must exactly match the reviewed APP_SHELL CDN assets.');
+}
+if (/cdn\.tailwindcss\.com|url\.hostname\s*===?\s*['"](?:cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)['"]/i.test(serviceWorker)) {
+  failures.push('Service worker must not use a broad third-party CDN hostname cache rule.');
+}
+report('Service worker exact CDN cache URLs checked', serviceWorkerCdnAllowlist.length);
+
 const checkedRefs = new Set();
 for (const ref of localScriptRefs) {
   if (/^(?:https?:)?\/\//i.test(ref) || /^(?:data:|blob:)/i.test(ref)) continue;
