@@ -1,8 +1,8 @@
-const CACHE_NAME = 'gronote-shell-v141';
+const CACHE_NAME = 'gronote-shell-v142';
 const APP_SHELL = [
     './',
     './index.html',
-    './app.js?v=20261204-4',
+    './app.js?v=20261206-1',
     './scripts/auth-events.js?v=20261203-6',
     './scripts/inline-01.js?v=20261202-1',
     './scripts/inline-02.js?v=20261202-1',
@@ -26,7 +26,7 @@ const APP_SHELL = [
     './scripts/inline-20.js?v=20261202-1',
     './scripts/inline-21.js?v=20261202-1',
     './scripts/inline-22.js?v=20261202-1',
-    './scripts/journal-events.js?v=20261206-1',
+    './scripts/journal-events.js?v=20261206-2',
     './scripts/feed-reminder-events.js?v=20261203-1',
     './scripts/settings-events.js?v=20261206-1',
     './scripts/qr-nfc-events.js?v=20261204-1',
