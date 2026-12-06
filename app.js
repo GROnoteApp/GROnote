@@ -3182,6 +3182,7 @@
                 if (data?.user) currentUser = data.user;
                 alert('A confirmation email has been requested for your email change. Please check your current and new email inboxes (including spam) and follow the confirmation instructions. Your existing sign-in email remains active until confirmation is complete.');
             } catch (error) {
+                if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return;
                 console.error('Could not request GROnote sign-in email change:', error);
                 alert(error.message || 'GROnote could not request the email change. Please try again.');
             } finally {
@@ -3239,6 +3240,7 @@
                     if (!isRequestCurrent()) return;
                     currentUser = userData.user || currentUser;
                 } catch (error) {
+                    if (!isRequestCurrent()) return;
                     console.error('Could not update GROnote profile:', error);
                     alert(error.message || 'Your username could not be updated. Please try another username.');
                     return;
@@ -6498,13 +6500,14 @@
                 document.getElementById('feed-reminder-interval')?.focus();
                 return false;
             }
-            if (!requestedClient || !requestedUserId || currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) {
+            if (!requestedClient || !requestedUserId) {
                 if (date) {
                     alert('Sign in to your GROnote account to schedule email reminders.');
                     return false;
                 }
                 return true;
             }
+            if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return false;
 
             try {
                 // An empty date means the user cleared the schedule (or changed the
@@ -6670,6 +6673,7 @@
             plant.logs.push(completedLog);
             const requestedUserId = activeFeedReminderContext.userId;
             const requestedClient = activeFeedReminderContext.client;
+            if (!requestedUserId || !requestedClient || currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return;
             const completionSaved = await syncLogToCloud(plant.id, completedLog);
             if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return;
             if (!completionSaved) alert('The feed entry was recorded on this device, but cloud sync may need attention.');
