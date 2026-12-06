@@ -1937,7 +1937,7 @@
                                     <summary class="w-full flex cursor-pointer list-none items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-left"><span>Setup</span><i class="fa-solid fa-chevron-down text-slate-500" aria-hidden="true"></i></summary>
                                 <div id="plant-setup-options" class="plant-picker-panel mt-2 w-full max-h-64 overflow-y-auto rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3 space-y-3" role="group" aria-describedby="plant-setup-help">
                                      <input type="search" class="plant-picker-search w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-600 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100" placeholder="Search growing setups..." aria-label="Search growing setups" autocomplete="off">
-                                    <button type="button" class="plant-picker-close" aria-label="Close growing setup options" onclick="this.closest('details').open=false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                                    <button type="button" class="plant-picker-close" aria-label="Close growing setup options" data-gr-settings-action="close-growing-picker"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
                                     <fieldset><legend class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">Pots, containers and fabric planters</legend><div class="flex flex-col gap-2">
                                         <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" name="plant-setup-option" value="Standard round Pot" class="h-4 w-4 shrink-0 accent-emerald-600"><span>Standard round Pot</span></label>
                                         <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" name="plant-setup-option" value="Square Pot" class="h-4 w-4 shrink-0 accent-emerald-600"><span>Square Pot</span></label>
@@ -4649,7 +4649,7 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[data-auth-a
 
 <script src="./scripts/journal-events.js?v=20261204-3" defer></script>
 <script src="./scripts/feed-reminder-events.js?v=20261203-1" defer></script>
-<script src="./scripts/settings-events.js?v=20261203-1" defer></script>
+<script src="./scripts/settings-events.js?v=20261206-1" defer></script>
 <script src="./scripts/qr-nfc-events.js?v=20261204-1" defer></script>
 </body>
 </html>
