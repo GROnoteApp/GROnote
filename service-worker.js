@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gronote-shell-v137';
+const CACHE_NAME = 'gronote-shell-v138';
 const APP_SHELL = [
     './',
     './index.html',
@@ -28,7 +28,7 @@ const APP_SHELL = [
     './scripts/inline-22.js?v=20261202-1',
     './scripts/journal-events.js?v=20261204-3',
     './scripts/feed-reminder-events.js?v=20261203-1',
-    './scripts/settings-events.js?v=20261203-1',
+    './scripts/settings-events.js?v=20261206-1',
     './scripts/qr-nfc-events.js?v=20261204-1',
     './app.css',
     './tailwind.generated.css',
