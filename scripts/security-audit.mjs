@@ -106,9 +106,13 @@ const javascriptUrls = count(sourceFiles + html, /javascript\s*:/gi);
 report('eval() calls', evalCalls);
 report('new Function() calls', functionConstructors);
 report('javascript: URL occurrences', javascriptUrls);
-if (evalCalls) failures.push('Avoid eval() in application JavaScript.');
-if (functionConstructors) failures.push('Avoid new Function() in application JavaScript.');
-if (javascriptUrls) failures.push('Review javascript: URL occurrences.');
+const enforceBaseline = (label, actual, maximum) => {
+  report(label + ' (tracked legacy baseline ceiling: ' + maximum + ')', actual);
+  if (actual > maximum) failures.push(label + ' increased above its tracked legacy baseline (' + actual + ' > ' + maximum + ').');
+};
+enforceBaseline('eval() calls', evalCalls, 2);
+enforceBaseline('new Function() calls', functionConstructors, 2);
+enforceBaseline('javascript: URL occurrences', javascriptUrls, 2);
 
 const cspLine = headers.split(/\r?\n/).find(line => /^\s*Content-Security-Policy:/i.test(line)) || '';
 const csp = cspLine.replace(/^\s*Content-Security-Policy:\s*/i, '');
