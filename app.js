@@ -3756,6 +3756,14 @@
             }
         }
 
+        function safePlantPhotoUrl(value) {
+            const raw = String(value || '').trim();
+            // Offline plant photos are cropped by canvas as JPEG data URLs.
+            // Cloud photos must be signed URLs from this project's Storage endpoint.
+            if (/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(raw)) return raw;
+            return safeJournalPhotoUrl(raw);
+        }
+
         function encodeInlineArgument(value) {
             return encodeURIComponent(String(value ?? '')).replace(/[!'()*]/g, char =>
                 '%' + char.charCodeAt(0).toString(16).toUpperCase()
@@ -5060,8 +5068,9 @@
         }
 
             const cardMarkup = (p, groupLocation, forceListView = false) => {
-                const svgMarkup = p.customIconUrl
-                    ? '<img src="' + escapeHtml(p.customIconUrl) + '" data-plant-id="' + escapeHtml(p.id) + '" onerror="refreshPlantCardPhoto(this)" alt="' + escapeHtml(p.name) + ' plant photo" style="display:block;width:100%;height:100%;object-fit:cover;border:0;box-shadow:none;" class="rounded-xl">'
+                const plantPhotoUrl = safePlantPhotoUrl(p.customIconUrl);
+                const svgMarkup = plantPhotoUrl
+                    ? '<img src="' + escapeHtml(plantPhotoUrl) + '" data-plant-id="' + escapeHtml(p.id) + '" onerror="refreshPlantCardPhoto(this)" alt="' + escapeHtml(p.name) + ' plant photo" style="display:block;width:100%;height:100%;object-fit:cover;border:0;box-shadow:none;" class="rounded-xl">'
                     : '<div class="w-full h-full flex items-center justify-center text-slate-300"><img src="./Leaf-Stamp-Logo-Dark-Green.png" alt="" aria-hidden="true" class="w-full h-full object-contain" /></div>';
                 // Use the actual rendered group heading as the key, so every card in a group gets the same details.
                 const plantLocation = (groupLocation || p.location || '').trim();
@@ -5119,7 +5128,7 @@
                             </div>
                         </div>
                         <div class="p-5 flex space-x-4 items-center" style="background-color: #f7f6f0;">
-                            <div class="w-16 h-16 flex items-center justify-center flex-shrink-0 ${p.customIconUrl ? 'plant-photo-no-frame' : 'rounded-2xl crop-badge-container p-2 shadow-sm'}">${svgMarkup}</div>
+                            <div class="w-16 h-16 flex items-center justify-center flex-shrink-0 ${plantPhotoUrl ? 'plant-photo-no-frame' : 'rounded-2xl crop-badge-container p-2 shadow-sm'}">${svgMarkup}</div>
                             <div class="flex-1 min-w-0">
                                 <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2"${listOnlyStyle}>${escapeHtml(p.notes || 'No notes added.')}</p>
 
@@ -7412,8 +7421,9 @@
             }
 
             const iconContainer = document.getElementById('journal-icon-container');
-            iconContainer.innerHTML = p.customIconUrl
-                ? '<img src="' + escapeHtml(p.customIconUrl) + '" alt="' + escapeHtml(p.name) + ' plant photo" class="w-full h-full object-cover rounded-xl">'
+            const journalPlantPhotoUrl = safePlantPhotoUrl(p.customIconUrl);
+            iconContainer.innerHTML = journalPlantPhotoUrl
+                ? '<img src="' + escapeHtml(journalPlantPhotoUrl) + '" alt="' + escapeHtml(p.name) + ' plant photo" class="w-full h-full object-cover rounded-xl">'
                 : '<div class="w-full h-full flex items-center justify-center text-slate-300"><img src="./Leaf-Stamp-Logo-Dark-Green.png" alt="" aria-hidden="true" class="w-full h-full object-contain" /></div>';
             // Open the journal even if an optional nutrient UI control is unavailable.
             try { toggleNutrientLibraryView(); toggleGerminationSection(); } catch (error) { console.warn('Journal controls could not be refreshed:', error); }
@@ -8214,8 +8224,10 @@
                     const synced = await syncPlantToCloud(plant);
                     if (!synced) throw new Error('The plant photo could not be synced.');
                 }
+                const safePhotoUrl = safePlantPhotoUrl(photoUrl);
+                if (!safePhotoUrl) throw new Error('The selected plant photo URL was not valid.');
                 const container = document.getElementById('journal-icon-container');
-                if (container) container.innerHTML = '<img src="' + escapeHtml(photoUrl) + '" alt="' + escapeHtml(plant.name) + ' plant photo" class="w-full h-full object-cover rounded-xl">';
+                if (container) container.innerHTML = '<img src="' + escapeHtml(safePhotoUrl) + '" alt="' + escapeHtml(plant.name) + ' plant photo" class="w-full h-full object-cover rounded-xl">';
                 renderPlants();
                 closeJournalPlantIconModal();
             } catch (error) {
