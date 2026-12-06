@@ -1147,20 +1147,49 @@
             }
             try {
                 const restoreGeneration = ++floraAuthRestoreGeneration;
-                const { data: { session: storedSession } } = await supabaseClient.auth.getSession();
-                let session = storedSession;
+                let session = null;
+                let sessionRestoreError = null;
+                try {
+                    const { data, error } = await supabaseClient.auth.getSession();
+                    if (error) throw error;
+                    session = data?.session || null;
+                } catch (error) {
+                    sessionRestoreError = error;
+                    if (navigator.onLine) throw error;
+                }
+
+                // Supabase may attempt a refresh while reading an expired saved session.
+                // If the device is offline, that refresh can fail before getSession returns
+                // the otherwise persisted session. Recover only the existing browser-local
+                // session record; never use this path for a fresh sign-in or cloud access.
+                if (!session && !navigator.onLine && !isFloraInviteFlow) {
+                    try {
+                        const cached = localStorage.getItem('sb-symklyxbcztdsmktvhgj-auth-token');
+                        const parsed = cached ? JSON.parse(cached) : null;
+                        if (parsed?.user?.id && parsed?.access_token && parsed?.refresh_token) {
+                            session = parsed;
+                            console.info('GROnote recovered its persisted browser session for offline-only access.');
+                        }
+                    } catch (cacheError) {
+                        console.warn('GROnote could not read its persisted offline session:', cacheError);
+                    }
+                }
+
                 // A previously authenticated gardener may reopen the app without a network
-                // connection. In that case the saved Supabase session can still identify
-                // the local account, but the remote MFA assurance endpoint cannot be reached.
-                // Permit access to that account's on-device cache only; do not treat this as
-                // a fresh authentication or attempt any cloud reads/writes while offline.
-                let offlineSessionRestore = false;
+                // connection. A valid saved user record identifies only the local cache;
+                // MFA assurance and all cloud operations remain online-only.
+                let offlineSessionRestore = !navigator.onLine && !!session?.user;
                 if (session?.user && !isFloraInviteFlow && !isGROnoteEmailVerified(session.user)) {
                     await supabaseClient.auth.signOut({ scope: 'local' });
                     session = null;
+                    offlineSessionRestore = false;
                 }
                 if (session?.user && !isFloraInviteFlow) {
-                    try {
+                    if (offlineSessionRestore) {
+                        currentUser = session.user;
+                        startGROnoteIdleProtection();
+                        console.info('GROnote restored the saved local session in offline-only mode.', sessionRestoreError || '');
+                    } else {
                         const mfaOk = await ensureGROnoteMfaVerified();
                         if (!mfaOk) {
                             session = null;
@@ -1168,15 +1197,6 @@
                         } else {
                             currentUser = session.user;
                             startGROnoteIdleProtection();
-                        }
-                    } catch (mfaError) {
-                        if (!navigator.onLine) {
-                            offlineSessionRestore = true;
-                            currentUser = session.user;
-                            startGROnoteIdleProtection();
-                            console.info('GROnote restored the saved local session in offline-only mode.');
-                        } else {
-                            throw mfaError;
                         }
                     }
                 }
