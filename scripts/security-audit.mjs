@@ -501,7 +501,13 @@ for (const ref of localResourceRefs) {
   }
   if (checkedResources.has(result.relative)) continue;
   checkedResources.add(result.relative);
-  if (!fs.existsSync(result.resolved)) failures.push('Local PWA/style resource does not exist: ' + ref);
+  if (!fs.existsSync(result.resolved)) {
+    const packageConfig = JSON.parse(read('package.json'));
+    const generatedByBuild = result.relative === 'tailwind.generated.css' &&
+      fs.existsSync(path.join(root, 'tailwind.input.css')) &&
+      String(packageConfig.scripts?.build || '').includes('-o ./tailwind.generated.css');
+    if (!generatedByBuild) failures.push('Local PWA/style resource does not exist: ' + ref);
+  }
 }
 let webManifest;
 try {
