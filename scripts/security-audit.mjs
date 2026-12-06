@@ -228,6 +228,31 @@ for (const test of externalScriptAuditTests) {
 }
 report('External JavaScript references checked', externalScriptRefs.length);
 
+const stylesheetTags = [...html.matchAll(/<link\b(?=[^>]*\brel\s*=\s*["'][^"']*\bstylesheet\b[^"']*["'])[^>]*>/gi)].map(match => match[0]);
+const externalStylesheetRefs = stylesheetTags.map(tag => tag.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1]).filter(ref => ref && /^(?:https?:)?\/\//i.test(ref));
+const approvedExternalStylesheet = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css';
+for (const ref of externalStylesheetRefs) {
+  if (ref !== approvedExternalStylesheet) {
+    failures.push('Unapproved external stylesheet dependency in index.html: ' + ref);
+  }
+}
+if (externalStylesheetRefs.length !== 1 || externalStylesheetRefs[0] !== approvedExternalStylesheet) {
+  failures.push('index.html must reference exactly the approved, version-pinned Font Awesome stylesheet.');
+}
+const stylesheetAuditTests = [
+  { refs: [approvedExternalStylesheet], expectedFailures: 0 },
+  { refs: ['https://example.com/untrusted.css'], expectedFailures: 1 },
+  { refs: ['//example.com/untrusted.css'], expectedFailures: 1 }
+];
+for (const test of stylesheetAuditTests) {
+  const detectedFailures = test.refs.filter(ref => ref !== approvedExternalStylesheet).length;
+  if (detectedFailures !== test.expectedFailures) {
+    failures.push('External stylesheet-origin audit self-check failed.');
+    break;
+  }
+}
+report('External stylesheet references checked', externalStylesheetRefs.length);
+
 const checkedRefs = new Set();
 for (const ref of localScriptRefs) {
   if (/^(?:https?:)?\/\//i.test(ref) || /^(?:data:|blob:)/i.test(ref)) continue;
