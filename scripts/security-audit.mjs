@@ -11,29 +11,29 @@ const jsSources = jsFiles.map(file => ({
   source: fs.readFileSync(path.join(root, file), 'utf8')
 }));
 
-const eventAttributes = [...html.matchAll(/<[^>]+\\son[a-z]+\\s*=\\s*(?:"[^"]*"|'[^']*')/gi)];
-const inlineScripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
-  .filter(match => !/\\bsrc\\s*=/.test(match[1]) && match[2].trim());
-const styleBlocks = [...html.matchAll(/<style\\b/gi)].length;
-const styleAttributes = [...html.matchAll(/\\sstyle\\s*=\\s*(?:"[^"]*"|'[^']*')/gi)].length;
+const eventAttributes = [...html.matchAll(/<[^>]+\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*')/gi)];
+const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+  .filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].trim());
+const styleBlocks = [...html.matchAll(/<style\b/gi)].length;
+const styleAttributes = [...html.matchAll(/\sstyle\s*=\s*(?:"[^"]*"|'[^']*')/gi)].length;
 const generatedEventAttributes = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/\\son[a-z][a-z0-9_-]*\\s*=/gi)].length, 0);
+  total + [...item.source.matchAll(/\son[a-z][a-z0-9_-]*\s*=/gi)].length, 0);
 const eventAttributeSetters = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/\\.setAttribute\\s*\\(\\s*['"`]on[a-z][a-z0-9_-]*['"`]/gi)].length, 0);
+  total + [...item.source.matchAll(/\.setAttribute\s*\(\s*['"`]on[a-z][a-z0-9_-]*['"`]/gi)].length, 0);
 const htmlSinks = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/\\.(?:innerHTML|outerHTML)\\s*=/g)].length, 0);
+  total + [...item.source.matchAll(/\.(?:innerHTML|outerHTML)\s*=/g)].length, 0);
 const documentWrites = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/document\\.write\\s*\\(/g)].length, 0);
+  total + [...item.source.matchAll(/document\.write\s*\(/g)].length, 0);
 const domHtmlPatterns = [
-  { label: 'innerHTML assignment', pattern: /\\.innerHTML\\s*=/g },
-  { label: 'outerHTML assignment', pattern: /\\.outerHTML\\s*=/g },
-  { label: 'insertAdjacentHTML()', pattern: /\\.insertAdjacentHTML\\s*\\(/g },
-  { label: 'document.write()', pattern: /document\\.write\\s*\\(/g }
+  { label: 'innerHTML assignment', pattern: /\.innerHTML\s*=/g },
+  { label: 'outerHTML assignment', pattern: /\.outerHTML\s*=/g },
+  { label: 'insertAdjacentHTML()', pattern: /\.insertAdjacentHTML\s*\(/g },
+  { label: 'document.write()', pattern: /document\.write\s*\(/g }
 ];
 const domHtmlFindings = jsSources.flatMap(item => domHtmlPatterns.flatMap(({ label, pattern }) =>
   [...item.source.matchAll(pattern)].map(match => {
-    const line = item.source.slice(0, match.index).split('\\n').length;
-    const sourceLine = item.source.split('\\n')[line - 1]?.trim() || '';
+    const line = item.source.slice(0, match.index).split('\n').length;
+    const sourceLine = item.source.split('\n')[line - 1]?.trim() || '';
     return { file: item.file, line, label, sourceLine: sourceLine.slice(0, 180) };
   })
 ));
@@ -44,11 +44,11 @@ if (eventAttributes.length) forbidden.push('index.html: inline event-handler att
 if (!scriptSrc) forbidden.push('index.html: missing script-src directive in Content Security Policy');
 else if (/'unsafe-inline'/.test(scriptSrc)) forbidden.push('index.html: script-src must not allow unsafe-inline');
 for (const item of jsSources) {
-  if (/\\beval\\s*\\(/.test(item.source)) forbidden.push(item.file + ': eval()');
-  if (/\\bnew\\s+Function\\s*\\(/.test(item.source)) forbidden.push(item.file + ': new Function()');
-  if (/javascript\\s*:/i.test(item.source)) forbidden.push(item.file + ': javascript: URL');
+  if (/\beval\s*\(/.test(item.source)) forbidden.push(item.file + ': eval()');
+  if (/\bnew\s+Function\s*\(/.test(item.source)) forbidden.push(item.file + ': new Function()');
+  if (/javascript\s*:/i.test(item.source)) forbidden.push(item.file + ': javascript: URL');
 }
-if (/javascript\\s*:/i.test(html)) forbidden.push('index.html: javascript: URL');
+if (/javascript\s*:/i.test(html)) forbidden.push('index.html: javascript: URL');
 
 console.log('GROnote security audit summary');
 console.log('HTML inline event attributes: ' + eventAttributes.length);
