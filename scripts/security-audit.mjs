@@ -23,6 +23,11 @@ const htmlSinks = jsSources.reduce((total, item) =>
 const documentWrites = jsSources.reduce((total, item) =>
   total + [...item.source.matchAll(/document\.write\s*\(/g)].length, 0);
 const forbidden = [];
+const cspMeta = html.match(/<meta[^>]+http-equiv="Content-Security-Policy"[^>]+content="([^"]+)"/i);
+const scriptSrc = cspMeta?.[1].split(';').map(value => value.trim()).find(value => value.startsWith('script-src '));
+if (eventAttributes.length) forbidden.push('index.html: inline event-handler attributes (' + eventAttributes.length + ')');
+if (!scriptSrc) forbidden.push('index.html: missing script-src directive in Content Security Policy');
+else if (/'unsafe-inline'/.test(scriptSrc)) forbidden.push('index.html: script-src must not allow unsafe-inline');
 for (const item of jsSources) {
   if (/\beval\s*\(/.test(item.source)) forbidden.push(item.file + ': eval()');
   if (/\bnew\s+Function\s*\(/.test(item.source)) forbidden.push(item.file + ': new Function()');
