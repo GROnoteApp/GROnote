@@ -184,6 +184,9 @@ const parseCspPolicy = (policy) => {
   }
   return { parsed, duplicates };
 };
+const canonicalize = parsed => [...parsed.entries()]
+  .map(([name, values]) => [name, [...values].sort()])
+  .sort(([left], [right]) => left.localeCompare(right));
 const metaCspTags = [...html.matchAll(/<meta\b[^>]*>/gi)]
   .map(match => match[0])
   .filter(tag => {
@@ -202,10 +205,7 @@ if (metaCspTags.length !== 1) {
     if (metaPolicy.duplicates.length) {
       failures.push('HTML meta CSP contains duplicate directives: ' + [...new Set(metaPolicy.duplicates)].join(', ') + '.');
     }
-    const canonicalize = parsed => [...parsed.entries()]
-      .map(([name, values]) => [name, [...values].sort()])
-      .sort(([left], [right]) => left.localeCompare(right));
-    if (JSON.stringify(canonicalize(metaPolicy.parsed)) !== JSON.stringify(canonicalize(headerPolicy.parsed))) {
+        if (JSON.stringify(canonicalize(metaPolicy.parsed)) !== JSON.stringify(canonicalize(headerPolicy.parsed))) {
       failures.push('HTML meta CSP must exactly match the Cloudflare _headers CSP directives and sources.');
     }
   }
