@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const jsFiles = ['app.js', ...fs.readdirSync(path.join(root, 'scripts'))
+const jsFiles = ['app.js', 'service-worker.js', ...fs.readdirSync(path.join(root, 'scripts'))
   .filter(name => name.endsWith('.js'))
   .map(name => path.join('scripts', name))];
 const jsSources = jsFiles.map(file => ({
