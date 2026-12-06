@@ -206,6 +206,14 @@ const allowedScriptSources = ["'self'", 'https://cdn.jsdelivr.net'];
 const exactCspSourceAllowlist = {
   'style-src': ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
   'font-src': ["'self'", 'data:', 'https://cdnjs.cloudflare.com'],
+  'img-src': [
+    "'self'",
+    'data:',
+    'blob:',
+    'https://symklyxbcztdsmktvhgj.supabase.co',
+    'https://raw.githubusercontent.com',
+    'https://commons.wikimedia.org'
+  ],
   'connect-src': [
     "'self'",
     'https://cdnjs.cloudflare.com',
