@@ -197,9 +197,9 @@ const localScriptRefs = [
 for (const match of serviceWorker.matchAll(/\bimportScripts\s*\(([^)]*)\)/g)) {
   for (const source of match[1].matchAll(/["']([^"']+)["']/g)) localScriptRefs.push(source[1]);
 }
-const supabaseScriptMatch = html.match(/<script\\b[^>]*\\bsrc\\s*=\\s*["'](https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/@supabase\\/supabase-js@[^"']+)["'][^>]*>/i);
+const supabaseScriptMatch = html.match(/<script\b[^>]*\bsrc\s*=\s*["'](https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"']+)["'][^>]*>/i);
 const supabaseScriptUrl = supabaseScriptMatch?.[1] || '';
-const supabaseVersion = supabaseScriptUrl.match(/@supabase\\/supabase-js@(\\d+\\.\\d+\\.\\d+)(?:\\/|$)/);
+const supabaseVersion = supabaseScriptUrl.match(/@supabase\/supabase-js@(\d+\.\d+\.\d+)(?:\/|$)/);
 if (!supabaseVersion) {
   failures.push('Supabase JavaScript CDN dependency must use an exact semantic version, not a floating version range.');
 } else if (!serviceWorker.includes(supabaseScriptUrl)) {
