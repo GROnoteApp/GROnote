@@ -146,7 +146,8 @@ for (const requiredPolicy of ['camera=(self)', 'geolocation=(self)', 'microphone
   }
 }
 
-const cspLine = headers.split(/\r?\n/).find(line => /^\s*Content-Security-Policy:/i.test(line)) || '';const csp = cspLine.replace(/^\s*Content-Security-Policy:\s*/i, '');
+const cspLine = headers.split(/\r?\n/).find(line => /^\s*Content-Security-Policy:/i.test(line)) || '';
+const csp = cspLine.replace(/^\s*Content-Security-Policy:\s*/i, '');
 const cspParts = csp.split(';').map(part => part.trim()).filter(Boolean);
 const cspDirectives = new Map(cspParts.map(part => {
   const [name, ...values] = part.split(/\s+/);
