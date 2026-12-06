@@ -77,7 +77,9 @@ Deno.serve(async (req: Request) => {
     // Keep the response identical whether or not the username exists.
     return reply({ requested: true }, 200, requestOrigin);
   } catch (error) {
+    // Keep provider/database details in server logs only. Returning raw Auth or
+    // Postgres messages can disclose implementation details to unauthenticated callers.
     console.error("Username password reset failed:", error);
-    return reply({ error: error instanceof Error ? error.message : "Password reset request failed" }, 400, requestOrigin);
+    return reply({ error: "Password reset is temporarily unavailable. Please try again later." }, 503, requestOrigin);
   }
 });
