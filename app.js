@@ -2943,39 +2943,55 @@
             }
         }
 
-        async function deleteJournalPhotoFiles(paths) {
+        async function deleteJournalPhotoFiles(paths, requestedUserId = currentUser?.id, requestedClient = supabaseClient) {
+            if (!requestedUserId || !requestedClient) return;
             const safePaths = [...new Set((Array.isArray(paths) ? paths : []).filter(path =>
                 typeof path === 'string' &&
-                path.startsWith(currentUser.id + '/') &&
+                path.startsWith(requestedUserId + '/') &&
                 !path.startsWith('data:') &&
                 !path.startsWith('blob:')
             ))];
             if (!safePaths.length) return;
-            const { error } = await supabaseClient.storage.from(JOURNAL_PHOTO_BUCKET).remove(safePaths);
+            const { error } = await requestedClient.storage.from(JOURNAL_PHOTO_BUCKET).remove(safePaths);
             if (error) throw error;
+            if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) {
+                throw new Error('The signed-in account changed during photo deletion.');
+            }
             safePaths.forEach(clearJournalPhotoUrlCache);
         }
 
         async function deletePlantFromCloud(plantId) {
             if (!supabaseClient || !currentUser) return null;
+            const requestedUserId = currentUser.id;
+            const requestedClient = supabaseClient;
+            const assertDeleteAccount = () => {
+                if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) {
+                    throw new Error('The signed-in account changed during plant deletion.');
+                }
+            };
             try {
-                const { data: logs, error: logsError } = await supabaseClient
+                const { data: logs, error: logsError } = await requestedClient
                     .from('plant_logs').select('id, photos')
-                    .eq('plant_id', plantId).eq('user_id', currentUser.id);
+                    .eq('plant_id', plantId).eq('user_id', requestedUserId);
                 if (logsError) throw logsError;
+                assertDeleteAccount();
 
                 const photoPaths = (logs || []).flatMap(log => Array.isArray(log.photos) ? log.photos : []);
-                await deleteJournalPhotoFiles(photoPaths);
-                const { error: reminderDeleteError } = await supabaseClient.from('feed_reminders').delete().eq('plant_id', String(plantId)).eq('user_id', currentUser.id);
+                await deleteJournalPhotoFiles(photoPaths, requestedUserId, requestedClient);
+                assertDeleteAccount();
+                const { error: reminderDeleteError } = await requestedClient.from('feed_reminders').delete().eq('plant_id', String(plantId)).eq('user_id', requestedUserId);
                 if (reminderDeleteError) throw reminderDeleteError;
+                assertDeleteAccount();
 
-                const { error: deleteLogsError } = await supabaseClient
-                    .from('plant_logs').delete().eq('plant_id', plantId).eq('user_id', currentUser.id);
+                const { error: deleteLogsError } = await requestedClient
+                    .from('plant_logs').delete().eq('plant_id', plantId).eq('user_id', requestedUserId);
                 if (deleteLogsError) throw deleteLogsError;
+                assertDeleteAccount();
 
-                const { error: deletePlantError } = await supabaseClient
-                    .from('plants').delete().eq('id', plantId).eq('user_id', currentUser.id);
+                const { error: deletePlantError } = await requestedClient
+                    .from('plants').delete().eq('id', plantId).eq('user_id', requestedUserId);
                 if (deletePlantError) throw deletePlantError;
+                assertDeleteAccount();
                 return true;
             } catch (err) {
                 console.error("Failed to delete plant and journal photos from cloud:", err);
@@ -3033,19 +3049,30 @@
 
         async function deleteLogFromCloud(logId) {
             if (!supabaseClient || !currentUser) return null;
+            const requestedUserId = currentUser.id;
+            const requestedClient = supabaseClient;
+            const assertDeleteAccount = () => {
+                if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) {
+                    throw new Error('The signed-in account changed during journal deletion.');
+                }
+            };
             try {
-                const { data: log, error: fetchError } = await supabaseClient
+                const { data: log, error: fetchError } = await requestedClient
                     .from('plant_logs').select('photos')
-                    .eq('id', logId).eq('user_id', currentUser.id).maybeSingle();
+                    .eq('id', logId).eq('user_id', requestedUserId).maybeSingle();
                 if (fetchError) throw fetchError;
+                assertDeleteAccount();
 
-                await deleteJournalPhotoFiles(log && Array.isArray(log.photos) ? log.photos : []);
-                const { error: reminderDeleteError } = await supabaseClient.from('feed_reminders').delete().eq('log_id', String(logId)).eq('user_id', currentUser.id);
+                await deleteJournalPhotoFiles(log && Array.isArray(log.photos) ? log.photos : [], requestedUserId, requestedClient);
+                assertDeleteAccount();
+                const { error: reminderDeleteError } = await requestedClient.from('feed_reminders').delete().eq('log_id', String(logId)).eq('user_id', requestedUserId);
                 if (reminderDeleteError) throw reminderDeleteError;
+                assertDeleteAccount();
 
-                const { error: deleteError } = await supabaseClient
-                    .from('plant_logs').delete().eq('id', logId).eq('user_id', currentUser.id);
+                const { error: deleteError } = await requestedClient
+                    .from('plant_logs').delete().eq('id', logId).eq('user_id', requestedUserId);
                 if (deleteError) throw deleteError;
+                assertDeleteAccount();
                 return true;
             } catch (err) {
                 console.error("Failed to delete journal entry and photos from cloud:", err);
