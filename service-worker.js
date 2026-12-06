@@ -81,11 +81,16 @@ self.addEventListener('fetch', event => {
 
     const url = new URL(request.url);
     const isAppOrigin = url.origin === self.location.origin;
-    const isPublicLibrary = [
-        'cdn.tailwindcss.com',
-        'cdnjs.cloudflare.com',
-        'cdn.jsdelivr.net'
-    ].includes(url.hostname);
+    // Cache only the exact, reviewed third-party assets required by the app.
+    // A hostname-wide allowlist would also cache arbitrary resources from those CDNs.
+    const approvedPublicLibraryUrls = [
+        'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
+        'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-solid-900.woff2',
+        'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-regular-400.woff2',
+        'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-brands-400.woff2',
+        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0'
+    ];
+    const isPublicLibrary = approvedPublicLibraryUrls.includes(url.href);
 
     // Never cache Supabase API/auth/storage responses or other account-specific network data.
     if (!isAppOrigin && !isPublicLibrary) return;
