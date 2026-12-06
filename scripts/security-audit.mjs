@@ -181,6 +181,18 @@ requireCspSource('base-uri', "'self'");
 requireCspSource('form-action', "'self'");
 requireCspSource('script-src', "'self'");
 const allowedScriptSources = ["'self'", 'https://cdn.jsdelivr.net'];
+const exactCspSourceAllowlist = {
+  'style-src': ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
+  'font-src': ["'self'", 'data:', 'https://cdnjs.cloudflare.com']
+};
+for (const [directive, allowedSources] of Object.entries(exactCspSourceAllowlist)) {
+  const configuredSources = cspDirectives.get(directive) || [];
+  if (configuredSources.length !== allowedSources.length ||
+      !allowedSources.every(source => configuredSources.includes(source))) {
+    failures.push('CSP ' + directive + ' must contain only the reviewed sources: ' + allowedSources.join(' ') + '.');
+  }
+}
+
 const configuredScriptSources = cspDirectives.get('script-src') || [];
 if (configuredScriptSources.length !== allowedScriptSources.length ||
     !allowedScriptSources.every(source => configuredScriptSources.includes(source))) {
