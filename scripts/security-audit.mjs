@@ -18,6 +18,47 @@ const report = (label, value) => console.log('  ' + label + ': ' + value);
 
 console.log('GROnote security audit');
 
+const workflowDirectory = path.join(root, '.github', 'workflows');
+if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirectory()) {
+  failures.push('GitHub Actions workflow directory is missing.');
+} else {
+  const workflowFiles = fs.readdirSync(workflowDirectory)
+    .filter(name => /\.ya?ml$/i.test(name))
+    .sort();
+  if (!workflowFiles.length) failures.push('No GitHub Actions workflow files were found.');
+  const actionReferenceIsPinned = (reference) =>
+    reference.startsWith('./') || /^[^/]+\/[^@]+@[a-f0-9]{40}$/i.test(reference);
+  const actionPinTests = [
+    { reference: 'actions/checkout@' + 'a'.repeat(40), valid: true },
+    { reference: 'owner/action@v4', valid: false },
+    { reference: 'owner/action@main', valid: false },
+    { reference: './.github/actions/local-action', valid: true }
+  ];
+  for (const test of actionPinTests) {
+    if (actionReferenceIsPinned(test.reference) !== test.valid) {
+      failures.push('GitHub Actions SHA-pinning audit self-check failed.');
+      break;
+    }
+  }
+  let checkedWorkflowActions = 0;
+  for (const file of workflowFiles) {
+    const source = fs.readFileSync(path.join(workflowDirectory, file), 'utf8');
+    const actionReferences = [...source.matchAll(/^\s*uses:\s*([^\s#]+)\s*$/gm)]
+      .map(match => match[1]);
+    if (!/^permissions:\s*\n/m.test(source)) {
+      failures.push('GitHub Actions workflow must declare explicit token permissions: ' + file);
+    }
+    for (const reference of actionReferences) {
+      checkedWorkflowActions++;
+      if (!actionReferenceIsPinned(reference)) {
+        failures.push('GitHub Actions dependency must be pinned to a full commit SHA: ' + file + ' (' + reference + ').');
+      }
+    }
+  }
+  report('GitHub Actions workflows checked', workflowFiles.length);
+  report('GitHub Actions dependencies pinned', checkedWorkflowActions);
+}
+
 const html = read('index.html');
 const app = read('app.js');
 const serviceWorker = read('service-worker.js');
