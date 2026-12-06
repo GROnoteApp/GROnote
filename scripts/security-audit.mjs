@@ -205,7 +205,17 @@ requireCspSource('script-src', "'self'");
 const allowedScriptSources = ["'self'", 'https://cdn.jsdelivr.net'];
 const exactCspSourceAllowlist = {
   'style-src': ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
-  'font-src': ["'self'", 'data:', 'https://cdnjs.cloudflare.com']
+  'font-src': ["'self'", 'data:', 'https://cdnjs.cloudflare.com'],
+  'connect-src': [
+    "'self'",
+    'https://cdnjs.cloudflare.com',
+    'https://cdn.jsdelivr.net',
+    'https://symklyxbcztdsmktvhgj.supabase.co',
+    'wss://symklyxbcztdsmktvhgj.supabase.co',
+    'https://api.open-meteo.com',
+    'https://api.postcodes.io',
+    'https://api.github.com'
+  ]
 };
 for (const [directive, allowedSources] of Object.entries(exactCspSourceAllowlist)) {
   const configuredSources = cspDirectives.get(directive) || [];
