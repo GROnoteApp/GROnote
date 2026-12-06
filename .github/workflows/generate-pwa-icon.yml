@@ -32,7 +32,7 @@ jobs:
           node-version: 22
       - name: Render a genuine 192 x 192 PNG from the existing GROnote artwork
         run: |
-          npm install --no-save sharp@0.35.6
+          npm install --no-save --ignore-scripts --no-audit --no-fund --package-lock=false sharp@0.35.6
           node -e "require('sharp')('gronote-app-icon-192.svg').resize(192, 192, { fit: 'fill' }).png().toFile('gronote-app-icon-192.png').then(() => console.log('Created 192 x 192 PNG'))"
       - name: Commit generated icon
         uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
