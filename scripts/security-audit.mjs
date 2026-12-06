@@ -51,7 +51,7 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
       const nextStep = source.slice(stepStart + checkout[0].length).search(/^\s{6}-\s/m);
       const stepEnd = nextStep < 0 ? source.length : stepStart + checkout[0].length + nextStep;
       const step = source.slice(stepStart, stepEnd);
-      if (!/^\s{8}persist-credentials:\s*false\s*$/m.test(step)) {
+      if (!/^\s+persist-credentials:\s*false\s*$/m.test(step)) {
         failures.push('GitHub Actions checkout must disable persisted credentials: ' + file);
       }
     }
