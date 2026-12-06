@@ -3934,7 +3934,7 @@
                     const active = item.value === activeLocation;
                     return '<button type="button" class="' + tabClass + (active ? ' is-active' : '') +
                         '" aria-pressed="' + (active ? 'true' : 'false') +
-                        '" onclick="setPlantLocationFilter(this.dataset.location)" data-location="' + escapeHtml(item.value) + '">' +
+                        '" data-location-filter="' + escapeHtml(item.value) + '">' +
                         escapeHtml(item.label) + '</button>';
                 }).join('');
             }
@@ -4923,6 +4923,18 @@
             const locationTabs = document.getElementById('plant-location-tabs');
             const locationTabsLabel = document.getElementById('plant-location-tabs-label');
             const locationSelect = document.getElementById('plant-location-filter');
+            if (locationTabs && locationTabs.dataset.filterClickBound !== 'true') {
+                locationTabs.dataset.filterClickBound = 'true';
+                locationTabs.addEventListener('click', event => {
+                    const filterButton = event.target.closest('button[data-location-filter], button[data-archive-year]');
+                    if (!filterButton || !locationTabs.contains(filterButton)) return;
+                    if (filterButton.hasAttribute('data-location-filter')) {
+                        setPlantLocationFilter(filterButton.dataset.locationFilter);
+                    } else {
+                        setPlantArchiveYear(filterButton.dataset.archiveYear);
+                    }
+                });
+            }
             if (archiveView === 'archived') {
                 if (locationControl) locationControl.classList.remove('hidden');
                 if (locationTabsLabel) locationTabsLabel.textContent = 'Filter composted plants by year';
@@ -4946,7 +4958,7 @@
                         const active = item.value === selectedYear;
                         return '<button type="button" class="' + tabClass + (active ? ' is-active' : '') +
                             '" aria-pressed="' + (active ? 'true' : 'false') +
-                            '" onclick="setPlantArchiveYear(this.dataset.year)" data-year="' + escapeHtml(item.value) + '">' +
+                            '" data-archive-year="' + escapeHtml(item.value) + '">' +
                             escapeHtml(item.label) + '</button>';
                     }).join('');
                 }
