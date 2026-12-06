@@ -160,10 +160,32 @@ for (const requiredPolicy of ['camera=(self)', 'geolocation=(self)', 'microphone
 const cspLine = headers.split(/\r?\n/).find(line => /^\s*Content-Security-Policy:/i.test(line)) || '';
 const csp = cspLine.replace(/^\s*Content-Security-Policy:\s*/i, '');
 const cspParts = csp.split(';').map(part => part.trim()).filter(Boolean);
-const cspDirectives = new Map(cspParts.map(part => {
+const parsedCspParts = cspParts.map(part => {
   const [name, ...values] = part.split(/\s+/);
-  return [name.toLowerCase(), values];
-}));
+  return { name: name.toLowerCase(), values };
+});
+const cspDirectiveNames = parsedCspParts.map(part => part.name);
+const duplicateCspDirectives = cspDirectiveNames.filter((name, index) =>
+  cspDirectiveNames.indexOf(name) !== index
+);
+if (duplicateCspDirectives.length) {
+  failures.push('CSP contains duplicate directives, which browsers may ignore after the first occurrence: ' +
+    [...new Set(duplicateCspDirectives)].join(', ') + '.');
+}
+const cspDirectives = new Map(parsedCspParts.map(({ name, values }) => [name, values]));
+const duplicateCspAuditTests = [
+  { policy: "default-src 'self'; script-src 'self'; object-src 'none'", expected: [] },
+  { policy: "script-src 'unsafe-inline'; script-src 'self'", expected: ['script-src'] },
+  { policy: "default-src 'self'; img-src https:; img-src 'none'", expected: ['img-src'] }
+];
+for (const test of duplicateCspAuditTests) {
+  const names = test.policy.split(';').map(part => part.trim().split(/\\s+/)[0].toLowerCase()).filter(Boolean);
+  const duplicates = [...new Set(names.filter((name, index) => names.indexOf(name) !== index))];
+  if (JSON.stringify(duplicates) !== JSON.stringify(test.expected)) {
+    failures.push('CSP duplicate-directive audit self-check failed.');
+    break;
+  }
+}
 const directives = new Set(cspDirectives.keys());
 for (const directive of ['default-src', 'object-src', 'base-uri', 'form-action', 'script-src']) {
   if (!directives.has(directive)) failures.push('Cloudflare _headers CSP is missing the ' + directive + ' directive.');
