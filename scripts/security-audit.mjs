@@ -8,7 +8,7 @@ const jsFiles = [
   'service-worker.js',
   'tailwind.config.js',
   ...fs.readdirSync(path.join(root, 'scripts'))
-    .filter(name => /\\.(?:js|mjs)$/.test(name) && name !== 'security-audit.mjs')
+    .filter(name => /\.(?:js|mjs)$/.test(name) && name !== 'security-audit.mjs')
     .map(name => path.join('scripts', name))
 ];
 const jsSources = jsFiles.map(file => ({
