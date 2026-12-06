@@ -117,15 +117,33 @@ enforceMaximum('javascript: URL occurrences', javascriptUrls, 0);
 
 const cspLine = headers.split(/\r?\n/).find(line => /^\s*Content-Security-Policy:/i.test(line)) || '';
 const csp = cspLine.replace(/^\s*Content-Security-Policy:\s*/i, '');
-const directives = new Set(csp.split(';').map(part => part.trim().split(/\s+/)[0]).filter(Boolean));
+const cspParts = csp.split(';').map(part => part.trim()).filter(Boolean);
+const cspDirectives = new Map(cspParts.map(part => {
+  const [name, ...values] = part.split(/\s+/);
+  return [name.toLowerCase(), values];
+}));
+const directives = new Set(cspDirectives.keys());
 for (const directive of ['default-src', 'object-src', 'base-uri', 'form-action', 'script-src']) {
   if (!directives.has(directive)) failures.push('Cloudflare _headers CSP is missing the ' + directive + ' directive.');
 }
 if (!cspLine) failures.push('Cloudflare _headers is missing a Content-Security-Policy header.');
+const requireCspSource = (directive, source) => {
+  const values = cspDirectives.get(directive) || [];
+  if (!values.includes(source)) {
+    failures.push("CSP " + directive + " must explicitly include '" + source + "'.");
+  }
+};
+requireCspSource('default-src', "'self'");
+requireCspSource('object-src', "'none'");
+requireCspSource('base-uri', "'self'");
+requireCspSource('form-action', "'self'");
 if (/'unsafe-eval'/i.test(csp)) failures.push("CSP must not allow 'unsafe-eval'.");
-const scriptSources = csp.match(/(?:^|;)\s*script-src\s+([^;]*)/i)?.[1] || '';
-if (/'unsafe-inline'/i.test(scriptSources)) {
+const scriptSources = cspDirectives.get('script-src') || [];
+if (scriptSources.includes("'unsafe-inline'")) {
   failures.push("CSP script-src must not allow 'unsafe-inline'.");
+}
+for (const [directive, values] of cspDirectives) {
+  if (values.includes('*')) failures.push('CSP ' + directive + ' must not contain a wildcard source.');
 }
 report('Cloudflare CSP directives checked', directives.size);
 
