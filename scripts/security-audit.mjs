@@ -339,6 +339,44 @@ if (!sameStringSet(serviceWorkerCdnAllowlist, expectedServiceWorkerCdnUrls)) {
 if (/cdn\.tailwindcss\.com|url\.hostname\s*===?\s*['"](?:cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)['"]/i.test(serviceWorker)) {
   failures.push('Service worker must not use a broad third-party CDN hostname cache rule.');
 }
+const normalizedServiceWorker = serviceWorker.replace(/\\s+/g, ' ');
+const serviceWorkerCacheBoundaryRules = [
+  {
+    label: 'ignore non-GET requests',
+    pattern: /if \\(request\\.method !== 'GET'\\) return;/
+  },
+  {
+    label: 'bypass unapproved third-party origins',
+    pattern: /if \\(!isAppOrigin && !isPublicLibrary\\) return;/
+  },
+  {
+    label: 'bypass same-origin fetch and XHR requests',
+    pattern: /if \\(isAppOrigin && request\\.mode !== 'navigate' && request\\.destination === ''\\) return;/
+  },
+  {
+    label: 'keep account-specific Supabase network data out of caches',
+    pattern: /Never cache Supabase API\\/auth\\/storage responses/
+  }
+];
+const missingCacheBoundaryRules = serviceWorkerCacheBoundaryRules
+  .filter(rule => !rule.pattern.test(normalizedServiceWorker));
+for (const rule of missingCacheBoundaryRules) {
+  failures.push('Service worker must ' + rule.label + '.');
+}
+const serviceWorkerBoundaryAuditTests = [
+  { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 0 },
+  { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 3 },
+  { source: "if (request.method !== 'GET') return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;", expected: 1 }
+];
+for (const test of serviceWorkerBoundaryAuditTests) {
+  const detected = serviceWorkerCacheBoundaryRules.filter(rule => !rule.pattern.test(test.source)).length;
+  if (detected !== test.expected) {
+    failures.push('Service worker cache-boundary audit self-check failed.');
+    break;
+  }
+}
+report('Service worker cache-boundary rules checked', serviceWorkerCacheBoundaryRules.length);
+
 report('Service worker exact CDN cache URLs checked', serviceWorkerCdnAllowlist.length);
 
 const checkedRefs = new Set();
