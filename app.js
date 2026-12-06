@@ -794,12 +794,21 @@
         }
 
         async function expireGROnoteIdleSession() {
+            const requestedClient = supabaseClient;
+            const requestedUserId = currentUser?.id;
+            if (!requestedClient || !requestedUserId) return;
             stopGROnoteIdleProtection();
-            if (!supabaseClient || !currentUser) return;
-            clearJournalPhotoUrlCacheForUser(currentUser.id);
-            try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (error) {
+            clearJournalPhotoUrlCacheForUser(requestedUserId);
+            try {
+                await requestedClient.auth.signOut({ scope: 'local' });
+            } catch (error) {
+                if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return;
                 console.warn('GROnote idle sign-out:', error);
             }
+            // The auth-state listener may already have completed sign-out. If a
+            // different account became active while sign-out was pending, never
+            // clear that account's state or show the previous account's warning.
+            if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return;
             currentUser = null;
             ++floraAuthRestoreGeneration;
             resetFloraAccountStateForSignedOut();
