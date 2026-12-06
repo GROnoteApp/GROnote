@@ -552,7 +552,8 @@
             const { data, error } = await requestedClient.auth.getUser();
             if (!isRequestCurrent()) return null;
             if (error) { console.error('Could not load cloud profile:', error); return false; }
-            currentUser = data.user || currentUser;
+            if (!data?.user || data.user.id !== requestedUserId) return null;
+            currentUser = data.user;
             const metadata = currentUser.user_metadata || {};
             // The sign-in email is authoritative in Supabase Auth, not profile metadata.
             // Always refresh the Profile field even when other profile preferences are dirty.
@@ -749,7 +750,7 @@
                 const { data, error } = await requestedClient.auth.getUser();
                 if (!isRequestCurrent()) return;
                 if (error) throw error;
-                if (!data?.user) return;
+                if (!data?.user || data.user.id !== requestedUserId) return;
                 currentUser = data.user;
                 const confirmedEmail = currentUser.email || '';
                 const emailInput = document.getElementById('setting-login-email');
