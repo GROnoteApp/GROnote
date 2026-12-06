@@ -75,6 +75,18 @@ self.addEventListener('activate', event => {
     })());
 });
 
+const isSafeAppShellResponse = (response) => {
+    if (!response || !response.ok || response.type !== 'basic' || !response.url) return false;
+    try {
+        if (new URL(response.url).origin !== self.location.origin) return false;
+    } catch {
+        return false;
+    }
+    const cacheControl = response.headers.get('Cache-Control') || '';
+    if (/(?:^|,)\\s*(?:private|no-store)\\b/i.test(cacheControl)) return false;
+    return true;
+};
+
 self.addEventListener('fetch', event => {
     const request = event.request;
     if (request.method !== 'GET') return;
@@ -106,7 +118,7 @@ self.addEventListener('fetch', event => {
         event.respondWith((async () => {
             try {
                 const response = await fetch(request, { cache: 'no-cache' });
-                if (response && response.ok) {
+                if (isSafeAppShellResponse(response)) {
                     const cache = await caches.open(CACHE_NAME);
                     await cache.put(request, response.clone());
                 }
