@@ -19,7 +19,7 @@ const styleAttributes = [...html.matchAll(/\sstyle\s*=\s*(?:"[^"]*"|'[^']*')/gi)
 const generatedEventAttributes = jsSources.reduce((total, item) =>
   total + [...item.source.matchAll(/\son[a-z][a-z0-9_-]*\s*=/gi)].length, 0);
 const eventAttributeSetters = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/\.setAttribute\s*\\(\s*['"`]on[a-z][a-z0-9_-]*['"`]/gi)].length, 0);
+  total + [...item.source.matchAll(/\.setAttribute\s*\(\s*['"`]on[a-z][a-z0-9_-]*['"`]/gi)].length, 0);
 const htmlSinks = jsSources.reduce((total, item) =>
   total + [...item.source.matchAll(/\.(?:innerHTML|outerHTML)\s*=/g)].length, 0);
 const documentWrites = jsSources.reduce((total, item) =>
