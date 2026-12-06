@@ -3132,14 +3132,17 @@
         }
 
         async function requestSignInEmailChange() {
-            if (!supabaseClient || !currentUser) {
+            const requestedClient = supabaseClient;
+            const requestedUserId = currentUser?.id;
+            const requestedUser = currentUser;
+            if (!requestedClient || !requestedUserId) {
                 alert('Please sign in to your GROnote account before changing your sign-in email address.');
                 return;
             }
 
             const emailInput = document.getElementById('setting-login-email');
             const requestedEmail = String(emailInput?.value || '').trim().toLowerCase();
-            const currentEmail = String(currentUser.email || '').trim().toLowerCase();
+            const currentEmail = String(requestedUser.email || '').trim().toLowerCase();
 
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)) {
                 alert('Please enter a valid sign-in email address.');
@@ -3166,11 +3169,13 @@
                 const emailChangeRedirect = new URL('https://gronote.pages.dev/');
                 emailChangeRedirect.searchParams.set('email-change-confirmed', '1');
                 const redirectTo = emailChangeRedirect.toString();
-                const { data, error } = await supabaseClient.auth.updateUser(
+                if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return;
+                const { data, error } = await requestedClient.auth.updateUser(
                     { email: requestedEmail },
                     { emailRedirectTo: redirectTo }
                 );
                 if (error) throw error;
+                if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return;
 
                 // Supabase keeps the existing sign-in address active until the
                 // email-change confirmation flow has been completed.
@@ -3189,6 +3194,10 @@
         }
 
         async function saveBrandingSettings() {
+            const requestedClient = supabaseClient;
+            const requestedUserId = currentUser?.id;
+            const requestedUser = currentUser;
+            const isRequestCurrent = () => currentUser?.id === requestedUserId && supabaseClient === requestedClient;
             const usernameInput = document.getElementById('setting-username');
             const requestedUsername = (usernameInput?.value || '').trim().replace(/^@/, '');
 
@@ -3197,31 +3206,38 @@
                 usernameInput?.focus();
                 return;
             }
-            const previousUsername = String(currentUser?.user_metadata?.username || appSettings.username || '').trim().replace(/^@/, '');
-            if (supabaseClient && currentUser) {
+            const previousUsername = String(requestedUser?.user_metadata?.username || appSettings.username || '').trim().replace(/^@/, '');
+            if (requestedClient && requestedUserId) {
                 try {
                     // Reserve the new username first. The database enforces uniqueness
                     // and permits the signed-in user to update their own username.
-                    const { error: usernameError } = await supabaseClient.rpc('gronote_claim_username', {
+                    const { error: usernameError } = await requestedClient.rpc('gronote_claim_username', {
                         p_username: requestedUsername
                     });
                     if (usernameError) throw usernameError;
+                    if (!isRequestCurrent()) return;
 
-                    const { error } = await supabaseClient.auth.updateUser({
+                    const { error } = await requestedClient.auth.updateUser({
                         data: { username: requestedUsername }
                     });
                     if (error) {
                         // Restore the previous username reservation if Auth metadata
                         // could not be updated, so the two account records stay aligned.
                         if (/^[A-Za-z0-9._-]{3,24}$/.test(previousUsername)) {
-                            const { error: rollbackError } = await supabaseClient.rpc('gronote_claim_username', {
-                                p_username: previousUsername
-                            });
-                            if (rollbackError) console.error('Could not restore the previous username reservation:', rollbackError);
+                            if (isRequestCurrent()) {
+                                const { error: rollbackError } = await requestedClient.rpc('gronote_claim_username', {
+                                    p_username: previousUsername
+                                });
+                                if (rollbackError) console.error('Could not restore the previous username reservation:', rollbackError);
+                            }
                         }
                         throw error;
                     }
-                    currentUser = (await supabaseClient.auth.getUser()).data.user || currentUser;
+                    if (!isRequestCurrent()) return;
+                    const { data: userData, error: userError } = await requestedClient.auth.getUser();
+                    if (userError) throw userError;
+                    if (!isRequestCurrent()) return;
+                    currentUser = userData.user || currentUser;
                 } catch (error) {
                     console.error('Could not update GROnote profile:', error);
                     alert(error.message || 'Your username could not be updated. Please try another username.');
@@ -3232,8 +3248,9 @@
                 return;
             }
 
+            if (!isRequestCurrent()) return;
             appSettings.username = requestedUsername;
-            appSettings.notificationEmail = currentUser?.email || '';
+            appSettings.notificationEmail = requestedUser.email || '';
             setFloraAccountItem('flora_settings', JSON.stringify(appSettings));
             markFloraSyncPending('profile');
             applyBranding();
@@ -6461,7 +6478,7 @@
             }
         }
 
-        async function saveFeedReminder(plant, log) {
+        async function saveFeedReminder(plant, log, requestedUserId = currentUser?.id, requestedClient = supabaseClient) {
             const date = log.type === 'Feed' ? String(log.feedReminderDate || '') : '';
             const reminderMode = log.feedReminderMode === 'repeat' ? 'repeat' : 'once';
             const intervalValue = log.feedReminderInterval === '' || log.feedReminderInterval == null
@@ -6481,7 +6498,7 @@
                 document.getElementById('feed-reminder-interval')?.focus();
                 return false;
             }
-            if (!supabaseClient || !currentUser) {
+            if (!requestedClient || !requestedUserId || currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) {
                 if (date) {
                     alert('Sign in to your GROnote account to schedule email reminders.');
                     return false;
@@ -6493,12 +6510,13 @@
                 // An empty date means the user cleared the schedule (or changed the
                 // entry away from Feed), so remove the existing scheduled reminder.
                 if (!date) {
-                    const { error } = await supabaseClient.from('feed_reminders').delete()
-                        .eq('user_id', currentUser.id).eq('log_id', String(log.id));
+                    const { error } = await requestedClient.from('feed_reminders').delete()
+                        .eq('user_id', requestedUserId).eq('log_id', String(log.id));
                     if (error) throw error;
-                    return true;
+                    return currentUser?.id === requestedUserId && supabaseClient === requestedClient;
                 }
 
+                if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return false;
                 const notificationEmail = String(currentUser.email || '').trim().toLowerCase();
                 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationEmail)) {
                     alert('Your GROnote account does not have a confirmed email address. Please update it in Settings → Profile before scheduling a feed reminder.');
@@ -6506,8 +6524,8 @@
                 }
 
                 const scheduledAt = new Date(date + 'T08:00:00').toISOString();
-                const { error } = await supabaseClient.from('feed_reminders').upsert({
-                    user_id: currentUser.id,
+                const { error } = await requestedClient.from('feed_reminders').upsert({
+                    user_id: requestedUserId,
                     plant_id: String(plant.id),
                     log_id: String(log.id),
                     plant_name: String(plant.name || 'Your plant'),
@@ -6520,8 +6538,9 @@
                     sent_at: null
                 }, { onConflict: 'user_id,log_id' });
                 if (error) throw error;
-                return true;
+                return currentUser?.id === requestedUserId && supabaseClient === requestedClient;
             } catch (error) {
+                if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return false;
                 console.error('Could not save feed reminder:', error);
                 alert('Your journal entry was saved, but the email reminder could not be updated: ' + (error.message || error));
                 return false;
@@ -6545,7 +6564,7 @@
                 alert('There is no active feed reminder to manage.');
                 return;
             }
-            activeFeedReminderContext = { plant, reminderLog };
+            activeFeedReminderContext = { plant, reminderLog, userId: currentUser?.id || null, client: supabaseClient };
             const completeButton = document.getElementById('feed-reminder-complete-button');
             if (completeButton) {
                 const today = new Date();
@@ -6580,10 +6599,14 @@
         async function finishFeedReminderManager(message) {
             const context = activeFeedReminderContext;
             if (!context) return;
-            const { plant, reminderLog } = context;
+            const { plant, reminderLog, userId: requestedUserId, client: requestedClient } = context;
+            const isRequestCurrent = () => currentUser?.id === requestedUserId && supabaseClient === requestedClient;
+            if (!requestedUserId || !requestedClient || !isRequestCurrent()) return;
             saveLocalPlantsForCurrentUser(plants);
             const cloudLogSaved = await syncLogToCloud(plant.id, reminderLog);
-            const reminderSaved = await saveFeedReminder(plant, reminderLog);
+            if (!isRequestCurrent()) return;
+            const reminderSaved = await saveFeedReminder(plant, reminderLog, requestedUserId, requestedClient);
+            if (!isRequestCurrent()) return;
             if (!cloudLogSaved || !reminderSaved) alert('Your change was saved on this device, but cloud sync may need attention.');
             closeFeedReminderManager();
             renderPlants();
@@ -6645,7 +6668,10 @@
             };
             plant.logs = Array.isArray(plant.logs) ? plant.logs : [];
             plant.logs.push(completedLog);
+            const requestedUserId = activeFeedReminderContext.userId;
+            const requestedClient = activeFeedReminderContext.client;
             const completionSaved = await syncLogToCloud(plant.id, completedLog);
+            if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return;
             if (!completionSaved) alert('The feed entry was recorded on this device, but cloud sync may need attention.');
             await finishFeedReminderManager('Feed recorded. Your next reminder is ' + new Date(reminderLog.feedReminderDate + 'T00:00:00').toLocaleDateString('en-GB') + '.');
         }
