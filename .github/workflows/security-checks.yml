@@ -31,7 +31,7 @@ jobs:
           node-version: 22
 
       - name: Install build dependency
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm install --ignore-scripts --no-audit --no-fund --package-lock=false
 
       - name: Build production assets
         run: npm run build
