@@ -45,6 +45,19 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
     const source = fs.readFileSync(path.join(workflowDirectory, file), 'utf8');
     const actionReferences = [...source.matchAll(/^\s*uses:\s*([^\s#]+)\s*$/gm)]
       .map(match => match[1]);
+    const checkoutSteps = [...source.matchAll(/^\s*-\s*uses:\s*([^\s#]*actions\/checkout[^\s#]*)\s*$/gm)];
+    for (const checkout of checkoutSteps) {
+      const stepStart = checkout.index;
+      const nextStep = source.slice(stepStart + checkout[0].length).search(/^\s{6}-\s/m);
+      const stepEnd = nextStep < 0 ? source.length : stepStart + checkout[0].length + nextStep;
+      const step = source.slice(stepStart, stepEnd);
+      if (!/^\s{8}persist-credentials:\s*false\s*$/m.test(step)) {
+        failures.push('GitHub Actions checkout must disable persisted credentials: ' + file);
+      }
+    }
+    if (/^\s*pull_request_target\s*:/m.test(source)) {
+      failures.push('GitHub Actions workflows must not use the privileged pull_request_target trigger: ' + file);
+    }
     if (!/^permissions:\s*\n/m.test(source)) {
       failures.push('GitHub Actions workflow must declare explicit token permissions: ' + file);
     }
