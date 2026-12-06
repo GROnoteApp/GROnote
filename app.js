@@ -1547,17 +1547,43 @@
             if (el) { el.textContent = message || ''; el.className = 'text-xs ' + (isError ? 'text-red-600' : 'text-slate-500'); }
         }
 
-        async function callFloraAdmin(action, payload = {}) {
-            if (!supabaseClient) throw new Error('Connect to Supabase and sign in first.');
-            const { data, error } = await supabaseClient.functions.invoke('admin-users', { body: { action, ...payload } });
+        function captureFloraAdminContext() {
+            const requestedClient = supabaseClient;
+            const requestedUserId = currentUser?.id;
+            if (!requestedClient || !requestedUserId || currentUser?.app_metadata?.role !== 'admin') {
+                throw new Error('Administrator access required. Please sign in again.');
+            }
+            return {
+                client: requestedClient,
+                userId: requestedUserId,
+                isCurrent: () => currentUser?.id === requestedUserId &&
+                    supabaseClient === requestedClient &&
+                    currentUser?.app_metadata?.role === 'admin'
+            };
+        }
+
+        function assertFloraAdminContext(context) {
+            if (!context || !context.isCurrent()) {
+                throw new Error('The administrator session changed. Please reopen account management and try again.');
+            }
+        }
+
+        async function callFloraAdmin(action, payload = {}, context = captureFloraAdminContext()) {
+            assertFloraAdminContext(context);
+            const { data, error } = await context.client.functions.invoke('admin-users', { body: { action, ...payload } });
+            assertFloraAdminContext(context);
             if (error) {
                 let detail = '';
                 try {
                     if (error.context && typeof error.context.json === 'function') {
                         const body = await error.context.json();
+                        assertFloraAdminContext(context);
                         detail = body?.error || body?.message || '';
                     }
-                } catch (_) {}
+                } catch (contextError) {
+                    if (!context.isCurrent()) throw contextError;
+                }
+                assertFloraAdminContext(context);
                 throw new Error(detail || error.message || 'The administrator request failed.');
             }
             if (data && data.error) throw new Error(data.error);
@@ -1568,18 +1594,20 @@
             return String(value ?? '').replace(/[&<>\"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[ch]));
         }
 
-        async function refreshFloraAdminUsers() {
-            const list = document.getElementById('flora-admin-users');
-            if (!currentUser || currentUser.app_metadata?.role !== 'admin') return;
-            if (list) list.innerHTML = '<p class="text-xs text-slate-500">Loading accounts…</p>';
-            setFloraAdminStatus('Loading accounts…');
+        async function refreshFloraAdminUsers(context = null) {
+            let adminContext = context;
             try {
-                const result = await callFloraAdmin('list');
+                adminContext = adminContext || captureFloraAdminContext();
+                assertFloraAdminContext(adminContext);
+                const list = document.getElementById('flora-admin-users');
+                if (list) list.innerHTML = '<p class="text-xs text-slate-500">Loading accounts…</p>';
+                setFloraAdminStatus('Loading accounts…');
+                const result = await callFloraAdmin('list', {}, adminContext);
+                assertFloraAdminContext(adminContext);
                 const users = result.users || [];
-                if (!list) return;
+                if (!list || !adminContext.isCurrent()) return;
                 if (!users.length) list.innerHTML = '<p class="text-xs text-slate-500">No accounts found.</p>';
                 else list.innerHTML = users.map(user => {
-                    const id = escapeFloraAdminText(user.id);
                     const email = escapeFloraAdminText(user.email || '(no email)');
                     const username = escapeFloraAdminText(user.username || 'Not set');
                     const encodedUserId = encodeInlineArgument(user.id);
@@ -1590,8 +1618,11 @@
                     const button = user.role === 'admin' ? '' : `<div class="flex flex-wrap gap-2"><button type="button" onclick="setFloraAdminUserStatus(decodeURIComponent('${encodedUserId}'),'${action}')" class="rounded-lg border border-[#d9ddcf] bg-[#e4eadf] px-3 py-1.5 text-xs font-semibold text-[#294b34]">${user.disabled ? 'Re-enable' : 'Disable'}</button><button type="button" onclick="deleteFloraAdminUser(decodeURIComponent('${encodedUserId}'),decodeURIComponent('${encodedUserEmail}'))" class="rounded-lg border border-[#d9ddcf] bg-[#fffef9] px-3 py-1.5 text-xs font-semibold text-[#81334f]">Delete account</button></div>`;
                     return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-[#d9ddcf] bg-[#fffef9] p-3"><div class="min-w-0"><p class="break-all text-xs font-semibold text-[#294b34]">${email}</p><p class="text-[11px] text-[#526653]">Username: <span class="font-semibold text-slate-700">${username}</span></p><p class="text-[11px] text-slate-500">${user.role === 'admin' ? 'Administrator' : 'Gardener'}</p><p class="text-[11px] font-semibold ${statusClass}">${status}</p></div>${button}</div>`;
                 }).join('');
+                assertFloraAdminContext(adminContext);
                 setFloraAdminStatus(`${users.length} account(s) loaded.`);
             } catch (error) {
+                if (!adminContext || !adminContext.isCurrent()) return;
+                const list = document.getElementById('flora-admin-users');
                 if (list) list.innerHTML = '';
                 setFloraAdminStatus(error.message || 'Could not load accounts.', true);
             }
@@ -1599,6 +1630,9 @@
 
         async function inviteFloraAdminUser(event) {
             if (event) event.preventDefault();
+            let adminContext;
+            try { adminContext = captureFloraAdminContext(); }
+            catch (error) { setFloraAdminStatus(error.message, true); return; }
             const nameInput = document.getElementById('flora-admin-invite-name');
             const emailInput = document.getElementById('flora-admin-invite-email');
             const name = nameInput ? nameInput.value.trim() : '';
@@ -1610,67 +1644,79 @@
             try {
                 const redirectTo = new URL('https://gronote.pages.dev/');
                 redirectTo.searchParams.set('invite', '1');
-                await callFloraAdmin('invite', { name, email, redirectTo: redirectTo.toString() });
+                await callFloraAdmin('invite', { name, email, redirectTo: redirectTo.toString() }, adminContext);
+                assertFloraAdminContext(adminContext);
                 if (nameInput) nameInput.value = '';
                 if (emailInput) emailInput.value = '';
                 setFloraAdminStatus(`Invitation sent to ${name} (${email}).`);
-                await refreshFloraAdminUsers();
+                await refreshFloraAdminUsers(adminContext);
             } catch (error) {
-                setFloraAdminStatus(error.message || 'Invitation failed.', true);
-            } finally { if (submit) submit.disabled = false; }
+                if (adminContext.isCurrent()) setFloraAdminStatus(error.message || 'Invitation failed.', true);
+            } finally {
+                if (submit && adminContext.isCurrent()) submit.disabled = false;
+            }
         }
 
         async function deleteFloraAdminTestAccount() {
+            let adminContext;
+            try { adminContext = captureFloraAdminContext(); }
+            catch (error) { setFloraAdminStatus(error.message, true); return; }
             const email = 'k1tchengardener.mail@gmail.com';
-            if (!currentUser || currentUser.app_metadata?.role !== 'admin') {
-                setFloraAdminStatus('Administrator access required.', true);
-                return;
-            }
             if (!confirm(`Permanently delete the test account ${email}? This cannot be undone. The admin account will not be affected.`)) return;
+            if (!adminContext.isCurrent()) return;
             setFloraAdminStatus('Deleting test account…');
             try {
-                const result = await callFloraAdmin('delete-email', { email });
+                const result = await callFloraAdmin('delete-email', { email }, adminContext);
+                assertFloraAdminContext(adminContext);
                 if (result.deleted) {
                     setFloraAdminStatus(`Deleted ${email}. You can now send a fresh invitation.`);
                 } else {
                     setFloraAdminStatus(result.message || 'No matching account was found.', true);
                 }
-                await refreshFloraAdminUsers();
+                await refreshFloraAdminUsers(adminContext);
             } catch (error) {
-                setFloraAdminStatus(error.message || 'Could not delete the test account.', true);
+                if (adminContext.isCurrent()) setFloraAdminStatus(error.message || 'Could not delete the test account.', true);
             }
         }
 
         async function deleteFloraAdminUser(userId, email) {
-            if (!currentUser || currentUser.app_metadata?.role !== 'admin') {
-                setFloraAdminStatus('Administrator access required.', true);
-                return;
-            }
+            let adminContext;
+            try { adminContext = captureFloraAdminContext(); }
+            catch (error) { setFloraAdminStatus(error.message, true); return; }
             if (!userId) return;
             if (!confirm(`Permanently delete the account ${email || userId}? All linked plants, journal entries, reminders, saved locations and uploaded journal photos will be removed. This cannot be undone.`)) return;
+            if (!adminContext.isCurrent()) return;
             setFloraAdminStatus('Removing account data and uploaded photos…');
             try {
-                const result = await callFloraAdmin('delete-user', { user_id: userId });
+                const result = await callFloraAdmin('delete-user', { user_id: userId }, adminContext);
+                assertFloraAdminContext(adminContext);
                 if (result.deleted) {
                     setFloraAdminStatus(`Account deleted. ${Number(result.removed_photos) || 0} uploaded photo(s) removed.`);
                 } else {
                     setFloraAdminStatus(result.message || 'No matching account was found.', true);
                 }
-                await refreshFloraAdminUsers();
+                await refreshFloraAdminUsers(adminContext);
             } catch (error) {
-                setFloraAdminStatus(error.message || 'Could not delete the account. No account deletion was completed.', true);
+                if (adminContext.isCurrent()) setFloraAdminStatus(error.message || 'Could not delete the account. No account deletion was completed.', true);
             }
         }
 
         async function setFloraAdminUserStatus(userId, action) {
+            let adminContext;
+            try { adminContext = captureFloraAdminContext(); }
+            catch (error) { setFloraAdminStatus(error.message, true); return; }
             const verb = action === 'disable' ? 'disable' : 're-enable';
             if (!confirm(`Are you sure you want to ${verb} this account?`)) return;
+            if (!adminContext.isCurrent()) return;
             setFloraAdminStatus('Updating account…');
             try {
-                await callFloraAdmin(action, { user_id: userId });
+                await callFloraAdmin(action, { user_id: userId }, adminContext);
+                assertFloraAdminContext(adminContext);
                 setFloraAdminStatus('Account updated.');
-                await refreshFloraAdminUsers();
-            } catch (error) { setFloraAdminStatus(error.message || 'Account update failed.', true); }
+                await refreshFloraAdminUsers(adminContext);
+            } catch (error) {
+                if (adminContext.isCurrent()) setFloraAdminStatus(error.message || 'Account update failed.', true);
+            }
         }
         const floraInitialParams = new URLSearchParams(window.location.search);
         let isFloraInviteFlow = floraInitialParams.get('invite') === '1' || floraInitialParams.get('password-recovery') === '1';
