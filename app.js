@@ -783,6 +783,7 @@
         async function expireGROnoteIdleSession() {
             stopGROnoteIdleProtection();
             if (!supabaseClient || !currentUser) return;
+            clearJournalPhotoUrlCacheForUser(currentUser.id);
             try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (error) {
                 console.warn('GROnote idle sign-out:', error);
             }
@@ -2267,6 +2268,7 @@
 
             // Invalidate in-flight cloud loads immediately so they cannot show another
             // growing-locations error while the user is trying to leave the session.
+            clearJournalPhotoUrlCacheForUser(currentUser?.id);
             ++floraAuthRestoreGeneration;
             currentUser = null;
             if (plantLocationsRealtimeChannel) {
@@ -2327,6 +2329,20 @@
             }
         }
 
+        function clearJournalPhotoUrlCacheForUser(userId) {
+            if (!userId) return;
+            try {
+                const cache = getJournalPhotoUrlCache();
+                const accountPrefix = [appSettings.supabaseUrl || '', userId, ''].join('|');
+                Object.keys(cache).forEach(key => {
+                    if (key.startsWith(accountPrefix)) delete cache[key];
+                });
+                localStorage.setItem(JOURNAL_PHOTO_URL_CACHE_KEY, JSON.stringify(cache));
+            } catch (_) {
+                // URL caching is an optimisation; storage failures must not block sign-out.
+            }
+        }
+
         function getJournalPhotoUrlCacheId(path) {
             // Keep cached private URLs isolated by Supabase project and signed-in account.
             return [appSettings.supabaseUrl || '', currentUser?.id || 'signed-out', path].join('|');
@@ -2346,6 +2362,8 @@
         async function createJournalPhotoUrl(path, forceRefresh = false) {
             if (!supabaseClient || !path || path.startsWith('data:') || path.startsWith('blob:')) return path;
 
+            const requestedUserId = currentUser?.id;
+            if (!requestedUserId) return '';
             const cacheId = getJournalPhotoUrlCacheId(path);
             const now = Date.now();
             if (!forceRefresh) {
@@ -2363,6 +2381,9 @@
                     console.error('Could not create journal photo URL:', error);
                     return '';
                 }
+                // A request started by a previous account must not repopulate its
+                // private signed-URL cache after that account has signed out.
+                if (currentUser?.id !== requestedUserId) return '';
 
                 const signedUrl = data.signedUrl;
                 try {
