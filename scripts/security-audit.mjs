@@ -464,6 +464,10 @@ if (/cdn\.tailwindcss\.com|url\.hostname\s*===?\s*['"](?:cdnjs\.cloudflare\.com|
 const normalizedServiceWorker = serviceWorker.replace(/\s+/g, ' ');
 const serviceWorkerCacheBoundaryRules = [
   {
+    label: 'cache only successful same-origin basic responses without private or no-store directives',
+    pattern: /const isSafeAppShellResponse = \(response\) =>[\s\S]*?response\.type !== 'basic'[\s\S]*?new URL\(response\.url\)\.origin !== self\.location\.origin[\s\S]*?private\|no-store[\s\S]*?if \(isSafeAppShellResponse\(response\)\)/
+  },
+  {
     label: 'ignore non-GET requests',
     pattern: /if \(request\.method !== 'GET'\) return;/
   },
@@ -486,9 +490,9 @@ for (const rule of missingCacheBoundaryRules) {
   failures.push('Service worker must ' + rule.label + '.');
 }
 const serviceWorkerBoundaryAuditTests = [
-  { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 0 },
-  { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 3 },
-  { source: "if (request.method !== 'GET') return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;", expected: 2 }
+  { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 1 },
+  { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 4 },
+  { source: "if (request.method !== 'GET') return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;", expected: 3 }
 ];
 for (const test of serviceWorkerBoundaryAuditTests) {
   const detected = serviceWorkerCacheBoundaryRules.filter(rule => !rule.pattern.test(test.source)).length;
