@@ -534,6 +534,31 @@ for (const ref of manifestIconRefs) {
 report('Local PWA and stylesheet resources checked', checkedResources.size);
 report('PWA manifest icon resources checked', manifestIconRefs.length);
 
+const localAppShellRefs = [...(appShellBlock?.[1] || '').matchAll(/["']([^"']+)["']/g)]
+  .map(match => match[1]);
+const checkedAppShellResources = new Set();
+for (const ref of localAppShellRefs) {
+  if (ref.startsWith('http://') || ref.startsWith('https://') || ref.startsWith('//')) continue;
+  const localRef = ref === './' || ref === '/' ? './index.html' : ref;
+  const result = resolveLocalScriptReference(localRef);
+  if (result.error) {
+    failures.push('Unsafe local service-worker app-shell reference (' + result.error + '): ' + ref);
+    continue;
+  }
+  if (checkedAppShellResources.has(result.relative)) continue;
+  checkedAppShellResources.add(result.relative);
+  if (!fs.existsSync(result.resolved)) {
+    const packageConfig = JSON.parse(read('package.json'));
+    const generatedByBuild = result.relative === 'tailwind.generated.css' &&
+      fs.existsSync(path.join(root, 'tailwind.input.css')) &&
+      String(packageConfig.scripts?.build || '').includes('-o ./tailwind.generated.css');
+    if (!generatedByBuild) {
+      failures.push('Local service-worker app-shell resource does not exist: ' + ref);
+    }
+  }
+}
+report('Local service-worker app-shell resources checked', checkedAppShellResources.size);
+
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
 if (failures.length) {
