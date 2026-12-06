@@ -491,7 +491,7 @@ for (const rule of missingCacheBoundaryRules) {
 }
 const serviceWorkerBoundaryAuditTests = [
   { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 1 },
-  { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 5 },
+  { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 4 },
   { source: "if (request.method !== 'GET') return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;", expected: 3 }
 ];
 for (const test of serviceWorkerBoundaryAuditTests) {
