@@ -173,6 +173,60 @@ if (duplicateCspDirectives.length) {
     [...new Set(duplicateCspDirectives)].join(', ') + '.');
 }
 const cspDirectives = new Map(parsedCspParts.map(({ name, values }) => [name, values]));
+const parseCspPolicy = (policy) => {
+  const parsed = new Map();
+  const duplicates = [];
+  for (const part of policy.split(';').map(value => value.trim()).filter(Boolean)) {
+    const [name, ...values] = part.split(/\s+/);
+    const directive = name.toLowerCase();
+    if (parsed.has(directive)) duplicates.push(directive);
+    parsed.set(directive, values);
+  }
+  return { parsed, duplicates };
+};
+const canonicalize = parsed => [...parsed.entries()]
+  .map(([name, values]) => [name, [...values].sort()])
+  .sort(([left], [right]) => left.localeCompare(right));
+const metaCspTags = [...html.matchAll(/<meta\b[^>]*>/gi)]
+  .map(match => match[0])
+  .filter(tag => {
+    const value = tag.match(/\bhttp-equiv\s*=\s*(["'])(.*?)\1/i);
+    return value && value[2].trim().toLowerCase() === 'content-security-policy';
+  });
+if (metaCspTags.length !== 1) {
+  failures.push('index.html must contain exactly one Content-Security-Policy meta tag.');
+} else {
+  const contentAttribute = metaCspTags[0].match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i);
+  if (!contentAttribute) {
+    failures.push('index.html Content-Security-Policy meta tag must have a quoted content attribute.');
+  } else {
+    const metaPolicy = parseCspPolicy(contentAttribute[2]);
+    const headerPolicy = parseCspPolicy(csp);
+    if (metaPolicy.duplicates.length) {
+      failures.push('HTML meta CSP contains duplicate directives: ' + [...new Set(metaPolicy.duplicates)].join(', ') + '.');
+    }
+        if (JSON.stringify(canonicalize(metaPolicy.parsed)) !== JSON.stringify(canonicalize(headerPolicy.parsed))) {
+      failures.push('HTML meta CSP must exactly match the Cloudflare _headers CSP directives and sources.');
+    }
+  }
+}
+const cspParityAuditTests = [
+  { header: "default-src 'self'; img-src 'self' data:", meta: "img-src data: 'self'; default-src 'self'", expectedMatch: true },
+  { header: "default-src 'self'; img-src 'self'", meta: "default-src 'self'; img-src https:", expectedMatch: false },
+  { header: "default-src 'self'; script-src 'self'", meta: "default-src 'self'; script-src 'self'; script-src https:", expectedMatch: false }
+];
+for (const test of cspParityAuditTests) {
+  const headerParsed = parseCspPolicy(test.header);
+  const metaParsed = parseCspPolicy(test.meta);
+  const same = !metaParsed.duplicates.length &&
+    JSON.stringify(canonicalize(headerParsed.parsed)) === JSON.stringify(canonicalize(metaParsed.parsed));
+  if (same !== test.expectedMatch) {
+    failures.push('CSP header/meta parity audit self-check failed.');
+    break;
+  }
+}
+report('CSP header/meta parity checked', metaCspTags.length);
+
 const duplicateCspAuditTests = [
   { policy: "default-src 'self'; script-src 'self'; object-src 'none'", expected: [] },
   { policy: "script-src 'unsafe-inline'; script-src 'self'", expected: ['script-src'] },
