@@ -84,4 +84,84 @@
         if (!control || control.closest('#journal-options-menu')) return;
         runAction(control);
     });
+    // Keep Growth Journal form behaviour in this external module rather than inline HTML.
+    document.addEventListener('submit', event => {
+        const form = event.target;
+        if (form instanceof HTMLFormElement && form.hasAttribute('data-gr-journal-log-form')) {
+            window.handleJournalLogSubmit?.(event);
+        }
+    });
+
+    document.addEventListener('change', event => {
+        const control = event.target;
+        if (!(control instanceof Element)) return;
+
+        switch (control.id) {
+            case 'log-date':
+            case 'feed-reminder-unit':
+                window.updateFeedReminderDateFromInterval?.();
+                break;
+            case 'log-type':
+                window.toggleNutrientLibraryView?.();
+                window.toggleGerminationSection?.();
+                break;
+            case 'nutrient-brand-select':
+                window.handleNutrientBrandChange?.();
+                break;
+            case 'tank-volume-unit':
+            case 'watering-can-unit':
+            case 'volume-per-plant-unit':
+                window.updateJournalEditLivePreview?.();
+                break;
+            case 'nutrient-watering-can-enabled':
+                window.toggleWateringCanFields?.();
+                window.updateJournalEditLivePreview?.();
+                break;
+            case 'feed-reminder-mode':
+                window.updateFeedReminderModeUI?.();
+                break;
+            case 'journal-photo-input':
+                window.previewJournalPhotos?.();
+                break;
+            case 'journal-camera-input':
+                window.addJournalCameraPhoto?.();
+                break;
+        }
+
+        if (control.matches('input[name="harvest-measurement"]')) {
+            window.toggleHarvestFields?.();
+        }
+    });
+
+    document.addEventListener('input', event => {
+        const control = event.target;
+        if (!(control instanceof Element)) return;
+
+        switch (control.id) {
+            case 'log-germinated-amount':
+            case 'log-failed-seed-amount':
+            case 'log-cuttings-rooted-amount':
+            case 'log-failed-cutting-amount':
+                window.toggleGerminationSection?.();
+                break;
+            case 'tank-volume-amount':
+                window.toggleWateringCanFields?.();
+                window.updateJournalEditLivePreview?.();
+                break;
+            case 'watering-can-fill':
+            case 'volume-per-plant-amount':
+                window.updateJournalEditLivePreview?.();
+                break;
+            case 'feed-reminder-interval':
+                window.updateFeedReminderDateFromInterval?.();
+                break;
+            case 'log-text':
+                window.resizeJournalLogTextarea?.();
+                break;
+            case 'delete-confirmation-input':
+                window.updateDeleteConfirmation?.();
+                break;
+        }
+    });
+
 })();
