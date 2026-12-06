@@ -2436,17 +2436,25 @@
         }
 
         async function uploadJournalPhoto(dataUrl, plantId, logId, index) {
-            if (!supabaseClient || !currentUser) throw new Error('Sign in to Supabase before syncing journal photos across devices.');
+            // Pin the storage path and client to the account that started this upload.
+            // A sign-out/account switch during the request must not redirect a later
+            // operation to the next gardener's Storage namespace.
+            const requestedUserId = currentUser?.id;
+            const requestedClient = supabaseClient;
+            if (!requestedClient || !requestedUserId) throw new Error('Sign in to Supabase before syncing journal photos across devices.');
             // Decode the locally generated data URL directly. Fetching a data: URL can
             // fail in some browser contexts before the Supabase request is even sent.
             const blob = journalPhotoDataUrlToBlob(dataUrl);
             if (!blob.size) throw new Error('The compressed photo is empty.');
-            const path = currentUser.id + '/' + plantId + '/' + logId + '/' + index + '.jpg';
-            const { error } = await supabaseClient.storage.from(JOURNAL_PHOTO_BUCKET).upload(path, blob, {
+            const path = requestedUserId + '/' + plantId + '/' + logId + '/' + index + '.jpg';
+            const { error } = await requestedClient.storage.from(JOURNAL_PHOTO_BUCKET).upload(path, blob, {
                 contentType: 'image/jpeg',
                 upsert: true
             });
             if (error) throw error;
+            if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) {
+                throw new Error('The signed-in account changed during the photo upload.');
+            }
             // A path may be overwritten when a photo is changed; do not keep its old signed URL.
             clearJournalPhotoUrlCache(path);
             return path;
