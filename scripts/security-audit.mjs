@@ -23,6 +23,19 @@ const app = read('app.js');
 const serviceWorker = read('service-worker.js');
 const headers = read('_headers');
 
+const getHeader = (name) => {
+  const line = headers.split(/\r?\n/).find(value => new RegExp('^\\s*' + name + ':', 'i').test(value));
+  return line ? line.replace(new RegExp('^\\s*' + name + ':\\s*', 'i'), '').trim() : '';
+};
+const requireHeader = (name, expected) => {
+  const actual = getHeader(name);
+  if (!actual) {
+    failures.push('Cloudflare _headers is missing the ' + name + ' header.');
+  } else if (actual.toLowerCase() !== expected.toLowerCase()) {
+    failures.push(name + ' must be "' + expected + '" (found "' + actual + '").');
+  }
+};
+
 const eventAttributes = [...html.matchAll(/<[^>]+\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*')/gi)];
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
   .filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].trim());
@@ -115,6 +128,24 @@ enforceMaximum('eval() calls', evalCalls, 0);
 enforceMaximum('new Function() calls', functionConstructors, 0);
 enforceMaximum('javascript: URL occurrences', javascriptUrls, 0);
 
+requireHeader('X-Content-Type-Options', 'nosniff');
+requireHeader('X-Frame-Options', 'DENY');
+requireHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+const hsts = getHeader('Strict-Transport-Security');
+const hstsMaxAge = hsts.match(/(?:^|;)\s*max-age=(\d+)/i);
+if (!hsts) {
+  failures.push('Cloudflare _headers is missing the Strict-Transport-Security header.');
+} else if (!hstsMaxAge || Number(hstsMaxAge[1]) < 31536000) {
+  failures.push('Strict-Transport-Security must set max-age to at least 31536000 seconds.');
+}
+const permissionsPolicy = getHeader('Permissions-Policy');
+for (const requiredPolicy of ['camera=(self)', 'geolocation=(self)', 'microphone=()']) {
+  if (!permissionsPolicy.split(',').some(value => value.trim().toLowerCase() === requiredPolicy)) {
+    failures.push('Permissions-Policy must explicitly include ' + requiredPolicy + '.');
+  }
+}
+
 const cspLine = headers.split(/\r?\n/).find(line => /^\s*Content-Security-Policy:/i.test(line)) || '';
 const csp = cspLine.replace(/^\s*Content-Security-Policy:\s*/i, '');
 const cspParts = csp.split(';').map(part => part.trim()).filter(Boolean);
@@ -137,6 +168,8 @@ requireCspSource('default-src', "'self'");
 requireCspSource('object-src', "'none'");
 requireCspSource('base-uri', "'self'");
 requireCspSource('form-action', "'self'");
+requireCspSource('script-src', "'self'");
+requireCspSource('frame-src', "'none'");
 if (/'unsafe-eval'/i.test(csp)) failures.push("CSP must not allow 'unsafe-eval'.");
 const scriptSources = cspDirectives.get('script-src') || [];
 if (scriptSources.includes("'unsafe-inline'")) {
