@@ -14,8 +14,16 @@ const jsSources = jsFiles.map(file => ({
 const eventAttributes = [...html.matchAll(/<[^>]+\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*')/gi)];
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
   .filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].trim());
-const styleBlocks = [...html.matchAll(/<style\b/gi)].length;
-const styleAttributes = [...html.matchAll(/\sstyle\s*=\s*(?:"[^"]*"|'[^']*')/gi)].length;
+const styleBlockFindings = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)].map(match => ({
+  line: html.slice(0, match.index).split('\n').length,
+  chars: match[1].length
+}));
+const styleAttributeFindings = [...html.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map(match => ({
+  line: html.slice(0, match.index).split('\n').length,
+  value: (match[1] ?? match[2] ?? '').trim().slice(0, 140)
+}));
+const styleBlocks = styleBlockFindings.length;
+const styleAttributes = styleAttributeFindings.length;
 const generatedEventAttributes = jsSources.reduce((total, item) =>
   total + [...item.source.matchAll(/\son[a-z][a-z0-9_-]*\s*=/gi)].length, 0);
 const eventAttributeSetters = jsSources.reduce((total, item) =>
@@ -56,7 +64,13 @@ console.log('Generated-JS event attribute patterns: ' + generatedEventAttributes
 console.log('Dynamic setAttribute event handlers: ' + eventAttributeSetters);
 console.log('Inline script blocks: ' + inlineScripts.length);
 console.log('Inline style blocks: ' + styleBlocks);
+for (const finding of styleBlockFindings) {
+  console.log('- index.html:' + finding.line + ' [style block, ' + finding.chars + ' characters]');
+}
 console.log('Inline style attributes: ' + styleAttributes);
+for (const finding of styleAttributeFindings) {
+  console.log('- index.html:' + finding.line + ' [style attribute] ' + finding.value);
+}
 console.log('innerHTML/outerHTML assignments: ' + htmlSinks);
 console.log('document.write() calls: ' + documentWrites);
 console.log('DOM HTML insertion locations: ' + domHtmlFindings.length);
