@@ -10,7 +10,11 @@
         'add-library-plant': () => window.addPlantToPersonalLibrary?.(),
         'refresh-admin-users': () => window.refreshFloraAdminUsers?.(),
         'close-profile-saved': () => window.closeProfilePreferencesSavedModal?.(),
-        'close-scanner-saved': () => window.closeScannerPreferenceSavedModal?.()
+        'close-scanner-saved': () => window.closeScannerPreferenceSavedModal?.(),
+        'close-growing-picker': control => {
+            const details = control.closest('details');
+            if (details) details.open = false;
+        }
     };
 
     document.addEventListener('click', event => {
