@@ -179,7 +179,7 @@ const duplicateCspAuditTests = [
   { policy: "default-src 'self'; img-src https:; img-src 'none'", expected: ['img-src'] }
 ];
 for (const test of duplicateCspAuditTests) {
-  const names = test.policy.split(';').map(part => part.trim().split(/\\s+/)[0].toLowerCase()).filter(Boolean);
+  const names = test.policy.split(';').map(part => part.trim().split(/\s+/)[0].toLowerCase()).filter(Boolean);
   const duplicates = [...new Set(names.filter((name, index) => names.indexOf(name) !== index))];
   if (JSON.stringify(duplicates) !== JSON.stringify(test.expected)) {
     failures.push('CSP duplicate-directive audit self-check failed.');
