@@ -1236,7 +1236,7 @@
                     // Reapply scanner UI so the header pill and controls match that account.
                     applyScannerPreference();
                     if (isFloraInviteFlow) showFloraInviteSessionState(session);
-                    subscribeToPlantLocationChanges();
+                    if (navigator.onLine) subscribeToPlantLocationChanges();
                     updateAuthUI(true, currentUser.email);
                     if (offlineSessionRestore || !navigator.onLine) {
                         // The locally cached garden was rendered above. Keep the app usable
@@ -1249,11 +1249,10 @@
                     if (offlineSessionRestore || !navigator.onLine) {
                         renderPlantLocationControls();
                         renderPlants();
-                        return;
-                    }
-                    // Profile, plants and locations are independent requests. Start them
-                    // together instead of serialising three network round-trips.
-                    const restoredUserId = currentUser.id;
+                    } else {
+                        // Profile, plants and locations are independent requests. Start them
+                        // together instead of serialising three network round-trips.
+                        const restoredUserId = currentUser.id;
                     const profileTask = loadBrandingSettingsFromCloud().then(isValid => {
                         if (isValid === false) handleInvalidRestoredSession(restoredUserId);
                     }).catch(error => {
@@ -1275,6 +1274,7 @@
                         const pendingSync = await syncPendingFloraChanges();
                         if (pendingSync && restoreGeneration === floraAuthRestoreGeneration) recordGROnoteCloudSync();
                     }).catch(error => console.warn('GROnote background location refresh failed:', error));
+                    }
                 } else {
                     currentUser = null;
                     resetFloraAccountStateForSignedOut();
