@@ -180,6 +180,13 @@ requireCspSource('object-src', "'none'");
 requireCspSource('base-uri', "'self'");
 requireCspSource('form-action', "'self'");
 requireCspSource('script-src', "'self'");
+const allowedScriptSources = ["'self'", 'https://cdn.jsdelivr.net'];
+const configuredScriptSources = cspDirectives.get('script-src') || [];
+if (configuredScriptSources.length !== allowedScriptSources.length ||
+    !allowedScriptSources.every(source => configuredScriptSources.includes(source))) {
+  failures.push("CSP script-src must contain only 'self' and the approved jsDelivr origin.");
+}
+
 requireCspSource('frame-src', "'none'");
 if (/'unsafe-eval'/i.test(csp)) failures.push("CSP must not allow 'unsafe-eval'.");
 const scriptSources = cspDirectives.get('script-src') || [];
