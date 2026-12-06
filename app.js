@@ -2886,12 +2886,13 @@
             // Pin every write to the account that initiated it. Authentication can
             // change while a photo upload or other network request is in flight.
             const requestedUserId = currentUser.id;
+            const requestedClient = supabaseClient;
             try {
                 if (plant.customIconUrl && plant.customIconUrl.startsWith('data:') && !plant.customIconPath) {
                     plant.customIconPath = await uploadJournalPhoto(plant.customIconUrl, plant.id, 'plant-icon', 0);
                 }
-                if (!currentUser || currentUser.id !== requestedUserId) return false;
-                const { error } = await supabaseClient.from('plants').upsert({
+                if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return false;
+                const { error } = await requestedClient.from('plants').upsert({
                     id: plant.id,
                     user_id: requestedUserId,
                     name: plant.name,
@@ -2917,7 +2918,7 @@
                     nfc_tag_linked: !!plant.nfcTagLinked,
                     qr_code_value: plant.qrCodeValue || null
                 });
-                if (!currentUser || currentUser.id !== requestedUserId) return false;
+                if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return false;
                 if (error) {
                     console.error("Failed to sync plant to cloud:", error);
                     updateSyncBadge('local', 'Cloud Save Failed');
@@ -2927,14 +2928,15 @@
                 }
                 if (plant.customIconPath) {
                     plant.customIconUrl = await createJournalPhotoUrl(plant.customIconPath);
-                    if (!currentUser || currentUser.id !== requestedUserId) return false;
+                    if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return false;
                     saveLocalPlantsForCurrentUser(plants);
                 }
+                if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return false;
                 updateSyncBadge('cloud', 'Cloud Synced');
                 return true;
             } catch (err) {
                 console.error("Failed to sync plant to cloud:", err);
-                if (currentUser && currentUser.id === requestedUserId) {
+                if (currentUser && currentUser.id === requestedUserId && supabaseClient === requestedClient) {
                     updateSyncBadge('local', 'Cloud Save Failed');
                     markFloraSyncPending();
                     alert("Your plant was saved on this device, but cloud sync failed. Check your connection and Supabase database settings.");
@@ -3024,8 +3026,9 @@
                 return false;
             }
             const requestedUserId = currentUser.id;
+            const requestedClient = supabaseClient;
             try {
-                const { error } = await supabaseClient.from('plant_logs').upsert({
+                const { error } = await requestedClient.from('plant_logs').upsert({
                     id: log.id,
                     plant_id: plantId,
                     user_id: requestedUserId,
@@ -3039,12 +3042,13 @@
                     feed_reminder_unit: log.feedReminderUnit || 'days'
                 });
                 if (error) throw error;
+                if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return false;
             } catch (err) {
                 console.error("Failed to sync log to cloud:", err);
-                if (currentUser && currentUser.id === requestedUserId) markFloraSyncPending();
+                if (currentUser && currentUser.id === requestedUserId && supabaseClient === requestedClient) markFloraSyncPending();
                 return false;
             }
-            return !!currentUser && currentUser.id === requestedUserId;
+            return !!currentUser && currentUser.id === requestedUserId && supabaseClient === requestedClient;
         }
 
         async function deleteLogFromCloud(logId) {
@@ -4073,20 +4077,21 @@
             if (pending.locationsDirty) return;
             if (!supabaseClient || !currentUser) return;
             const requestedUserId = currentUser.id;
+            const requestedClient = supabaseClient;
             try {
-                const { data, error } = await supabaseClient
+                const { data, error } = await requestedClient
                     .from('user_plant_locations')
                     .select('locations')
-                    .eq('user_id', currentUser.id)
+                    .eq('user_id', requestedUserId)
                     .maybeSingle();
                 if (error) throw error;
-                if (!currentUser || currentUser.id !== requestedUserId) return;
+                if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return;
 
                 if (!data || !data.locations) {
                     // No cloud row means this account has not synced locations yet. Keep its
                     // already-loaded account-scoped local values and seed the cloud from them.
                     const saved = await savePlantLocationsToCloud();
-                    if (!currentUser || currentUser.id !== requestedUserId) return;
+                    if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return;
                     if (!saved) throw new Error('Could not initialise this account’s growing locations in the cloud.');
                 } else {
                     // Older cloud records may not yet contain every location setting. Preserve this device's
@@ -4136,12 +4141,12 @@
                     }
                     if (needsLocationSettingsBackfill) {
                         const backfilled = await savePlantLocationsToCloud();
-                        if (!currentUser || currentUser.id !== requestedUserId) return;
+                        if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return;
                         if (!backfilled) throw new Error('Could not backfill all growing-location settings to the cloud.');
                     }
                 }
             } catch (err) {
-                if (!currentUser || currentUser.id !== requestedUserId) return;
+                if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return;
                 console.error('Failed to load growing locations from cloud:', err);
                 updateSyncBadge('local', 'Location Sync Failed');
                 alert('Could not load your growing locations from the cloud. Your device copy is still available. Check the user_plant_locations table and its access policies in Supabase.');
@@ -4151,6 +4156,7 @@
         async function savePlantLocationsToCloud() {
             if (!supabaseClient || !currentUser) return false;
             const requestedUserId = currentUser.id;
+            const requestedClient = supabaseClient;
             // Snapshot this account's state before the network request; an account switch
             // must never cause an in-flight save to pick up the next gardener's data.
             const locationsSnapshot = {
@@ -4162,7 +4168,7 @@
                 coordinates: { ...locationCoordinates }, postcodeLocks: { ...locationPostcodeLocks }
             };
             try {
-                const { error } = await supabaseClient
+                const { error } = await requestedClient
                     .from('user_plant_locations')
                     .upsert({
                         user_id: requestedUserId,
@@ -4170,15 +4176,17 @@
                         updated_at: new Date().toISOString()
                     }, { onConflict: 'user_id' });
                 if (error) throw error;
-                if (!currentUser || currentUser.id !== requestedUserId) return false;
+                if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return false;
                 const queue = getFloraSyncQueue();
                 queue.locationsDirty = false;
                 saveFloraSyncQueue(queue);
                 return true;
             } catch (err) {
                 console.error('Failed to save growing locations to cloud:', err);
-                updateSyncBadge('local', 'Location Sync Failed');
-                alert('Your location list is saved on this device, but cloud sync failed: ' + (err.message || 'Unknown Supabase error') + '.');
+                if (currentUser && currentUser.id === requestedUserId && supabaseClient === requestedClient) {
+                    updateSyncBadge('local', 'Location Sync Failed');
+                    alert('Your location list is saved on this device, but cloud sync failed: ' + (err.message || 'Unknown Supabase error') + '.');
+                }
                 return false;
             }
         }
