@@ -3,9 +3,14 @@ import path from 'node:path';
 
 const root = process.cwd();
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const jsFiles = ['app.js', 'service-worker.js', ...fs.readdirSync(path.join(root, 'scripts'))
-  .filter(name => name.endsWith('.js'))
-  .map(name => path.join('scripts', name))];
+const jsFiles = [
+  'app.js',
+  'service-worker.js',
+  'tailwind.config.js',
+  ...fs.readdirSync(path.join(root, 'scripts'))
+    .filter(name => /\\.(?:js|mjs)$/.test(name) && name !== 'security-audit.mjs')
+    .map(name => path.join('scripts', name))
+];
 const jsSources = jsFiles.map(file => ({
   file,
   source: fs.readFileSync(path.join(root, file), 'utf8')
