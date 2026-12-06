@@ -434,18 +434,51 @@ report('Service worker cache-boundary rules checked', serviceWorkerCacheBoundary
 report('Service worker exact CDN cache URLs checked', serviceWorkerCdnAllowlist.length);
 
 const checkedRefs = new Set();
-for (const ref of localScriptRefs) {
-  if (/^(?:https?:)?\/\//i.test(ref) || /^(?:data:|blob:)/i.test(ref)) continue;
+const resolveLocalScriptReference = (ref) => {
   let relative;
   try {
-    relative = decodeURIComponent(ref.split('?')[0].replace(/^\.\//, '').replace(/^\//, ''));
+    relative = decodeURIComponent(ref.split(/[?#]/, 1)[0]);
   } catch {
-    failures.push('Invalid encoded local JavaScript reference: ' + ref);
+    return { error: 'invalid encoding' };
+  }
+  if (!relative || relative.includes('\\\\') || relative.includes('\\0')) {
+    return { error: 'invalid local path' };
+  }
+  const normalized = relative.replace(/^\.\//, '').replace(/^\//, '');
+  const resolved = path.resolve(root, normalized);
+  const relativeToRoot = path.relative(root, resolved);
+  if (!relativeToRoot || relativeToRoot === '..' ||
+      relativeToRoot.startsWith('..' + path.sep) || path.isAbsolute(relativeToRoot)) {
+    return { error: 'path escapes the repository' };
+  }
+  return { relative: relativeToRoot, resolved };
+};
+const localScriptReferenceAuditTests = [
+  { ref: './app.js?v=1', valid: true },
+  { ref: '/scripts/login.js', valid: true },
+  { ref: '../outside.js', valid: false },
+  { ref: '%2e%2e/outside.js', valid: false },
+  { ref: 'scripts%2f..%2f..%2foutside.js', valid: false },
+  { ref: 'scripts\\\\outside.js', valid: false }
+];
+for (const test of localScriptReferenceAuditTests) {
+  const result = resolveLocalScriptReference(test.ref);
+  if ((!!result.relative) !== test.valid) {
+    failures.push('Local JavaScript path traversal audit self-check failed for: ' + test.ref);
+    break;
+  }
+}
+for (const ref of localScriptRefs) {
+  if (/^(?:https?:)?\/\//i.test(ref) || /^(?:data:|blob:)/i.test(ref)) continue;
+  const result = resolveLocalScriptReference(ref);
+  if (result.error) {
+    failures.push('Unsafe local JavaScript reference (' + result.error + '): ' + ref);
     continue;
   }
-  if (!relative || checkedRefs.has(relative)) continue;
+  const { relative, resolved } = result;
+  if (checkedRefs.has(relative)) continue;
   checkedRefs.add(relative);
-  if (!fs.existsSync(path.join(root, relative))) failures.push('Local JavaScript reference does not exist: ' + ref);
+  if (!fs.existsSync(resolved)) failures.push('Local JavaScript reference does not exist: ' + ref);
 }
 report('Local JavaScript references checked', checkedRefs.size);
 
