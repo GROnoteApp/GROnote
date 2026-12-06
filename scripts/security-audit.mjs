@@ -519,6 +519,36 @@ const manifestIconRefs = Array.isArray(webManifest?.icons)
   ? webManifest.icons.map(icon => icon?.src).filter(value => typeof value === 'string')
   : [];
 if (!manifestIconRefs.length) failures.push('PWA manifest must define at least one icon source.');
+
+const manifestBaseUrl = new URL('https://gronote.invalid/');
+for (const field of ['start_url', 'scope', 'id']) {
+  const value = webManifest?.[field];
+  if (typeof value !== 'string' || !value.trim()) {
+    failures.push('PWA manifest must define a non-empty ' + field + '.');
+    continue;
+  }
+  try {
+    const resolved = new URL(value, manifestBaseUrl);
+    if (resolved.origin !== manifestBaseUrl.origin || resolved.username || resolved.password ||
+        resolved.search || resolved.hash) {
+      failures.push('PWA manifest ' + field + ' must be a same-origin local path without credentials, query or fragment.');
+    }
+  } catch {
+    failures.push('PWA manifest ' + field + ' must be a valid URL.');
+  }
+}
+try {
+  const startUrl = new URL(webManifest.start_url, manifestBaseUrl);
+  const scopeUrl = new URL(webManifest.scope, manifestBaseUrl);
+  if (startUrl.origin === scopeUrl.origin && !startUrl.pathname.startsWith(scopeUrl.pathname)) {
+    failures.push('PWA manifest start_url must remain within its declared scope.');
+  }
+} catch {
+  // The individual field checks above report malformed values.
+}
+if (!['standalone', 'fullscreen', 'minimal-ui', 'browser'].includes(webManifest?.display)) {
+  failures.push('PWA manifest display mode must be a recognised value.');
+}
 for (const ref of manifestIconRefs) {
   if (/^(?:https?:)?\/\//i.test(ref) || /^(?:data:|blob:)/i.test(ref)) {
     failures.push('PWA manifest icons must use reviewed local resources: ' + ref);
