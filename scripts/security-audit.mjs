@@ -538,7 +538,7 @@ const localAppShellRefs = [...(appShellBlock?.[1] || '').matchAll(/["']([^"']+)[
   .map(match => match[1]);
 const checkedAppShellResources = new Set();
 for (const ref of localAppShellRefs) {
-  if (/^(?:https?:)?\\/\\//i.test(ref)) continue;
+  if (ref.startsWith('http://') || ref.startsWith('https://') || ref.startsWith('//')) continue;
   const localRef = ref === './' || ref === '/' ? './index.html' : ref;
   const result = resolveLocalScriptReference(localRef);
   if (result.error) {
