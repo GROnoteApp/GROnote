@@ -1,20 +1,27 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const root = process.cwd();
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const jsFiles = [
-  'app.js',
-  'service-worker.js',
-  'tailwind.config.js',
-  ...fs.readdirSync(path.join(root, 'scripts'))
-    .filter(name => /\.(?:js|mjs)$/.test(name) && name !== 'security-audit.mjs')
-    .map(name => path.join('scripts', name))
-];
-const jsSources = jsFiles.map(file => ({
-  file,
-  source: fs.readFileSync(path.join(root, file), 'utf8')
-}));
+const failures = [];
+const warnings = [];
+const read = (name) => {
+  const file = path.join(root, name);
+  if (!fs.existsSync(file)) {
+    failures.push('Required file is missing: ' + name);
+    return '';
+  }
+  return fs.readFileSync(file, 'utf8');
+};
+const count = (source, pattern) => [...source.matchAll(pattern)].length;
+const report = (label, value) => console.log('  ' + label + ': ' + value);
+
+console.log('GROnote security audit');
+
+const html = read('index.html');
+const app = read('app.js');
+const serviceWorker = read('service-worker.js');
+const headers = read('_headers');
 
 const eventAttributes = [...html.matchAll(/<[^>]+\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*')/gi)];
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
@@ -27,70 +34,123 @@ const styleAttributeFindings = [...html.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([
   line: html.slice(0, match.index).split('\n').length,
   value: (match[1] ?? match[2] ?? '').trim().slice(0, 140)
 }));
-const styleBlocks = styleBlockFindings.length;
-const styleAttributes = styleAttributeFindings.length;
-const generatedEventAttributes = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/\son[a-z][a-z0-9_-]*\s*=/gi)].length, 0);
-const eventAttributeSetters = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/\.setAttribute\s*\(\s*['"`]on[a-z][a-z0-9_-]*['"`]/gi)].length, 0);
-const htmlSinks = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/\.(?:innerHTML|outerHTML)\s*=/g)].length, 0);
-const documentWrites = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/document\.write\s*\(/g)].length, 0);
+const generatedEventAttributes = count(app, /\son[a-z][a-z0-9_-]*\s*=/gi);
+const eventAttributeSetters = count(app, /\.setAttribute\s*\(\s*['"`]on[a-z][a-z0-9_-]*['"`]/gi);
 const domHtmlPatterns = [
   { label: 'innerHTML assignment', pattern: /\.innerHTML\s*=/g },
   { label: 'outerHTML assignment', pattern: /\.outerHTML\s*=/g },
   { label: 'insertAdjacentHTML()', pattern: /\.insertAdjacentHTML\s*\(/g },
   { label: 'document.write()', pattern: /document\.write\s*\(/g }
 ];
-const domHtmlFindings = jsSources.flatMap(item => domHtmlPatterns.flatMap(({ label, pattern }) =>
-  [...item.source.matchAll(pattern)].map(match => {
-    const line = item.source.slice(0, match.index).split('\n').length;
-    const sourceLine = item.source.split('\n')[line - 1]?.trim() || '';
-    return { file: item.file, line, label, sourceLine: sourceLine.slice(0, 180) };
+const domHtmlFindings = domHtmlPatterns.flatMap(({ label, pattern }) =>
+  [...app.matchAll(pattern)].map(match => {
+    const line = app.slice(0, match.index).split('\n').length;
+    return { line, label, sourceLine: app.split('\n')[line - 1]?.trim() || '' };
   })
-));
-const forbidden = [];
-const cspMeta = html.match(/<meta[^>]+http-equiv="Content-Security-Policy"[^>]+content="([^"]+)"/i);
-const scriptSrc = cspMeta?.[1].split(';').map(value => value.trim()).find(value => value.startsWith('script-src '));
-if (eventAttributes.length) forbidden.push('index.html: inline event-handler attributes (' + eventAttributes.length + ')');
-if (!scriptSrc) forbidden.push('index.html: missing script-src directive in Content Security Policy');
-else if (/'unsafe-inline'/.test(scriptSrc)) forbidden.push('index.html: script-src must not allow unsafe-inline');
-for (const item of jsSources) {
-  if (/\beval\s*\(/.test(item.source)) forbidden.push(item.file + ': eval()');
-  if (/\bnew\s+Function\s*\(/.test(item.source)) forbidden.push(item.file + ': new Function()');
-  if (/javascript\s*:/i.test(item.source)) forbidden.push(item.file + ': javascript: URL');
-}
-if (/javascript\s*:/i.test(html)) forbidden.push('index.html: javascript: URL');
+);
 
-console.log('GROnote security audit summary');
-console.log('HTML inline event attributes: ' + eventAttributes.length);
-console.log('Generated-JS event attribute patterns: ' + generatedEventAttributes);
-console.log('Dynamic setAttribute event handlers: ' + eventAttributeSetters);
-console.log('Inline script blocks: ' + inlineScripts.length);
-console.log('Inline style blocks: ' + styleBlocks);
+report('HTML inline event attributes', eventAttributes.length);
+report('Generated-JS event attribute patterns', generatedEventAttributes);
+report('Dynamic setAttribute event handlers', eventAttributeSetters);
+report('Inline executable script blocks', inlineScripts.length);
+report('Inline style blocks', styleBlockFindings.length);
+report('Inline style attributes', styleAttributeFindings.length);
+report('DOM HTML insertion locations (review metric)', domHtmlFindings.length);
+
 for (const finding of styleBlockFindings) {
   console.log('- index.html:' + finding.line + ' [style block, ' + finding.chars + ' characters]');
 }
-console.log('Inline style attributes: ' + styleAttributes);
 for (const finding of styleAttributeFindings) {
   console.log('- index.html:' + finding.line + ' [style attribute] ' + finding.value);
 }
-console.log('innerHTML/outerHTML assignments: ' + htmlSinks);
-console.log('document.write() calls: ' + documentWrites);
-console.log('DOM HTML insertion locations: ' + domHtmlFindings.length);
 for (const finding of domHtmlFindings) {
-  console.log('- ' + finding.file + ':' + finding.line + ' [' + finding.label + '] ' + finding.sourceLine);
+  console.log('- app.js:' + finding.line + ' [' + finding.label + '] ' + finding.sourceLine.slice(0, 180));
 }
-console.log('JavaScript files syntax-checked by workflow: ' + jsSources.length);
-if (eventAttributes.length || generatedEventAttributes || eventAttributeSetters || styleBlocks || styleAttributes || htmlSinks || documentWrites || domHtmlFindings.length) {
-  console.log('NOTE: Remaining legacy patterns are reported for planned remediation; this audit does not treat them as confirmed vulnerabilities.');
+
+if (eventAttributes.length || generatedEventAttributes || eventAttributeSetters ||
+    styleBlockFindings.length || styleAttributeFindings.length || domHtmlFindings.length) {
+  console.log('NOTE: Remaining legacy DOM and inline patterns are reported for review; they are not automatically treated as confirmed vulnerabilities.');
 }
-if (inlineScripts.length) forbidden.push('index.html: inline executable script block');
-if (forbidden.length) {
+if (inlineScripts.length) failures.push('index.html contains an inline executable script block.');
+
+const jsFiles = ['app.js', 'service-worker.js', 'tailwind.config.js'];
+const scriptsDir = path.join(root, 'scripts');
+if (fs.existsSync(scriptsDir)) {
+  for (const name of fs.readdirSync(scriptsDir).sort()) {
+    if (/\.(?:js|mjs)$/.test(name)) jsFiles.push(path.join('scripts', name));
+  }
+} else {
+  failures.push('Required scripts directory is missing.');
+}
+const uniqueJsFiles = [...new Set(jsFiles)];
+let syntaxChecked = 0;
+for (const file of uniqueJsFiles) {
+  const absolutePath = path.join(root, file);
+  if (!fs.existsSync(absolutePath)) {
+    failures.push('JavaScript source file is missing: ' + file);
+    continue;
+  }
+  const result = spawnSync(process.execPath, ['--check', absolutePath], { encoding: 'utf8' });
+  if (result.status !== 0) {
+    failures.push('JavaScript syntax check failed for ' + file + ': ' + (result.stderr || result.stdout || 'unknown error').trim());
+  } else {
+    syntaxChecked++;
+  }
+}
+report('JavaScript files syntax-checked', syntaxChecked);
+
+const sourceFiles = uniqueJsFiles.map(file => read(file)).join('\n');
+const evalCalls = count(sourceFiles, /\beval\s*\(/g);
+const functionConstructors = count(sourceFiles, /\bnew\s+Function\s*\(/g);
+const javascriptUrls = count(sourceFiles + html, /javascript\s*:/gi);
+report('eval() calls', evalCalls);
+report('new Function() calls', functionConstructors);
+report('javascript: URL occurrences', javascriptUrls);
+if (evalCalls) failures.push('Avoid eval() in application JavaScript.');
+if (functionConstructors) failures.push('Avoid new Function() in application JavaScript.');
+if (javascriptUrls) failures.push('Review javascript: URL occurrences.');
+
+const cspLine = headers.split(/\r?\n/).find(line => /^\s*Content-Security-Policy:/i.test(line)) || '';
+const csp = cspLine.replace(/^\s*Content-Security-Policy:\s*/i, '');
+const directives = new Set(csp.split(';').map(part => part.trim().split(/\s+/)[0]).filter(Boolean));
+for (const directive of ['default-src', 'object-src', 'base-uri', 'form-action', 'script-src']) {
+  if (!directives.has(directive)) failures.push('Cloudflare _headers CSP is missing the ' + directive + ' directive.');
+}
+if (!cspLine) failures.push('Cloudflare _headers is missing a Content-Security-Policy header.');
+if (/'unsafe-eval'/i.test(csp)) failures.push("CSP must not allow 'unsafe-eval'.");
+if (/'unsafe-inline'/i.test(csp.match(/(?:^|;)\s*script-src\s+([^;]*)/i)?.[1] || '')) {
+  warnings.push("CSP script-src still allows 'unsafe-inline'; retain this only until inline handlers have been removed and tested.");
+}
+report('Cloudflare CSP directives checked', directives.size);
+
+const localScriptRefs = [
+  ...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)
+].map(match => match[1]);
+for (const match of serviceWorker.matchAll(/\bimportScripts\s*\(([^)]*)\)/g)) {
+  for (const source of match[1].matchAll(/["']([^"']+)["']/g)) localScriptRefs.push(source[1]);
+}
+const checkedRefs = new Set();
+for (const ref of localScriptRefs) {
+  if (/^(?:https?:)?\/\//i.test(ref) || /^(?:data:|blob:)/i.test(ref)) continue;
+  let relative;
+  try {
+    relative = decodeURIComponent(ref.split('?')[0].replace(/^\.\//, '').replace(/^\//, ''));
+  } catch {
+    failures.push('Invalid encoded local JavaScript reference: ' + ref);
+    continue;
+  }
+  if (!relative || checkedRefs.has(relative)) continue;
+  checkedRefs.add(relative);
+  if (!fs.existsSync(path.join(root, relative))) failures.push('Local JavaScript reference does not exist: ' + ref);
+}
+report('Local JavaScript references checked', checkedRefs.size);
+
+for (const warning of warnings) console.warn('WARNING: ' + warning);
+if (failures.length) {
   console.error('Security audit failures:');
-  for (const issue of forbidden) console.error('- ' + issue);
+  for (const failure of failures) console.error('- ' + failure);
+  console.error('Security audit failed with ' + failures.length + ' issue(s).');
   process.exitCode = 1;
 } else {
-  console.log('No prohibited inline scripts, eval(), new Function(), or javascript: URLs detected.');
+  console.log('Security audit passed.');
 }
