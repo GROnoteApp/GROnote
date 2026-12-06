@@ -90,6 +90,11 @@ self.addEventListener('fetch', event => {
     // Never cache Supabase API/auth/storage responses or other account-specific network data.
     if (!isAppOrigin && !isPublicLibrary) return;
 
+    // Fetch/XHR requests have an empty destination. Let them pass through untouched:
+    // they may contain account-specific data and are not part of the offline app shell.
+    // Only navigations and browser-loaded static assets are eligible for shell caching.
+    if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;
+
     // Always prefer the network for the app shell and same-origin files so a normal
     // refresh receives the latest deployed HTML, JavaScript and CSS. Use cache only offline.
     if (isAppOrigin) {
