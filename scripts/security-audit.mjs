@@ -36,7 +36,18 @@ const requireHeader = (name, expected) => {
   }
 };
 
-const eventAttributes = [...html.matchAll(/<[^>]+\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*')/gi)];
+const eventAttributePattern = /<[^>]+\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
+const eventAttributes = [...html.matchAll(eventAttributePattern)];
+const eventAttributePatternTests = [
+  '<img onerror=alert(1)>',
+  '<img onerror="alert(1)">',
+  "<img onerror='alert(1)'>"
+];
+if (!eventAttributePatternTests.every(sample =>
+  new RegExp(eventAttributePattern.source, eventAttributePattern.flags).test(sample)
+)) {
+  failures.push('HTML event-attribute audit does not detect all quoted and unquoted forms.');
+}
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
   .filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].trim());
 const styleBlockFindings = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)].map(match => ({
