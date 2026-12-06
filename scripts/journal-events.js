@@ -1,4 +1,4 @@
-/* External click handling for the static Journal controls. */
+/* External event handling for Growth Journal cards and static Journal controls. */
 (() => {
     const actions = {
         'close-journal': () => window.closeJournalModal?.(),
@@ -77,6 +77,26 @@
         if (control?.id === 'journal-icon-file-input') {
             window.handleJournalPlantIconFile?.(control);
         }
+    });
+
+    // Plant cards use delegated events so the Growth Journal still opens under
+    // the strict script-src policy (which correctly blocks inline onclick handlers).
+    document.addEventListener('click', event => {
+        const card = event.target instanceof Element
+            ? event.target.closest('.plant-card[data-gronote-journal-plant-id]')
+            : null;
+        if (!card || event.target.closest('button, a, input, select, textarea, summary, [data-gr-action]')) return;
+        const plantId = card.dataset.gronoteJournalPlantId;
+        if (plantId) window.openJournalModal?.(plantId);
+    });
+
+    document.addEventListener('keydown', event => {
+        const card = event.target;
+        if (!(card instanceof Element) || !card.matches('.plant-card[data-gronote-journal-plant-id]')) return;
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        const plantId = card.dataset.gronoteJournalPlantId;
+        if (plantId) window.openJournalModal?.(plantId);
     });
 
     document.addEventListener('click', event => {
