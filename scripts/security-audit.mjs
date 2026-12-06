@@ -339,23 +339,23 @@ if (!sameStringSet(serviceWorkerCdnAllowlist, expectedServiceWorkerCdnUrls)) {
 if (/cdn\.tailwindcss\.com|url\.hostname\s*===?\s*['"](?:cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)['"]/i.test(serviceWorker)) {
   failures.push('Service worker must not use a broad third-party CDN hostname cache rule.');
 }
-const normalizedServiceWorker = serviceWorker.replace(/\\s+/g, ' ');
+const normalizedServiceWorker = serviceWorker.replace(/\s+/g, ' ');
 const serviceWorkerCacheBoundaryRules = [
   {
     label: 'ignore non-GET requests',
-    pattern: /if \\(request\\.method !== 'GET'\\) return;/
+    pattern: /if \(request\.method !== 'GET'\) return;/
   },
   {
     label: 'bypass unapproved third-party origins',
-    pattern: /if \\(!isAppOrigin && !isPublicLibrary\\) return;/
+    pattern: /if \(!isAppOrigin && !isPublicLibrary\) return;/
   },
   {
     label: 'bypass same-origin fetch and XHR requests',
-    pattern: /if \\(isAppOrigin && request\\.mode !== 'navigate' && request\\.destination === ''\\) return;/
+    pattern: /if \(isAppOrigin && request\.mode !== 'navigate' && request\.destination === ''\) return;/
   },
   {
     label: 'keep account-specific Supabase network data out of caches',
-    pattern: /Never cache Supabase API\\/auth\\/storage responses/
+    pattern: /Never cache Supabase API\/auth\/storage responses/
   }
 ];
 const missingCacheBoundaryRules = serviceWorkerCacheBoundaryRules
