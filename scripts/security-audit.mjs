@@ -464,6 +464,10 @@ if (/cdn\.tailwindcss\.com|url\.hostname\s*===?\s*['"](?:cdnjs\.cloudflare\.com|
 const normalizedServiceWorker = serviceWorker.replace(/\s+/g, ' ');
 const serviceWorkerCacheBoundaryRules = [
   {
+    label: 'cache only successful same-origin basic responses without private or no-store directives',
+    pattern: /const isSafeAppShellResponse = \(response\) =>[\s\S]*?response\.type !== 'basic'[\s\S]*?new URL\(response\.url\)\.origin !== self\.location\.origin[\s\S]*?private\|no-store[\s\S]*?if \(isSafeAppShellResponse\(response\)\)/
+  },
+  {
     label: 'ignore non-GET requests',
     pattern: /if \(request\.method !== 'GET'\) return;/
   },
