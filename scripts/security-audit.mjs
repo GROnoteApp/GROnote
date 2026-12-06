@@ -212,7 +212,8 @@ const exactCspSourceAllowlist = {
     'blob:',
     'https://symklyxbcztdsmktvhgj.supabase.co',
     'https://raw.githubusercontent.com',
-    'https://commons.wikimedia.org'
+    'https://commons.wikimedia.org',
+    'https://upload.wikimedia.org'
   ],
   'connect-src': [
     "'self'",
