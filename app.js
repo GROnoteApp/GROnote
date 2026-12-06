@@ -605,7 +605,10 @@
         let backgroundGardenRefreshPromise = null;
 
         async function refreshPlantLocationsFromCloud() {
-            if (!supabaseClient || !currentUser || !navigator.onLine) return;
+            const requestedUserId = currentUser?.id;
+            const requestedClient = supabaseClient;
+            if (!requestedClient || !requestedUserId || !navigator.onLine) return;
+            const isRequestCurrent = () => currentUser?.id === requestedUserId && supabaseClient === requestedClient;
             // Returning to the browser tab triggers a background data refresh.
             // This refresh must never navigate between app sections: the user may
             // currently be reading Settings, so leave the active view untouched.
@@ -621,8 +624,10 @@
             backgroundGardenRefreshPromise = (async () => {
                 try {
                     await fetchPlantsFromCloudOrLocal();
+                    if (!isRequestCurrent()) return;
                     await fetchPlantLocationsFromCloudOrLocal();
-                    localStorage.setItem('flora_last_user_id', currentUser.id);
+                    if (!isRequestCurrent()) return;
+                    localStorage.setItem('flora_last_user_id', requestedUserId);
                     renderPlantLocationControls();
                     // Reapply the locally saved location visibility state after the
                     // cloud data refresh, then render the Plants screen from that state.
@@ -2360,10 +2365,11 @@
         }
 
         async function createJournalPhotoUrl(path, forceRefresh = false) {
-            if (!supabaseClient || !path || path.startsWith('data:') || path.startsWith('blob:')) return path;
-
+            const requestedClient = supabaseClient;
             const requestedUserId = currentUser?.id;
+            if (!requestedClient || !path || path.startsWith('data:') || path.startsWith('blob:')) return path;
             if (!requestedUserId) return '';
+
             const cacheId = getJournalPhotoUrlCacheId(path);
             const now = Date.now();
             if (!forceRefresh) {
@@ -2375,7 +2381,7 @@
             }
 
             const request = (async () => {
-                const { data, error } = await supabaseClient.storage.from(JOURNAL_PHOTO_BUCKET)
+                const { data, error } = await requestedClient.storage.from(JOURNAL_PHOTO_BUCKET)
                     .createSignedUrl(path, JOURNAL_PHOTO_SIGNED_URL_TTL);
                 if (error) {
                     console.error('Could not create journal photo URL:', error);
@@ -2383,7 +2389,7 @@
                 }
                 // A request started by a previous account must not repopulate its
                 // private signed-URL cache after that account has signed out.
-                if (currentUser?.id !== requestedUserId) return '';
+                if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return '';
 
                 const signedUrl = data.signedUrl;
                 try {
