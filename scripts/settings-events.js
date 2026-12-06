@@ -12,7 +12,9 @@
         'close-profile-saved': () => window.closeProfilePreferencesSavedModal?.(),
         'close-scanner-saved': () => window.closeScannerPreferenceSavedModal?.(),
         'close-growing-picker': control => {
-            const details = control.closest('details');
+            const details = control.closest('details#plant-medium-dropdown, details#plant-setup-dropdown')
+                || document.getElementById('plant-medium-dropdown')
+                || document.getElementById('plant-setup-dropdown');
             if (details) details.open = false;
         }
     };
@@ -20,8 +22,12 @@
     document.addEventListener('click', event => {
         const target = event.target instanceof Element ? event.target.closest('[data-gr-settings-action]') : null;
         if (!target) return;
-        clickActions[target.dataset.grSettingsAction]?.();
-    });
+        if (target.dataset.grSettingsAction === 'close-growing-picker') {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        clickActions[target.dataset.grSettingsAction]?.(target);
+    }, true);
 
     document.addEventListener('change', event => {
         const target = event.target;
