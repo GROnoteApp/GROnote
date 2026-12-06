@@ -3760,7 +3760,7 @@
             const raw = String(value || '').trim();
             // Offline plant photos are cropped by canvas as JPEG data URLs.
             // Cloud photos must be signed URLs from this project's Storage endpoint.
-            if (/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(raw)) return raw;
+            if (/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(raw)) return raw;
             return safeJournalPhotoUrl(raw);
         }
 
