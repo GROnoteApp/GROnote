@@ -28,7 +28,7 @@ jobs:
           npm install --no-save sharp@0.35.6
           node -e "require('sharp')('gronote-app-icon-192.svg').resize(192, 192, { fit: 'fill' }).png().toFile('gronote-app-icon-192.png').then(() => console.log('Created 192 x 192 PNG'))"
       - name: Commit generated icon
-        uses: stefanzweifel/git-auto-commit-action@778341af668090896ca464160c2def5d1d1a3eb0 # v6.0.1
+        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
         with:
           commit_message: 'Add rendered 192px Android PWA icon'
           file_pattern: gronote-app-icon-192.png
