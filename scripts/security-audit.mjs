@@ -17,9 +17,9 @@ const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*
 const styleBlocks = [...html.matchAll(/<style\b/gi)].length;
 const styleAttributes = [...html.matchAll(/\sstyle\s*=\s*(?:"[^"]*"|'[^']*')/gi)].length;
 const generatedEventAttributes = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/\\son[a-z][a-z0-9_-]*\\s*=/gi)].length, 0);
+  total + [...item.source.matchAll(/\son[a-z][a-z0-9_-]*\s*=/gi)].length, 0);
 const eventAttributeSetters = jsSources.reduce((total, item) =>
-  total + [...item.source.matchAll(/\\.setAttribute\\s*\\(\\s*['"`]on[a-z][a-z0-9_-]*['"`]/gi)].length, 0);
+  total + [...item.source.matchAll(/\.setAttribute\s*\\(\s*['"`]on[a-z][a-z0-9_-]*['"`]/gi)].length, 0);
 const htmlSinks = jsSources.reduce((total, item) =>
   total + [...item.source.matchAll(/\.(?:innerHTML|outerHTML)\s*=/g)].length, 0);
 const documentWrites = jsSources.reduce((total, item) =>
@@ -39,7 +39,8 @@ if (/javascript\s*:/i.test(html)) forbidden.push('index.html: javascript: URL');
 
 console.log('GROnote security audit summary');
 console.log('HTML inline event attributes: ' + eventAttributes.length);
-console.log('Generated-JS event attribute patterns: ' + generatedEventAttributes);\nconsole.log('Dynamic setAttribute event handlers: ' + eventAttributeSetters);
+console.log('Generated-JS event attribute patterns: ' + generatedEventAttributes);
+console.log('Dynamic setAttribute event handlers: ' + eventAttributeSetters);
 console.log('Inline script blocks: ' + inlineScripts.length);
 console.log('Inline style blocks: ' + styleBlocks);
 console.log('Inline style attributes: ' + styleAttributes);
