@@ -99,20 +99,21 @@ for (const file of uniqueJsFiles) {
 }
 report('JavaScript files syntax-checked', syntaxChecked);
 
-const sourceFiles = uniqueJsFiles.map(file => read(file)).join('\n');
+const scannedJsFiles = uniqueJsFiles.filter(file => file !== path.join('scripts', 'security-audit.mjs'));
+const sourceFiles = scannedJsFiles.map(file => read(file)).join('\n');
 const evalCalls = count(sourceFiles, /\beval\s*\(/g);
 const functionConstructors = count(sourceFiles, /\bnew\s+Function\s*\(/g);
 const javascriptUrls = count(sourceFiles + html, /javascript\s*:/gi);
 report('eval() calls', evalCalls);
 report('new Function() calls', functionConstructors);
 report('javascript: URL occurrences', javascriptUrls);
-const enforceBaseline = (label, actual, maximum) => {
-  report(label + ' (tracked legacy baseline ceiling: ' + maximum + ')', actual);
-  if (actual > maximum) failures.push(label + ' increased above its tracked legacy baseline (' + actual + ' > ' + maximum + ').');
+const enforceMaximum = (label, actual, maximum) => {
+  report(label + ' (maximum allowed: ' + maximum + ')', actual);
+  if (actual > maximum) failures.push(label + ' exceeded the allowed maximum (' + actual + ' > ' + maximum + ').');
 };
-enforceBaseline('eval() calls', evalCalls, 2);
-enforceBaseline('new Function() calls', functionConstructors, 2);
-enforceBaseline('javascript: URL occurrences', javascriptUrls, 2);
+enforceMaximum('eval() calls', evalCalls, 0);
+enforceMaximum('new Function() calls', functionConstructors, 0);
+enforceMaximum('javascript: URL occurrences', javascriptUrls, 0);
 
 const cspLine = headers.split(/\r?\n/).find(line => /^\s*Content-Security-Policy:/i.test(line)) || '';
 const csp = cspLine.replace(/^\s*Content-Security-Policy:\s*/i, '');
