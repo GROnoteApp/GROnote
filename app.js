@@ -7232,23 +7232,25 @@
             const readOnly = !!(plant && plant.archivedAt);
             modal.classList.toggle('journal-compost-readonly', readOnly);
             modal.setAttribute('data-compost-readonly', readOnly ? 'true' : 'false');
-            modal.querySelectorAll('button, input, select, textarea').forEach(control => {
+            modal.querySelectorAll('button, input, select, textarea, summary').forEach(control => {
                 if (!control.hasAttribute('data-gro-original-disabled')) {
                     control.setAttribute('data-gro-original-disabled', control.disabled ? 'true' : 'false');
                 }
+                const action = control.getAttribute('data-gr-action') || '';
                 const onclick = control.getAttribute('onclick') || '';
-                const isClose = control.id === 'journal-close-button' || /closeJournalModal/.test(onclick);
-                const isPdfExport = /downloadPlantJournalPDF/.test(onclick);
-                const isCompostAction = /togglePlantArchive|promptDeletePlant/.test(onclick);
+                const isClose = control.id === 'journal-close-button' || action === 'close-journal' || /closeJournalModal/.test(onclick);
+                const isPdfExport = action === 'download-journal-pdf' || /downloadPlantJournalPDF/.test(onclick);
+                const isCompostAction = action === 'toggle-journal-plant-archive' || /togglePlantArchive/.test(onclick);
+                const isDeleteAction = action === 'delete-journal-plant' || /promptDeletePlant/.test(onclick);
                 const isOptionsToggle = control.tagName === 'SUMMARY' && control.closest('#journal-options-menu');
                 control.disabled = readOnly
-                    ? !(isClose || isPdfExport || isCompostAction || isOptionsToggle)
+                    ? !(isClose || isPdfExport || isCompostAction || isDeleteAction || isOptionsToggle)
                     : control.getAttribute('data-gro-original-disabled') === 'true';
                 if (control.tagName === 'BUTTON') {
                     if (!control.hasAttribute('data-gro-original-hidden')) {
                         control.setAttribute('data-gro-original-hidden', control.hidden ? 'true' : 'false');
                     }
-                    const keepVisibleInCompost = isClose || isPdfExport || isCompostAction;
+                    const keepVisibleInCompost = isClose || isPdfExport || isCompostAction || isDeleteAction;
                     control.hidden = readOnly
                         ? !keepVisibleInCompost
                         : control.getAttribute('data-gro-original-hidden') === 'true';
