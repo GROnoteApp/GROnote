@@ -123,8 +123,9 @@ for (const directive of ['default-src', 'object-src', 'base-uri', 'form-action',
 }
 if (!cspLine) failures.push('Cloudflare _headers is missing a Content-Security-Policy header.');
 if (/'unsafe-eval'/i.test(csp)) failures.push("CSP must not allow 'unsafe-eval'.");
-if (/'unsafe-inline'/i.test(csp.match(/(?:^|;)\s*script-src\s+([^;]*)/i)?.[1] || '')) {
-  warnings.push("CSP script-src still allows 'unsafe-inline'; retain this only until inline handlers have been removed and tested.");
+const scriptSources = csp.match(/(?:^|;)\s*script-src\s+([^;]*)/i)?.[1] || '';
+if (/'unsafe-inline'/i.test(scriptSources)) {
+  failures.push("CSP script-src must not allow 'unsafe-inline'.");
 }
 report('Cloudflare CSP directives checked', directives.size);
 
