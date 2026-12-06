@@ -482,6 +482,59 @@ for (const ref of localScriptRefs) {
 }
 report('Local JavaScript references checked', checkedRefs.size);
 
+const localResourceRefs = [
+  ...html.matchAll(/<link\b([^>]*)>/gi)
+].flatMap(([tag, attributes]) => {
+  const rel = attributes.match(/\brel\s*=\s*(["'])(.*?)\1/i)?.[2]
+    ?.toLowerCase().split(/\s+/) || [];
+  if (!['manifest', 'icon', 'apple-touch-icon', 'stylesheet'].some(value => rel.includes(value))) return [];
+  const href = attributes.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
+  return href ? [href] : [];
+});
+const checkedResources = new Set();
+for (const ref of localResourceRefs) {
+  if (/^(?:https?:)?\/\//i.test(ref) || /^(?:data:|blob:)/i.test(ref)) continue;
+  const result = resolveLocalScriptReference(ref);
+  if (result.error) {
+    failures.push('Unsafe local PWA/style resource reference (' + result.error + '): ' + ref);
+    continue;
+  }
+  if (checkedResources.has(result.relative)) continue;
+  checkedResources.add(result.relative);
+  if (!fs.existsSync(result.resolved)) {
+    const packageConfig = JSON.parse(read('package.json'));
+    const generatedByBuild = result.relative === 'tailwind.generated.css' &&
+      fs.existsSync(path.join(root, 'tailwind.input.css')) &&
+      String(packageConfig.scripts?.build || '').includes('-o ./tailwind.generated.css');
+    if (!generatedByBuild) failures.push('Local PWA/style resource does not exist: ' + ref);
+  }
+}
+let webManifest;
+try {
+  webManifest = JSON.parse(read('manifest.webmanifest'));
+} catch {
+  failures.push('manifest.webmanifest must contain valid JSON.');
+}
+const manifestIconRefs = Array.isArray(webManifest?.icons)
+  ? webManifest.icons.map(icon => icon?.src).filter(value => typeof value === 'string')
+  : [];
+if (!manifestIconRefs.length) failures.push('PWA manifest must define at least one icon source.');
+for (const ref of manifestIconRefs) {
+  if (/^(?:https?:)?\/\//i.test(ref) || /^(?:data:|blob:)/i.test(ref)) {
+    failures.push('PWA manifest icons must use reviewed local resources: ' + ref);
+    continue;
+  }
+  const result = resolveLocalScriptReference(ref);
+  if (result.error) {
+    failures.push('Unsafe PWA manifest icon reference (' + result.error + '): ' + ref);
+  } else if (!fs.existsSync(result.resolved)) {
+    failures.push('PWA manifest icon resource does not exist: ' + ref);
+  }
+}
+report('Local PWA and stylesheet resources checked', checkedResources.size);
+report('PWA manifest icon resources checked', manifestIconRefs.length);
+
+
 for (const warning of warnings) console.warn('WARNING: ' + warning);
 if (failures.length) {
   console.error('Security audit failures:');
