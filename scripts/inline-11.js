@@ -44,7 +44,10 @@
         closeButton.type = 'button';
         closeButton.className = 'plant-picker-close';
         closeButton.setAttribute('aria-label', 'Close growing medium options');
-        closeButton.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+        const closeIcon = document.createElement('i');
+        closeIcon.className = 'fa-solid fa-xmark';
+        closeIcon.setAttribute('aria-hidden', 'true');
+        closeButton.appendChild(closeIcon);
         closeButton.addEventListener('click', function (event) {
             event.preventDefault();
             event.stopPropagation();
