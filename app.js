@@ -1149,18 +1149,35 @@
                 const restoreGeneration = ++floraAuthRestoreGeneration;
                 const { data: { session: storedSession } } = await supabaseClient.auth.getSession();
                 let session = storedSession;
+                // A previously authenticated gardener may reopen the app without a network
+                // connection. In that case the saved Supabase session can still identify
+                // the local account, but the remote MFA assurance endpoint cannot be reached.
+                // Permit access to that account's on-device cache only; do not treat this as
+                // a fresh authentication or attempt any cloud reads/writes while offline.
+                let offlineSessionRestore = false;
                 if (session?.user && !isFloraInviteFlow && !isGROnoteEmailVerified(session.user)) {
                     await supabaseClient.auth.signOut({ scope: 'local' });
                     session = null;
                 }
                 if (session?.user && !isFloraInviteFlow) {
-                    const mfaOk = await ensureGROnoteMfaVerified();
-                    if (!mfaOk) {
-                        session = null;
-                        currentUser = null;
-                    } else {
-                        currentUser = session.user;
-                        startGROnoteIdleProtection();
+                    try {
+                        const mfaOk = await ensureGROnoteMfaVerified();
+                        if (!mfaOk) {
+                            session = null;
+                            currentUser = null;
+                        } else {
+                            currentUser = session.user;
+                            startGROnoteIdleProtection();
+                        }
+                    } catch (mfaError) {
+                        if (!navigator.onLine) {
+                            offlineSessionRestore = true;
+                            currentUser = session.user;
+                            startGROnoteIdleProtection();
+                            console.info('GROnote restored the saved local session in offline-only mode.');
+                        } else {
+                            throw mfaError;
+                        }
                     }
                 }
 
@@ -1193,7 +1210,7 @@
                         if (!Array.isArray(plants)) plants = [];
                     } catch (_) { plants = []; }
                     applyScannerPreference();
-                    subscribeToPlantLocationChanges();
+                    if (navigator.onLine) subscribeToPlantLocationChanges();
                     renderPlantLocationControls();
                     renderPlants();
                     updateAuthUI(true, currentUser.email);
@@ -1219,12 +1236,23 @@
                     // Reapply scanner UI so the header pill and controls match that account.
                     applyScannerPreference();
                     if (isFloraInviteFlow) showFloraInviteSessionState(session);
-                    subscribeToPlantLocationChanges();
+                    if (navigator.onLine) subscribeToPlantLocationChanges();
                     updateAuthUI(true, currentUser.email);
-                    updateSyncBadge('cloud', 'Cloud Connected');
-                    // Profile, plants and locations are independent requests. Start them
-                    // together instead of serialising three network round-trips.
-                    const restoredUserId = currentUser.id;
+                    if (offlineSessionRestore || !navigator.onLine) {
+                        // The locally cached garden was rendered above. Keep the app usable
+                        // for on-device work and let the existing sync queue upload changes
+                        // when connectivity returns; never start cloud/MFA requests offline.
+                        updateSyncBadge('local', getFloraSyncQueue().dirty ? 'Offline · Changes Queued' : 'Offline · Local Only');
+                    } else {
+                        updateSyncBadge('cloud', 'Cloud Connected');
+                    }
+                    if (offlineSessionRestore || !navigator.onLine) {
+                        renderPlantLocationControls();
+                        renderPlants();
+                    } else {
+                        // Profile, plants and locations are independent requests. Start them
+                        // together instead of serialising three network round-trips.
+                        const restoredUserId = currentUser.id;
                     const profileTask = loadBrandingSettingsFromCloud().then(isValid => {
                         if (isValid === false) handleInvalidRestoredSession(restoredUserId);
                     }).catch(error => {
@@ -1246,6 +1274,7 @@
                         const pendingSync = await syncPendingFloraChanges();
                         if (pendingSync && restoreGeneration === floraAuthRestoreGeneration) recordGROnoteCloudSync();
                     }).catch(error => console.warn('GROnote background location refresh failed:', error));
+                    }
                 } else {
                     currentUser = null;
                     resetFloraAccountStateForSignedOut();
