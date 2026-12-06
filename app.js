@@ -544,12 +544,14 @@
         }
 
         async function loadBrandingSettingsFromCloud() {
-            if (!supabaseClient || !currentUser) return null;
-            const requestedUserId = currentUser.id;
+            const requestedClient = supabaseClient;
+            const requestedUserId = currentUser?.id;
+            if (!requestedClient || !requestedUserId) return null;
+            const isRequestCurrent = () => currentUser?.id === requestedUserId && supabaseClient === requestedClient;
             const pending = getFloraSyncQueue();
-            const { data, error } = await supabaseClient.auth.getUser();
+            const { data, error } = await requestedClient.auth.getUser();
+            if (!isRequestCurrent()) return null;
             if (error) { console.error('Could not load cloud profile:', error); return false; }
-            if (!currentUser || currentUser.id !== requestedUserId) return null;
             currentUser = data.user || currentUser;
             const metadata = currentUser.user_metadata || {};
             // The sign-in email is authoritative in Supabase Auth, not profile metadata.
@@ -571,8 +573,9 @@
                 if (!library) {
                     try { library = JSON.parse(getFloraAccountItem('flora_personal_plant_library') || '[]'); }
                     catch (_) { library = []; }
-                    const { error: librarySaveError } = await supabaseClient.auth.updateUser({ data: { personal_plant_library: library } });
-                    if (!currentUser || currentUser.id !== requestedUserId) return null;
+                    if (!isRequestCurrent()) return null;
+                    const { error: librarySaveError } = await requestedClient.auth.updateUser({ data: { personal_plant_library: library } });
+                    if (!isRequestCurrent()) return null;
                     if (librarySaveError) console.error('Could not initialise personal plant library:', librarySaveError);
                 }
                 setFloraAccountItem('flora_personal_plant_library', JSON.stringify(library));
@@ -735,15 +738,18 @@
         }
 
         async function refreshGROnoteSignInEmail() {
-            if (!supabaseClient || !currentUser || document.visibilityState === 'hidden') return;
-            const requestedUserId = currentUser.id;
+            const requestedClient = supabaseClient;
+            const requestedUserId = currentUser?.id;
+            if (!requestedClient || !requestedUserId || document.visibilityState === 'hidden') return;
+            const isRequestCurrent = () => currentUser?.id === requestedUserId && supabaseClient === requestedClient;
             try {
                 // Read the authoritative user record without forcing a refresh-token
                 // rotation on every window focus. Supabase refreshes expiring sessions
                 // automatically; repeated manual refreshes can race across open tabs.
-                const { data, error } = await supabaseClient.auth.getUser();
+                const { data, error } = await requestedClient.auth.getUser();
+                if (!isRequestCurrent()) return;
                 if (error) throw error;
-                if (!data?.user || currentUser?.id !== requestedUserId) return;
+                if (!data?.user) return;
                 currentUser = data.user;
                 const confirmedEmail = currentUser.email || '';
                 const emailInput = document.getElementById('setting-login-email');
@@ -751,6 +757,7 @@
                 appSettings.notificationEmail = confirmedEmail;
                 setFloraAccountItem('flora_settings', JSON.stringify(appSettings));
             } catch (error) {
+                if (!isRequestCurrent()) return;
                 console.warn('GROnote sign-in email refresh failed:', error);
             }
         }
@@ -2729,13 +2736,19 @@
         });
 
         window.addEventListener('focus', async () => {
-            if (!navigator.onLine || !supabaseClient || !currentUser) return;
+            const requestedClient = supabaseClient;
+            const requestedUserId = currentUser?.id;
+            if (!navigator.onLine || !requestedClient || !requestedUserId) return;
+            const isRequestCurrent = () => currentUser?.id === requestedUserId && supabaseClient === requestedClient;
             const queue = getFloraSyncQueue();
             if (queue.dirty || queue.profileDirty || queue.locationsDirty) {
                 await syncPendingFloraChanges();
+                if (!isRequestCurrent()) return;
             } else {
                 await fetchPlantsFromCloudOrLocal();
+                if (!isRequestCurrent()) return;
                 await fetchPlantLocationsFromCloudOrLocal();
+                if (!isRequestCurrent()) return;
                 renderPlantLocationControls();
                 renderPlants();
                 recordGROnoteCloudSync();
