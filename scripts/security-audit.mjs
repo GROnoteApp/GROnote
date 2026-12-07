@@ -613,6 +613,16 @@ for (const test of edgeDependencyPinTests) {
 }
 report('Pinned Edge Function Supabase dependencies checked', edgeFunctionDependencyFiles.length);
 
+const goveeSamplerSource = read('supabase/functions/govee-sensor-sampler/index.ts');
+if (!goveeSamplerSource.includes('if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });') ||
+    !goveeSamplerSource.includes('if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });') ||
+    !goveeSamplerSource.includes('if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`)') ||
+    goveeSamplerSource.includes('supabase.auth.getUser') ||
+    goveeSamplerSource.includes('Access-Control-Allow-Origin')) {
+  failures.push('Govee sensor sampler must be cron-only, reject browser origins, and accept only its dedicated cron secret.');
+}
+report('Cron-only Govee sampler access checks', 1);
+
 const trustedIpRateLimitFiles = [
   'supabase/functions/username-login/index.ts',
   'supabase/functions/username-password-reset/index.ts'
