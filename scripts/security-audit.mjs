@@ -242,7 +242,7 @@ if (!locationViewMarkup || locationViewMarkup.includes('onclick=') ||
     !locationViewMarkup.includes('data-location-plant-view="list"')) {
   failures.push('Growing Locations view controls must use data attributes instead of inline click handlers.');
 }
-if (!app.includes("const control = target?.closest?.('#plants-grid [data-location-details-toggle], #plants-grid [data-location-plant-view]');") ||
+if (!app.includes("const control = target?.closest?.('#plants-grid [data-location-details-toggle], #plants-grid [data-location-plant-view], #plants-grid [data-location-details-edit]');") ||
     !app.includes("if (!location || !plantLocations.includes(location)) return;") ||
     !app.includes('void toggleLocationDetailsVisibility(location);') ||
     !app.includes("if (view === 'grid' || view === 'list') setLocationPlantView(location, view);")) {
