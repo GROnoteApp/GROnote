@@ -193,7 +193,7 @@ const auditedJavaScriptFiles = ['app.js', 'service-worker.js', 'tailwind.config.
 const auditedScriptsDir = path.join(root, 'scripts');
 if (fs.existsSync(auditedScriptsDir)) {
   for (const name of fs.readdirSync(auditedScriptsDir).sort()) {
-    if (/\\.(?:js|mjs)$/.test(name) && name !== 'security-audit.mjs') {
+    if (/\.(?:js|mjs)$/.test(name) && name !== 'security-audit.mjs') {
       auditedJavaScriptFiles.push(path.join('scripts', name));
     }
   }
