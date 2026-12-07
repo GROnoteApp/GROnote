@@ -1659,12 +1659,12 @@
                 else list.innerHTML = users.map(user => {
                     const email = escapeFloraAdminText(user.email || '(no email)');
                     const username = escapeFloraAdminText(user.username || 'Not set');
-                    const encodedUserId = encodeInlineArgument(user.id);
-                    const encodedUserEmail = encodeInlineArgument(user.email || '');
+                    const safeUserId = escapeFloraAdminText(user.id || '');
+                    const safeUserEmail = escapeFloraAdminText(user.email || '');
                     const status = user.disabled ? 'Disabled' : (user.registration_pending ? 'Registration not completed' : 'Active');
                     const statusClass = user.disabled ? 'text-slate-500' : (user.registration_pending ? 'text-amber-700' : 'text-[#31583b]');
                     const action = user.disabled ? 'enable' : 'disable';
-                    const button = user.role === 'admin' ? '' : `<div class="flex flex-wrap gap-2"><button type="button" onclick="setFloraAdminUserStatus(decodeURIComponent('${encodedUserId}'),'${action}')" class="rounded-lg border border-[#d9ddcf] bg-[#e4eadf] px-3 py-1.5 text-xs font-semibold text-[#294b34]">${user.disabled ? 'Re-enable' : 'Disable'}</button><button type="button" onclick="deleteFloraAdminUser(decodeURIComponent('${encodedUserId}'),decodeURIComponent('${encodedUserEmail}'))" class="rounded-lg border border-[#d9ddcf] bg-[#fffef9] px-3 py-1.5 text-xs font-semibold text-[#81334f]">Delete account</button></div>`;
+                    const button = user.role === 'admin' ? '' : `<div class="flex flex-wrap gap-2"><button type="button" data-flora-admin-action="status" data-user-id="${safeUserId}" data-status-action="${action}" class="rounded-lg border border-[#d9ddcf] bg-[#e4eadf] px-3 py-1.5 text-xs font-semibold text-[#294b34]">${user.disabled ? 'Re-enable' : 'Disable'}</button><button type="button" data-flora-admin-action="delete" data-user-id="${safeUserId}" data-user-email="${safeUserEmail}" class="rounded-lg border border-[#d9ddcf] bg-[#fffef9] px-3 py-1.5 text-xs font-semibold text-[#81334f]">Delete account</button></div>`;
                     return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-[#d9ddcf] bg-[#fffef9] p-3"><div class="min-w-0"><p class="break-all text-xs font-semibold text-[#294b34]">${email}</p><p class="text-[11px] text-[#526653]">Username: <span class="font-semibold text-slate-700">${username}</span></p><p class="text-[11px] text-slate-500">${user.role === 'admin' ? 'Administrator' : 'Gardener'}</p><p class="text-[11px] font-semibold ${statusClass}">${status}</p></div>${button}</div>`;
                 }).join('');
                 assertFloraAdminContext(adminContext);
@@ -1727,6 +1727,23 @@
                 if (adminContext.isCurrent()) setFloraAdminStatus(error.message || 'Could not delete the test account.', true);
             }
         }
+
+        // Admin account actions use validated data attributes and one delegated
+        // listener instead of generating executable inline event handlers.
+        document.addEventListener('click', event => {
+            const control = event.target?.closest?.('#flora-admin-users [data-flora-admin-action]');
+            if (!control) return;
+            const userId = control.getAttribute('data-user-id') || '';
+            const action = control.getAttribute('data-flora-admin-action');
+            if (!userId) return;
+            if (action === 'status') {
+                const statusAction = control.getAttribute('data-status-action');
+                if (statusAction !== 'disable' && statusAction !== 'enable') return;
+                void setFloraAdminUserStatus(userId, statusAction);
+            } else if (action === 'delete') {
+                void deleteFloraAdminUser(userId, control.getAttribute('data-user-email') || '');
+            }
+        });
 
         async function deleteFloraAdminUser(userId, email) {
             let adminContext;
