@@ -617,12 +617,14 @@ const feedbackBodyRead = feedbackSource.indexOf('const requestReader = req.body?
 const feedbackBodyParse = feedbackSource.indexOf('JSON.parse(rawBody)');
 const feedbackSizeChecks = [
   /maxRequestBytes = 7340032/,
-  /!\\/\\^\\\\d\\+\\$\\/\\.test\\(contentLengthHeader\\)/,
   /requestBytes \+= value\.byteLength/,
   /requestBytes > maxRequestBytes/,
   /await requestReader\.cancel\(\)/,
   /new TextDecoder\("utf-8", \{ fatal: true \}\)/
 ];
+if (!feedbackSource.includes('! /^\d+$/.test(contentLengthHeader)')) {
+  failures.push('Feedback Content-Length must be validated as decimal digits before applying the request-size limit.');
+}
 if (feedbackBodyRead < 0 || feedbackBodyParse <= feedbackBodyRead ||
     feedbackSizeChecks.some(pattern => !pattern.test(feedbackSource))) {
   failures.push('Feedback request bodies must be byte-limited while streaming, cancelled immediately when oversized, and decoded as valid UTF-8.');
@@ -641,7 +643,7 @@ for (const test of feedbackBodyLimitTests) {
   }
 }
 report('Feedback streaming request-size boundary checks', feedbackBodyLimitTests.length);
-const feedbackContentLengthPattern = /^\\d+$/;
+const feedbackContentLengthPattern = /^\d+$/;
 const feedbackContentLengthTests = [
   { value: '0', valid: true },
   { value: '7340032', valid: true },
