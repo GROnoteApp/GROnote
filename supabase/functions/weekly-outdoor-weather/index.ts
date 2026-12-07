@@ -48,7 +48,10 @@ Deno.serve(async (req: Request) => {
 
   const { data: locationRows, error: locationsError } = await supabase
     .from("user_plant_locations").select("user_id, locations");
-  if (locationsError) return Response.json({ error: locationsError.message }, { status: 500 });
+  if (locationsError) {
+    console.error("Could not load outdoor locations for weekly weather summary:", locationsError.message);
+    return Response.json({ error: "The weekly weather summary could not be completed." }, { status: 500 });
+  }
 
   let locationsProcessed = 0, logsCreated = 0, skippedLocations = 0;
   const errors: string[] = [];
@@ -64,7 +67,11 @@ Deno.serve(async (req: Request) => {
 
     const { data: userPlants, error: plantsError } = await supabase
       .from("plants").select("id, name, location").eq("user_id", row.user_id);
-    if (plantsError) { errors.push("Plant lookup failed for user " + row.user_id + ": " + plantsError.message); continue; }
+    if (plantsError) {
+      console.error("Plant lookup failed during weekly weather summary:", row.user_id, plantsError.message);
+      errors.push("A plant lookup failed.");
+      continue;
+    }
 
     for (const location of outdoorNames) {
       const matchingPlants = (userPlants || []).filter((plant: any) => (plant.location || "").trim() === location);
@@ -101,7 +108,8 @@ Deno.serve(async (req: Request) => {
         logsCreated += records.length;
         locationsProcessed++;
       } catch (error) {
-        errors.push(location + " (" + (postcodes[location] || "postcode not set") + "): " + String(error));
+        console.error("Could not generate a weekly weather summary for an outdoor location:", location, error);
+        errors.push("A location could not be processed.");
         skippedLocations++;
       }
     }
