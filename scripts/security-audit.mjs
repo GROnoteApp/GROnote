@@ -680,6 +680,34 @@ for (const file of smallBodyLimitFiles) {
 }
 report('Login and password-reset streaming body limits checked', smallBodyLimitFiles.length);
 
+const adminUsersBodySource = read('supabase/functions/admin-users/index.ts');
+const adminUsersBodyReader = adminUsersBodySource.indexOf('const requestReader = req.body?.getReader()');
+const adminUsersBodyParse = adminUsersBodySource.indexOf('JSON.parse(rawBody)');
+const adminUsersBodyLimitTests = [
+  { chunks: [1024, 2048], limit: 16384, accepted: true },
+  { chunks: [16384], limit: 16384, accepted: true },
+  { chunks: [16384, 1], limit: 16384, accepted: false }
+];
+for (const test of adminUsersBodyLimitTests) {
+  const total = test.chunks.reduce((sum, size) => sum + size, 0);
+  if ((total <= test.limit) !== test.accepted) {
+    failures.push('Admin streaming request-size audit self-check failed.');
+    break;
+  }
+}
+if (!adminUsersBodySource.includes('async function readLimitedRequestBody(req: Request, maxBytes: number)') ||
+    adminUsersBodyReader < 0 || adminUsersBodyParse <= adminUsersBodyReader ||
+    !adminUsersBodySource.includes('requestBytes += value.byteLength') ||
+    !adminUsersBodySource.includes('requestBytes > maxBytes') ||
+    !adminUsersBodySource.includes('await requestReader.cancel()') ||
+    !adminUsersBodySource.includes('new TextDecoder("utf-8", { fatal: true })') ||
+    !adminUsersBodySource.includes('readLimitedRequestBody(req, 16384)') ||
+    adminUsersBodySource.includes('await req.text()')) {
+  failures.push('Administrator request bodies must be byte-limited while streaming, cancelled when oversized, and decoded as valid UTF-8.');
+}
+report('Administrator streaming body-size boundary checks', adminUsersBodyLimitTests.length);
+
+
 const authResponseFiles = [
   'supabase/functions/username-login/index.ts',
   'supabase/functions/username-password-reset/index.ts'
