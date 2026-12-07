@@ -557,9 +557,9 @@ for (const rule of missingCacheBoundaryRules) {
   failures.push('Service worker must ' + rule.label + '.');
 }
 const serviceWorkerBoundaryAuditTests = [
-  { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 2 },
-  { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 5 },
-  { source: "if (request.method !== 'GET') return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;", expected: 4 }
+  { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 3 },
+  { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 6 },
+  { source: "if (request.method !== 'GET') return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;", expected: 5 }
 ];
 for (const test of serviceWorkerBoundaryAuditTests) {
   const detected = serviceWorkerCacheBoundaryRules.filter(rule => !rule.pattern.test(test.source)).length;
