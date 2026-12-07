@@ -1,18 +1,27 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
+const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    "Pragma": "no-cache",
+  },
+});
+
 Deno.serve(async (req: Request) => {
   if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });
-  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
+  if (req.method !== "POST") return jsonNoStore({ error: "Method not allowed" }, 405);
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const cronSecret = Deno.env.get("FEED_REMINDERS_CRON_SECRET") || "";
   const resendKey = Deno.env.get("RESEND_API_KEY") || "";
   // Gateway JWT verification is disabled; only the dedicated cron secret is accepted.
   // The service-role key below is used exclusively for server-side database access.
-  if (!serviceKey || !cronSecret) return Response.json({ error: "Server configuration is incomplete" }, { status: 503 });
-  if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  if (!resendKey) return Response.json({ error: "Email delivery is not configured" }, { status: 503 });
+  if (!serviceKey || !cronSecret) return jsonNoStore({ error: "Server configuration is incomplete" }, 503);
+  if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) return jsonNoStore({ error: "Unauthorized" }, 401);
+  if (!resendKey) return jsonNoStore({ error: "Email delivery is not configured" }, 503);
 
   const supabase = createClient(supabaseUrl, serviceKey);
   const { data: reminders, error } = await supabase.from("feed_reminders")
@@ -21,7 +30,7 @@ Deno.serve(async (req: Request) => {
     .order("scheduled_at", { ascending: true }).limit(100);
   if (error) {
     console.error("Could not load feed reminders", error);
-    return Response.json({ error: "Could not load reminders" }, { status: 500 });
+    return jsonNoStore({ error: "Could not load reminders" }, 500);
   }
 
   const results = [];
@@ -30,7 +39,7 @@ Deno.serve(async (req: Request) => {
     .eq("template_key", "feed_reminder").maybeSingle();
   if (templateError || !emailTemplate) {
     console.error("Could not load editable feed email template", templateError);
-    return Response.json({ error: "Feed reminder email template is not configured" }, { status: 500 });
+    return jsonNoStore({ error: "Feed reminder email template is not configured" }, 500);
   }
   for (const reminder of reminders || []) {
     // Resolve the reminder against its source journal entry at send time.
@@ -107,5 +116,5 @@ Deno.serve(async (req: Request) => {
       } else results.push({ id: reminder.id, sent: true });
     }
   }
-  return Response.json({ processed: results.length, results });
+  return jsonNoStore({ processed: results.length, results });
 });

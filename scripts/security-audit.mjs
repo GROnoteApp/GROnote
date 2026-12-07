@@ -731,6 +731,15 @@ if (!adminUsersResponseSource.includes('"Cache-Control": "no-store"') ||
 }
 report('Administrator response no-store headers checked', 1);
 
+const feedReminderSource = read('supabase/functions/send-feed-reminders/index.ts');
+if (!feedReminderSource.includes('"Cache-Control": "no-store"') ||
+    !feedReminderSource.includes('"Pragma": "no-cache"') ||
+    !feedReminderSource.includes('const jsonNoStore =') ||
+    /return Response\.json\(/.test(feedReminderSource)) {
+  failures.push('Feed reminder cron responses must use the shared non-cacheable JSON response helper.');
+}
+report('Feed reminder response no-store headers checked', 1);
+
 
 const passwordResetSource = read('supabase/functions/username-password-reset/index.ts');
 const resetUsernameValidation = passwordResetSource.indexOf('const usernameKey = typeof body?.username === "string"');
