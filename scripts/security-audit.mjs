@@ -735,7 +735,7 @@ const feedReminderSource = read('supabase/functions/send-feed-reminders/index.ts
 if (!feedReminderSource.includes('"Cache-Control": "no-store"') ||
     !feedReminderSource.includes('"Pragma": "no-cache"') ||
     !feedReminderSource.includes('const jsonNoStore =') ||
-    /return Response\\.json\\(/.test(feedReminderSource)) {
+    /return Response\.json\(/.test(feedReminderSource)) {
   failures.push('Feed reminder cron responses must use the shared non-cacheable JSON response helper.');
 }
 report('Feed reminder response no-store headers checked', 1);
