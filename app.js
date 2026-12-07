@@ -8512,6 +8512,7 @@
         window.endJournalIconCropDrag = endJournalIconCropDrag;
         window.saveJournalPlantIconCrop = saveJournalPlantIconCrop;
         window.removeJournalPlantIcon = removeJournalPlantIcon;
+        window.removeJournalLogPhoto = removeJournalLogPhoto;
 
         async function removeJournalPlantIcon() {
             const plantId = document.getElementById('log-plant-id').value;
