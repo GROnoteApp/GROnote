@@ -631,6 +631,16 @@ if (!goveeSensorSource.includes('const allowedOrigin = "https://gronote.pages.de
   failures.push('Interactive Govee sensor endpoint must restrict browser CORS to the production GROnote origin.');
 }
 report('Interactive Govee sensor origin restrictions checked', 1);
+const weeklyGoveeSummarySource = read('supabase/functions/weekly-govee-summary/index.ts');
+if (!weeklyGoveeSummarySource.includes('if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });') ||
+    !weeklyGoveeSummarySource.includes('if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });') ||
+    !weeklyGoveeSummarySource.includes('if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`)') ||
+    weeklyGoveeSummarySource.includes('Access-Control-Allow-Origin') ||
+    weeklyGoveeSummarySource.includes('Access-Control-Allow-Headers') ||
+    weeklyGoveeSummarySource.includes('req.method === "OPTIONS"')) {
+  failures.push('Weekly Govee summary must be a POST-only cron endpoint, reject browser origins, and expose no CORS handling.');
+}
+report('Cron-only weekly Govee summary origin restrictions checked', 1);
 
 
 const trustedIpRateLimitFiles = [
