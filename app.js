@@ -4852,7 +4852,7 @@
                 <div class="relative bg-[#fffef9] max-w-lg w-full rounded-2xl shadow-xl overflow-hidden my-3 border border-[#e1e1d5] flex flex-col" style="max-height:min(90vh, 90dvh);">
                     <div class="absolute top-0 left-0 right-0 z-10 h-7 px-[10px] flex items-start justify-end bg-[#fffef9]">
                         <div aria-hidden="true" class="absolute left-[14px] right-[14px] bottom-0 h-[6px] pointer-events-none" style="background-repeat:no-repeat;background-position:center;background-size:100% 6px;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 6' preserveAspectRatio='none'%3E%3Cpath d='M2 3.8 C80 1.8 120 4.6 205 3.1 S350 2.1 430 3.5 S580 4.5 665 2.9 S820 2.2 998 3.4' fill='none' stroke='%23b8c9b9' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E&quot;);"></div>
-                        <button type="button" class="relative z-20 w-6 h-[34px] flex items-center justify-center rounded-b-lg bg-[rgb(196,85,124)] text-white border-0" style="box-shadow:0 0 0 5px #fffef9;" aria-label="Close location details" onclick="closePlantLocationDetailsModal()"><i class="fa-solid fa-xmark"></i></button>
+                        <button type="button" class="relative z-20 w-6 h-[34px] flex items-center justify-center rounded-b-lg bg-[rgb(196,85,124)] text-white border-0" style="box-shadow:0 0 0 5px #fffef9;" aria-label="Close location details" data-location-details-close><i class="fa-solid fa-xmark"></i></button>
                     </div>
                     <div class="p-6 pt-12 space-y-5 overflow-y-auto custom-scrollbar flex-1 min-h-0" style="color:#294333;">
                         <div class="pb-3 border-b border-[#e1e1d5]">
@@ -4921,7 +4921,7 @@
                         </section>` : ''}
                         </div>
                         <div class="flex-shrink-0 px-6 py-4 flex justify-end gap-2" style="background:#fffef9;">
-                            <button type="button" onclick="closePlantLocationDetailsModal()" class="rounded-lg px-4 py-2 text-sm font-semibold border" style="background:#fffef9;border-color:#d9ddcf;color:#426b47;">Cancel</button>
+                            <button type="button" data-location-details-close class="rounded-lg px-4 py-2 text-sm font-semibold border" style="background:#fffef9;border-color:#d9ddcf;color:#426b47;">Cancel</button>
                             <button type="button" id="save-plant-location-details" class="rounded-lg px-5 py-2 text-sm font-bold shadow-sm" style="background:#294b34;color:#fff;border:1px solid #294b34;">Save details</button>
                         </div>
                     </div>
@@ -5119,6 +5119,12 @@
                 }
             });
             modal.addEventListener('click', event => {
+                const closeControl = event.target?.closest?.('[data-location-details-close]');
+                if (closeControl && modal.contains(closeControl)) {
+                    event.preventDefault();
+                    closePlantLocationDetailsModal();
+                    return;
+                }
                 if (event.target === modal) closePlantLocationDetailsModal();
             });
             document.body.appendChild(modal);
@@ -5591,7 +5597,7 @@
                                 </div>
 </div>
                         </div>
-                        ${locationDetailsVisibility[location] === true ? '<div class="location-equipment-summary mb-3 flex flex-wrap items-center gap-2 text-xs" aria-label="Saved equipment for ' + escapeHtml(location) + '"><div class="flex flex-wrap items-center gap-1.5">' + (selectedEquipmentLabels.length ? selectedEquipmentLabels.map(item => '<span class="rounded-full px-2.5 py-1" style="background:#e4eadf;color:#31583b;border:1px solid #cbd8c4;">' + escapeHtml(item) + '</span>').join('') : '<span class="text-xs" style="color:#718071;">None selected</span>') + '<button type="button" onclick="openPlantLocationDetailsModal(this.dataset.location)" data-location="' + escapeHtml(location) + '" class="inline-flex flex-shrink-0 items-center justify-center w-7 h-7 rounded-md p-1 transition hover:bg-[#fbeaf0]" style="background:transparent;color:#a63d65;border:0" aria-label="Edit location details" title="Edit details"><i class="fa-solid fa-pen-to-square" style="color:#294b34;" aria-hidden="true"></i></button></div></div>' : ''}
+                        ${locationDetailsVisibility[location] === true ? '<div class="location-equipment-summary mb-3 flex flex-wrap items-center gap-2 text-xs" aria-label="Saved equipment for ' + escapeHtml(location) + '"><div class="flex flex-wrap items-center gap-1.5">' + (selectedEquipmentLabels.length ? selectedEquipmentLabels.map(item => '<span class="rounded-full px-2.5 py-1" style="background:#e4eadf;color:#31583b;border:1px solid #cbd8c4;">' + escapeHtml(item) + '</span>').join('') : '<span class="text-xs" style="color:#718071;">None selected</span>') + '<button type="button" data-location-details-edit data-location="' + escapeHtml(location) + '" class="inline-flex flex-shrink-0 items-center justify-center w-7 h-7 rounded-md p-1 transition hover:bg-[#fbeaf0]" style="background:transparent;color:#a63d65;border:0" aria-label="Edit location details" title="Edit details"><i class="fa-solid fa-pen-to-square" style="color:#294b34;" aria-hidden="true"></i></button></div></div>' : ''}
 
                         ${locationDetails[location] && locationDetailsVisibility[location] === true ? `<div class="location-group-details mb-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 px-3 py-2.5 text-sm text-slate-600 dark:text-slate-300"><div class="whitespace-pre-line">${escapeHtml(String(locationDetails[location]).replace(/\\n/g, '\n'))}</div></div>` : (!locationDetails[location] ? `` : '')}
                         
@@ -5605,11 +5611,15 @@
         // Delegate Growing Locations controls and accept only currently configured locations.
         document.addEventListener('click', event => {
             const target = event.target instanceof Element ? event.target : null;
-            const control = target?.closest?.('#plants-grid [data-location-details-toggle], #plants-grid [data-location-plant-view]');
+            const control = target?.closest?.('#plants-grid [data-location-details-toggle], #plants-grid [data-location-plant-view], #plants-grid [data-location-details-edit]');
             if (!control) return;
             const location = control.getAttribute('data-location') || '';
             if (!location || !plantLocations.includes(location)) return;
             event.preventDefault();
+            if (control.hasAttribute('data-location-details-edit')) {
+                openPlantLocationDetailsModal(location);
+                return;
+            }
             if (control.hasAttribute('data-location-details-toggle')) {
                 void toggleLocationDetailsVisibility(location);
                 return;
@@ -8083,17 +8093,30 @@
         function renderJournalPhotoPreviews() {
             const preview = document.getElementById('journal-photo-preview');
             const count = document.getElementById('journal-photo-count');
+            if (!preview) return;
+            if (preview.dataset.journalPhotoActionsBound !== 'true') {
+                preview.dataset.journalPhotoActionsBound = 'true';
+                preview.addEventListener('click', event => {
+                    const control = event.target?.closest?.('[data-journal-photo-remove]');
+                    if (!control || !preview.contains(control)) return;
+                    const index = Number(control.getAttribute('data-journal-photo-remove'));
+                    if (!Number.isSafeInteger(index) || index < 0 || index >= journalSelectedFiles.length) return;
+                    event.preventDefault();
+                    removeJournalPhoto(index);
+                });
+            }
             journalPreviewUrls.forEach(url => URL.revokeObjectURL(url));
             journalPreviewUrls = [];
             preview.innerHTML = journalSelectedFiles.map((file, index) => {
                 const url = URL.createObjectURL(file);
                 journalPreviewUrls.push(url);
-                return '<div class="relative"><img src="' + url + '" alt="Selected journal photo ' + (index + 1) + '" class="w-16 h-16 object-cover rounded-lg border border-slate-200 dark:border-slate-700"><button type="button" onclick="removeJournalPhoto(' + index + ')" aria-label="Remove photo ' + (index + 1) + '" title="Remove photo" class="absolute -top-2 -right-2 w-6 h-6 min-h-0 rounded-full bg-slate-800 text-white text-xs shadow"><i class="fa-solid fa-xmark"></i></button></div>';
+                return '<div class="relative"><img src="' + url + '" alt="Selected journal photo ' + (index + 1) + '" class="w-16 h-16 object-cover rounded-lg border border-slate-200 dark:border-slate-700"><button type="button" data-journal-photo-remove="' + index + '" aria-label="Remove photo ' + (index + 1) + '" title="Remove photo" class="absolute -top-2 -right-2 w-6 h-6 min-h-0 rounded-full bg-slate-800 text-white text-xs shadow"><i class="fa-solid fa-xmark"></i></button></div>';
             }).join('');
             if (count) count.textContent = journalSelectedFiles.length + ' of 4 photos selected';
         }
 
         function removeJournalPhoto(index) {
+            if (!Number.isSafeInteger(index) || index < 0 || index >= journalSelectedFiles.length) return;
             journalSelectedFiles.splice(index, 1);
             renderJournalPhotoPreviews();
         }
