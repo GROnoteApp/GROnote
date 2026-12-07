@@ -92,10 +92,10 @@ const journalEvents = read('scripts/journal-events.js');
 const serviceWorker = read('service-worker.js');
 const headers = read('_headers');
 
-if (!/window\\.removeJournalLogPhoto\\s*=\\s*removeJournalLogPhoto\\s*;/.test(app)) {
+if (!/window\.removeJournalLogPhoto\s*=\s*removeJournalLogPhoto\s*;/.test(app)) {
   failures.push('Growth Log photo deletion function must be exposed to the external journal event handler.');
 }
-if (!/['"]remove-journal-log-photo['"]\\s*:\\s*control\\s*=>\\s*\\{[\\s\\S]*?window\\.removeJournalLogPhoto\\?\\.\\(plantId,\\s*logId,\\s*photoIndex\\)/.test(journalEvents)) {
+if (!/['"]remove-journal-log-photo['"]\s*:\s*control\s*=>\s*\{[\s\S]*?window\.removeJournalLogPhoto\?\.\(plantId,\s*logId,\s*photoIndex\)/.test(journalEvents)) {
   failures.push('Growth Log photo delete action must call the exposed photo deletion function.');
 }
 
