@@ -111,6 +111,19 @@ if (!app.includes("const option = event.target?.closest?.('#journal-plant-locati
   failures.push('Journal location options must be handled by a delegated click listener.');
 }
 
+const libraryAlphabetLines = app.split(/\r?\n/);
+const libraryAlphabetMenuIndex = libraryAlphabetLines.findIndex(line => line.includes("alphabet.innerHTML = ['ALL', ...letters]"));
+const libraryAlphabetMenuMarkup = libraryAlphabetMenuIndex >= 0
+  ? libraryAlphabetLines.slice(libraryAlphabetMenuIndex, libraryAlphabetMenuIndex + 4).join('\n')
+  : '';
+if (!libraryAlphabetMenuMarkup || libraryAlphabetMenuMarkup.includes('onclick=') || !libraryAlphabetMenuMarkup.includes('data-my-plant-library-letter')) {
+  failures.push('Plant library alphabet options must use data attributes instead of inline click handlers.');
+}
+if (!app.includes("const control = event.target?.closest?.('#my-plant-library-az [data-my-plant-library-letter]');") ||
+    !app.includes("setMyPlantLibraryLetter(letter);")) {
+  failures.push('Plant library alphabet options must be handled by a delegated click listener.');
+}
+
 const getHeader = (name) => {
   const line = headers.split(/\r?\n/).find(value => new RegExp('^\\s*' + name + ':', 'i').test(value));
   return line ? line.replace(new RegExp('^\\s*' + name + ':\\s*', 'i'), '').trim() : '';
