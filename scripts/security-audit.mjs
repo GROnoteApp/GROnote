@@ -189,19 +189,35 @@ const styleAttributeFindings = [...html.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([
   line: html.slice(0, match.index).split('\n').length,
   value: (match[1] ?? match[2] ?? '').trim().slice(0, 140)
 }));
-const generatedEventAttributes = count(app, /\son[a-z][a-z0-9_-]*\s*=/gi);
-const eventAttributeSetters = count(app, /\.setAttribute\s*\(\s*['"`]on[a-z][a-z0-9_-]*['"`]/gi);
+const auditedJavaScriptFiles = ['app.js', 'service-worker.js', 'tailwind.config.js'];
+const auditedScriptsDir = path.join(root, 'scripts');
+if (fs.existsSync(auditedScriptsDir)) {
+  for (const name of fs.readdirSync(auditedScriptsDir).sort()) {
+    if (/\.(?:js|mjs)$/.test(name) && name !== 'security-audit.mjs') {
+      auditedJavaScriptFiles.push(path.join('scripts', name));
+    }
+  }
+}
+const auditedJavaScriptSources = [...new Set(auditedJavaScriptFiles)]
+  .filter(file => fs.existsSync(path.join(root, file)))
+  .map(file => ({ file, source: fs.readFileSync(path.join(root, file), 'utf8') }));
+const generatedEventAttributes = auditedJavaScriptSources.reduce((total, item) =>
+  total + count(item.source, /\son[a-z][a-z0-9_-]*\s*=/gi), 0);
+const eventAttributeSetters = auditedJavaScriptSources.reduce((total, item) =>
+  total + count(item.source, /\.setAttribute\s*\(\s*['"\`]on[a-z][a-z0-9_-]*['"\`]/gi), 0);
 const domHtmlPatterns = [
   { label: 'innerHTML assignment', pattern: /\.innerHTML\s*=/g },
   { label: 'outerHTML assignment', pattern: /\.outerHTML\s*=/g },
   { label: 'insertAdjacentHTML()', pattern: /\.insertAdjacentHTML\s*\(/g },
   { label: 'document.write()', pattern: /document\.write\s*\(/g }
 ];
-const domHtmlFindings = domHtmlPatterns.flatMap(({ label, pattern }) =>
-  [...app.matchAll(pattern)].map(match => {
-    const line = app.slice(0, match.index).split('\n').length;
-    return { line, label, sourceLine: app.split('\n')[line - 1]?.trim() || '' };
-  })
+const domHtmlFindings = auditedJavaScriptSources.flatMap(({ file, source }) =>
+  domHtmlPatterns.flatMap(({ label, pattern }) =>
+    [...source.matchAll(pattern)].map(match => {
+      const line = source.slice(0, match.index).split('\n').length;
+      return { file, line, label, sourceLine: source.split('\n')[line - 1]?.trim() || '' };
+    })
+  )
 );
 
 report('HTML inline event attributes', eventAttributes.length);
@@ -219,7 +235,7 @@ for (const finding of styleAttributeFindings) {
   console.log('- index.html:' + finding.line + ' [style attribute] ' + finding.value);
 }
 for (const finding of domHtmlFindings) {
-  console.log('- app.js:' + finding.line + ' [' + finding.label + '] ' + finding.sourceLine.slice(0, 180));
+  console.log('- ' + finding.file + ':' + finding.line + ' [' + finding.label + '] ' + finding.sourceLine.slice(0, 180));
 }
 
 if (eventAttributes.length || generatedEventAttributes || eventAttributeSetters ||
