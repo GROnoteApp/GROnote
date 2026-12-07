@@ -612,6 +612,35 @@ for (const test of edgeDependencyPinTests) {
   }
 }
 report('Pinned Edge Function Supabase dependencies checked', edgeFunctionDependencyFiles.length);
+const feedbackSource = read('supabase/functions/send-app-feedback/index.ts');
+const feedbackBodyRead = feedbackSource.indexOf('const requestReader = req.body?.getReader()');
+const feedbackBodyParse = feedbackSource.indexOf('JSON.parse(rawBody)');
+const feedbackSizeChecks = [
+  /maxRequestBytes = 7340032/,
+  /requestBytes \+= value\.byteLength/,
+  /requestBytes > maxRequestBytes/,
+  /await requestReader\.cancel\(\)/,
+  /new TextDecoder\("utf-8", \{ fatal: true \}\)/
+];
+if (feedbackBodyRead < 0 || feedbackBodyParse <= feedbackBodyRead ||
+    feedbackSizeChecks.some(pattern => !pattern.test(feedbackSource))) {
+  failures.push('Feedback request bodies must be byte-limited while streaming, cancelled immediately when oversized, and decoded as valid UTF-8.');
+}
+const feedbackBodyLimitTests = [
+  { chunks: [1024, 2048], limit: 4096, accepted: true },
+  { chunks: [4096, 1], limit: 4096, accepted: false },
+  { chunks: [7340032], limit: 7340032, accepted: true },
+  { chunks: [7340000, 64], limit: 7340032, accepted: false }
+];
+for (const test of feedbackBodyLimitTests) {
+  const total = test.chunks.reduce((sum, size) => sum + size, 0);
+  if ((total <= test.limit) !== test.accepted) {
+    failures.push('Feedback streaming request-size audit self-check failed.');
+    break;
+  }
+}
+report('Feedback streaming request-size boundary checks', feedbackBodyLimitTests.length);
+
 const passwordResetSource = read('supabase/functions/username-password-reset/index.ts');
 const resetUsernameValidation = passwordResetSource.indexOf('const usernameKey = typeof body?.username === "string"');
 const resetUsernameRateLimit = passwordResetSource.indexOf('p_key: "password-reset-user:"');
