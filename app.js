@@ -3409,12 +3409,23 @@
 
         function renderIconPickerGrid(selectedKey = 'cucumber') {
             const grid = document.getElementById('icon-picker-grid');
+            if (!grid) return;
+            if (grid.dataset.cropIconClickBound !== 'true') {
+                grid.dataset.cropIconClickBound = 'true';
+                grid.addEventListener('click', event => {
+                    const button = event.target?.closest?.('button[data-crop-icon-key]');
+                    if (!button || !grid.contains(button)) return;
+                    const item = CROP_ICON_LIBRARY.find(option => option.key === button.getAttribute('data-crop-icon-key'));
+                    if (!item) return;
+                    selectCropIcon(item.key, item.label);
+                });
+            }
             grid.innerHTML = CROP_ICON_LIBRARY.map(item => {
                 const isSelected = item.key === selectedKey;
                 const svgMarkup = MONOCHROME_VEG_SVGS[item.key] || MONOCHROME_VEG_SVGS.cucumber;
                 return `
-                    <button type="button" onclick="selectCropIcon(decodeURIComponent('${encodeInlineArgument(item.key)}'), decodeURIComponent('${encodeInlineArgument(item.label)}'))" 
-                        title="${item.label}"
+                    <button type="button" data-crop-icon-key="${escapeHtml(item.key)}"
+                        title="${escapeHtml(item.label)}"
                         class="p-1.5 rounded-xl flex items-center justify-center aspect-square transition crop-badge-container ${isSelected ? 'ring-2 ring-emerald-500' : ''}">
                         <div class="w-8 h-8">${svgMarkup}</div>
                     </button>
