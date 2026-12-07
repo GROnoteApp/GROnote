@@ -4105,6 +4105,14 @@
             changePlantLocation(document.getElementById('log-plant-id').value, location);
         }
 
+        // Use delegated events instead of generating inline JavaScript in location options.
+        document.addEventListener('click', event => {
+            const option = event.target?.closest?.('#journal-plant-location-menu [data-journal-location]');
+            if (!option) return;
+            event.preventDefault();
+            selectJournalLocation(option.getAttribute('data-journal-location') || '');
+        });
+
         async function changePlantLocation(plantId, newLocation) {
             const plant = plants.find(item => String(item.id) === String(plantId));
             if (!plant || !plantLocations.includes(newLocation) || (plant.location || '') === newLocation) return;
@@ -7608,7 +7616,7 @@
                     locationLabel.style.setProperty('color', '#294b34', 'important');
                 }
                 if (locationMenu) {
-                    locationMenu.innerHTML = plantLocations.map(location => '<button type="button" role="option" onclick="selectJournalLocation(decodeURIComponent(\'' + encodeInlineArgument(location) + '\'))" class="block w-full text-left px-3.5 py-2.5 text-sm  dark:">' + escapeHtml(location) + '</button>').join('');
+                    locationMenu.innerHTML = plantLocations.map(location => '<button type="button" role="option" data-journal-location="' + escapeHtml(location) + '" class="block w-full text-left px-3.5 py-2.5 text-sm  dark:">' + escapeHtml(location) + '</button>').join('');
                 }
                 journalLocationButton.disabled = false;
                 journalLocationButton.setAttribute('aria-expanded', 'false');

@@ -102,6 +102,15 @@ if (!/['"]remove-journal-log-photo['"]\s*:\s*control\s*=>\s*\{[\s\S]*?window\.re
   failures.push('Growth Log photo delete action must call the exposed photo deletion function.');
 }
 
+const journalLocationMenuLine = app.split(/\r?\n/).find(line => line.includes('locationMenu.innerHTML = plantLocations.map')) || '';
+if (!journalLocationMenuLine || journalLocationMenuLine.includes('onclick=') || !journalLocationMenuLine.includes('data-journal-location')) {
+  failures.push('Journal location options must use escaped data attributes instead of inline click handlers.');
+}
+if (!app.includes("const option = event.target?.closest?.('#journal-plant-location-menu [data-journal-location]');") ||
+    !app.includes("selectJournalLocation(option.getAttribute('data-journal-location') || '');")) {
+  failures.push('Journal location options must be handled by a delegated click listener.');
+}
+
 const getHeader = (name) => {
   const line = headers.split(/\r?\n/).find(value => new RegExp('^\\s*' + name + ':', 'i').test(value));
   return line ? line.replace(new RegExp('^\\s*' + name + ':\\s*', 'i'), '').trim() : '';
