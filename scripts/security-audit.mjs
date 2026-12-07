@@ -137,6 +137,26 @@ if (!cropIconRenderer.includes("grid.addEventListener('click'") ||
   failures.push('Crop icon selection must use a delegated handler that validates the selected library item.');
 }
 
+const locationSettingsStart = app.indexOf("if (settingsList && settingsList.dataset.locationSettingsActionsBound !== 'true')");
+const locationSettingsEnd = app.indexOf('async function fetchPlantLocationsFromCloudOrLocal', locationSettingsStart);
+const locationSettingsBlock = locationSettingsStart >= 0 && locationSettingsEnd > locationSettingsStart
+  ? app.slice(locationSettingsStart, locationSettingsEnd)
+  : '';
+if (!locationSettingsBlock || /\son(?:click|change|keydown)\s*=/i.test(locationSettingsBlock) ||
+    !['rename', 'type', 'remove', 'postcode', 'postcode-lock'].every(action => locationSettingsBlock.includes('data-location-settings-action="' + action + '"'))) {
+  failures.push('Growing Location settings controls must use data actions instead of inline event handlers.');
+}
+if (!locationSettingsBlock.includes("settingsList.addEventListener('change'") ||
+    !locationSettingsBlock.includes("settingsList.addEventListener('keydown'") ||
+    !locationSettingsBlock.includes("settingsList.addEventListener('click'") ||
+    !locationSettingsBlock.includes('plantLocations.includes(location)') ||
+    !locationSettingsBlock.includes('void renamePlantLocation(location, control.value)') ||
+    !locationSettingsBlock.includes('void setPlantLocationType(location, control.value)') ||
+    !locationSettingsBlock.includes('void saveOutdoorLocationPostcode(location, control.value)') ||
+    !locationSettingsBlock.includes('void removePlantLocation(index)') ||
+    !locationSettingsBlock.includes('void toggleOutdoorPostcodeLock(location)')) {
+  failures.push('Growing Location settings actions must use validated delegated handlers.');
+}
 const journalLocationMenuLine = app.split(/\r?\n/).find(line => line.includes('locationMenu.innerHTML = plantLocations.map')) || '';
 if (!journalLocationMenuLine || journalLocationMenuLine.includes('onclick=') || !journalLocationMenuLine.includes('data-journal-location')) {
   failures.push('Journal location options must use escaped data attributes instead of inline click handlers.');
