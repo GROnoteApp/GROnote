@@ -3872,7 +3872,7 @@
             if (!control) return;
             const action = control.getAttribute('data-my-plant-library-action') || '';
             const indexValue = control.getAttribute('data-my-plant-library-index') || '';
-            if (!/^(0|[1-9]\\d*)$/.test(indexValue)) return;
+            if (!/^(0|[1-9]\d*)$/.test(indexValue)) return;
             const index = Number(indexValue);
             if (!Number.isSafeInteger(index) || index >= getPersonalPlantLibraryRows().length) return;
             if (action === 'select') selectMyPlantLibraryRow(index);
