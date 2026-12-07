@@ -723,6 +723,14 @@ for (const file of authResponseFiles) {
 }
 report('Authentication response no-store headers checked', authResponseFiles.length);
 
+const adminUsersResponseSource = read('supabase/functions/admin-users/index.ts');
+if (!adminUsersResponseSource.includes('"Cache-Control": "no-store"') ||
+    !adminUsersResponseSource.includes('"Pragma": "no-cache"') ||
+    !adminUsersResponseSource.includes('headers: { ...cors, "Content-Type": "application/json" }')) {
+  failures.push('Administrator API responses containing account data must be marked non-cacheable.');
+}
+report('Administrator response no-store headers checked', 1);
+
 
 const passwordResetSource = read('supabase/functions/username-password-reset/index.ts');
 const resetUsernameValidation = passwordResetSource.indexOf('const usernameKey = typeof body?.username === "string"');
