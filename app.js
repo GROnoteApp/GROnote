@@ -3867,6 +3867,19 @@
             setMyPlantLibraryLetter(letter);
         });
 
+        document.addEventListener('click', function(event) {
+            const control = event.target?.closest?.('#my-plant-library-list [data-my-plant-library-action]');
+            if (!control) return;
+            const action = control.getAttribute('data-my-plant-library-action') || '';
+            const indexValue = control.getAttribute('data-my-plant-library-index') || '';
+            if (!/^(0|[1-9]\d*)$/.test(indexValue)) return;
+            const index = Number(indexValue);
+            if (!Number.isSafeInteger(index) || index >= getPersonalPlantLibraryRows().length) return;
+            if (action === 'select') selectMyPlantLibraryRow(index);
+            else if (action === 'edit') editMyPlantLibraryEntry(index);
+            else if (action === 'delete') void deleteMyPlantLibraryEntry(index);
+        });
+
         function renderMyPlantLibrary() {
             const list = document.getElementById('my-plant-library-list');
             const count = document.getElementById('my-plant-library-count');
@@ -3915,12 +3928,12 @@
                     '<div class="space-y-0">' +
                         group.entries.map(row =>
                             '<div class="plant-library-row flex items-center justify-between gap-1 py-0 rounded-lg ' + (selectedMyPlantLibraryRow === row.rowIndex ? 'bg-emerald-50 dark:bg-emerald-900/20' : '') + '">' +
-                                '<button type="button" onclick="selectMyPlantLibraryRow(' + row.rowIndex + ')" aria-pressed="' + (selectedMyPlantLibraryRow === row.rowIndex) + '" class="text-left text-sm text-slate-600 dark:text-slate-300 min-w-0 flex-1 truncate px-1 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-600 rounded">' +
+                                '<button type="button" data-my-plant-library-action="select" data-my-plant-library-index="' + row.rowIndex + '" aria-pressed="' + (selectedMyPlantLibraryRow === row.rowIndex) + '" class="text-left text-sm text-slate-600 dark:text-slate-300 min-w-0 flex-1 truncate px-1 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-600 rounded">' +
                                     (row.variety ? escapeHtml(row.variety) : '<span class="italic text-slate-400">No variety</span>') +
                                 '</button>' +
                                 (selectedMyPlantLibraryRow === row.rowIndex ? '<span class="flex items-center gap-1 flex-shrink-0">' +
-                                    '<button type="button" onclick="editMyPlantLibraryEntry(' + row.rowIndex + ')" aria-label="Edit ' + escapeHtml(row.name) + (row.variety ? ' - ' + escapeHtml(row.variety) : '') + '" title="Edit" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-emerald-900 dark:text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-700"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>' +
-                                    '<button type="button" onclick="deleteMyPlantLibraryEntry(' + row.rowIndex + ')" aria-label="Delete ' + escapeHtml(row.name) + (row.variety ? ' - ' + escapeHtml(row.variety) : '') + '" title="Delete" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-[#B0466C] dark:text-rose-300 focus:outline-none focus:ring-2 focus:ring-rose-500"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>' +
+                                    '<button type="button" data-my-plant-library-action="edit" data-my-plant-library-index="' + row.rowIndex + '" aria-label="Edit ' + escapeHtml(row.name) + (row.variety ? ' - ' + escapeHtml(row.variety) : '') + '" title="Edit" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-emerald-900 dark:text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-700"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>' +
+                                    '<button type="button" data-my-plant-library-action="delete" data-my-plant-library-index="' + row.rowIndex + '" aria-label="Delete ' + escapeHtml(row.name) + (row.variety ? ' - ' + escapeHtml(row.variety) : '') + '" title="Delete" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-[#B0466C] dark:text-rose-300 focus:outline-none focus:ring-2 focus:ring-rose-500"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>' +
                                 '</span>' : '') +
                             '</div>'
                         ).join('') +

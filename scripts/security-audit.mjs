@@ -124,6 +124,20 @@ if (!app.includes("const control = event.target?.closest?.('#my-plant-library-az
   failures.push('Plant library alphabet options must be handled by a delegated click listener.');
 }
 
+const libraryRowActionLines = app.split(/\r?\n/).filter(line => line.includes('data-my-plant-library-action='));
+const libraryRowActionMarkup = libraryRowActionLines.join('\n');
+if (libraryRowActionLines.length < 3 || libraryRowActionMarkup.includes('onclick=') ||
+    !['select', 'edit', 'delete'].every(action => libraryRowActionMarkup.includes('data-my-plant-library-action="' + action + '"'))) {
+  failures.push('Plant library row actions must use data attributes instead of inline click handlers.');
+}
+if (!app.includes("const control = event.target?.closest?.('#my-plant-library-list [data-my-plant-library-action]');") ||
+    !app.includes("if (!Number.isSafeInteger(index) || index >= getPersonalPlantLibraryRows().length) return;") ||
+    !app.includes("if (action === 'select') selectMyPlantLibraryRow(index);") ||
+    !app.includes("else if (action === 'edit') editMyPlantLibraryEntry(index);") ||
+    !app.includes("else if (action === 'delete') void deleteMyPlantLibraryEntry(index);")) {
+  failures.push('Plant library row actions must use a validated delegated click handler.');
+}
+
 const getHeader = (name) => {
   const line = headers.split(/\r?\n/).find(value => new RegExp('^\\s*' + name + ':', 'i').test(value));
   return line ? line.replace(new RegExp('^\\s*' + name + ':\\s*', 'i'), '').trim() : '';
