@@ -50,14 +50,18 @@ Deno.serve(async (req: Request) => {
     // Only use the IP injected by Supabase's Cloudflare edge. Forwarded-IP headers
     // can be supplied by direct callers and must not control rate-limit buckets.
     const ip = trustedIp && trustedIp.length <= 64 ? trustedIp : "unknown";
-    const [ipLimit, usernameLimit] = await Promise.all([
-      admin.rpc("consume_edge_rate_limit", { p_key: "password-reset-ip:" + ip, p_max_attempts: 10, p_window_seconds: 3600 }),
-      admin.rpc("consume_edge_rate_limit", { p_key: "password-reset-user:" + usernameKey, p_max_attempts: 3, p_window_seconds: 3600 })
-    ]);
-    if (ipLimit.error || usernameLimit.error) throw new Error("Password reset service is temporarily unavailable.");
-    if (ipLimit.data !== true || usernameLimit.data !== true) {
-      return reply({ requested: true }, 200, requestOrigin);
-    }
+    const ipLimit = await admin.rpc("consume_edge_rate_limit", {
+      p_key: "password-reset-ip:" + ip, p_max_attempts: 10, p_window_seconds: 3600
+    });
+    if (ipLimit.error) throw new Error("Password reset service is temporarily unavailable.");
+    // Stop here when the IP is over limit so arbitrary usernames cannot create
+    // additional rate-limit buckets for a caller that is already blocked.
+    if (ipLimit.data !== true) return reply({ requested: true }, 200, requestOrigin);
+    const usernameLimit = await admin.rpc("consume_edge_rate_limit", {
+      p_key: "password-reset-user:" + usernameKey, p_max_attempts: 3, p_window_seconds: 3600
+    });
+    if (usernameLimit.error) throw new Error("Password reset service is temporarily unavailable.");
+    if (usernameLimit.data !== true) return reply({ requested: true }, 200, requestOrigin);
     const { data: usernameRow, error: lookupError } = await admin
       .from("gronote_usernames")
       .select("user_id")
