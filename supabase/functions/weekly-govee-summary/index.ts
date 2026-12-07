@@ -1,6 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
-const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 function dateOnly(d: Date): string { return d.toISOString().slice(0, 10); }
 function isoWeekKey(date: Date): string {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
@@ -11,14 +10,13 @@ function isoWeekKey(date: Date): string {
 
 Deno.serve(async (req: Request) => {
   if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
+  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
   const url = Deno.env.get("SUPABASE_URL"), serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const cronSecret = Deno.env.get("GOVEE_SUMMARY_CRON_SECRET");
-  if (!url || !serviceKey || !cronSecret) return Response.json({ error: "Server configuration is incomplete" }, { status: 500, headers: corsHeaders });
+  if (!url || !serviceKey || !cronSecret) return Response.json({ error: "Server configuration is incomplete" }, { status: 500 });
   // Gateway JWT verification is disabled; the dedicated cron secret is the only accepted request credential.
   // The service-role key is used only for privileged database access.
-  if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+  if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
   const now = new Date();
@@ -31,19 +29,19 @@ Deno.serve(async (req: Request) => {
 
   const { data: readings, error: readError } = await supabase.from("govee_sensor_readings")
     .select("recorded_at, temperature, humidity").gte("recorded_at", startIso).lt("recorded_at", endIso);
-  if (readError) return Response.json({ error: readError.message }, { status: 500, headers: corsHeaders });
+  if (readError) return Response.json({ error: readError.message }, { status: 500 });
   const temps = (readings || []).map((r: any) => Number(r.temperature)).filter(Number.isFinite);
   const humidities = (readings || []).map((r: any) => Number(r.humidity)).filter(Number.isFinite);
   const timestamps = (readings || []).map((r: any) => new Date(r.recorded_at).getTime()).filter(Number.isFinite);
   const coverageOk = timestamps.length >= 500 && Math.min(...timestamps) <= start.getTime() + 30 * 60000 && Math.max(...timestamps) >= end.getTime() - 30 * 60000;
-  if (!temps.length || !humidities.length || !coverageOk) return Response.json({ ok: false, week, readings: (readings || []).length, error: "Insufficient coverage for a reliable full-week summary; no logs were written." }, { status: 200, headers: corsHeaders });
+  if (!temps.length || !humidities.length || !coverageOk) return Response.json({ ok: false, week, readings: (readings || []).length, error: "Insufficient coverage for a reliable full-week summary; no logs were written." }, { status: 200 });
 
   // Weekly Govee journal entries are created only for the account that owns the physical sensor.
   const { data: plants, error: plantsError } = await supabase.from("plants")
     .select("id,user_id,name,location")
     .eq("user_id", "d794deda-cebc-4ae3-af49-554972256098")
     .ilike("location", "Grow Tent");
-  if (plantsError) return Response.json({ error: plantsError.message }, { status: 500, headers: corsHeaders });
+  if (plantsError) return Response.json({ error: plantsError.message }, { status: 500 });
   const startDate = dateOnly(start), endDate = dateOnly(new Date(end.getTime() - 1));
   const text = [
     "Weekly Govee Grow Tent sensor summary (" + startDate + " to " + endDate + ")",
@@ -58,7 +56,7 @@ Deno.serve(async (req: Request) => {
   }));
   if (records.length) {
     const { error: upsertError } = await supabase.from("plant_logs").upsert(records, { onConflict: "id" });
-    if (upsertError) return Response.json({ error: upsertError.message }, { status: 500, headers: corsHeaders });
+    if (upsertError) return Response.json({ error: upsertError.message }, { status: 500 });
   }
   return Response.json({ ok: true, week, period: { start: startDate, end: endDate }, readings: readings!.length, plantsLogged: records.length }, { headers: corsHeaders });
 });
