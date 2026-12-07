@@ -661,6 +661,22 @@ for (const file of smallBodyLimitFiles) {
 }
 report('Login and password-reset streaming body limits checked', smallBodyLimitFiles.length);
 
+const authResponseFiles = [
+  'supabase/functions/username-login/index.ts',
+  'supabase/functions/username-password-reset/index.ts'
+];
+for (const file of authResponseFiles) {
+  const source = read(file);
+  const corsHeaderBlock = source.match(/const corsHeaders(?:For)?\s*=\s*\([^)]*\)\s*=>\s*\(\{([\s\S]*?)\}\);/);
+  if (!corsHeaderBlock ||
+      !corsHeaderBlock[1].includes('"Cache-Control": "no-store"') ||
+      !corsHeaderBlock[1].includes('"Pragma": "no-cache"')) {
+    failures.push('Authentication endpoints must mark every response as non-cacheable: ' + file);
+  }
+}
+report('Authentication response no-store headers checked', authResponseFiles.length);
+
+
 const passwordResetSource = read('supabase/functions/username-password-reset/index.ts');
 const resetUsernameValidation = passwordResetSource.indexOf('const usernameKey = typeof body?.username === "string"');
 const resetUsernameRateLimit = passwordResetSource.indexOf('p_key: "password-reset-user:"');
