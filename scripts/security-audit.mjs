@@ -617,6 +617,7 @@ const feedbackBodyRead = feedbackSource.indexOf('const requestReader = req.body?
 const feedbackBodyParse = feedbackSource.indexOf('JSON.parse(rawBody)');
 const feedbackSizeChecks = [
   /maxRequestBytes = 7340032/,
+  /!\\/\\^\\\\d\\+\\$\\/\\.test\\(contentLengthHeader\\)/,
   /requestBytes \+= value\.byteLength/,
   /requestBytes > maxRequestBytes/,
   /await requestReader\.cancel\(\)/,
@@ -640,6 +641,22 @@ for (const test of feedbackBodyLimitTests) {
   }
 }
 report('Feedback streaming request-size boundary checks', feedbackBodyLimitTests.length);
+const feedbackContentLengthPattern = /^\\d+$/;
+const feedbackContentLengthTests = [
+  { value: '0', valid: true },
+  { value: '7340032', valid: true },
+  { value: '7340033', valid: true },
+  { value: '', valid: false },
+  { value: '7mb', valid: false },
+  { value: '1\\\\d', valid: false }
+];
+for (const test of feedbackContentLengthTests) {
+  if (feedbackContentLengthPattern.test(test.value) !== test.valid) {
+    failures.push('Feedback Content-Length digit-validation self-check failed.');
+    break;
+  }
+}
+report('Feedback Content-Length validation cases checked', feedbackContentLengthTests.length);
 
 const smallBodyLimitFiles = [
   'supabase/functions/username-login/index.ts',
