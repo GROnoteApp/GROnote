@@ -220,6 +220,8 @@ Deno.serve(async (req: Request) => {
 
     return reply({ error: "Unknown action" }, 400);
   } catch (error) {
-    return reply({ error: error instanceof Error ? error.message : "Request failed" }, 400);
+    // Keep provider, database, and storage details in server logs only.
+    console.error("Administrator operation failed:", error);
+    return reply({ error: "The administrator request could not be completed. Please try again later." }, 500);
   }
 });
