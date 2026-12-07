@@ -455,6 +455,43 @@ for (const file of trustedIpRateLimitFiles) {
 }
 report('Trusted client-IP rate-limit handlers checked', trustedIpRateLimitFiles.length);
 
+const hasSequentialRateLimitChecks = (source, ipKey, usernameKey) => {
+  const ipCall = source.indexOf('const ipLimit = await admin.rpc("consume_edge_rate_limit"');
+  const ipKeyPosition = source.indexOf('p_key: "' + ipKey + '"', ipCall);
+  const ipGate = source.indexOf('if (ipLimit.data !== true)', ipCall);
+  const usernameCall = source.indexOf('const usernameLimit = await admin.rpc("consume_edge_rate_limit"', ipCall);
+  const usernameKeyPosition = source.indexOf('p_key: "' + usernameKey + '"', usernameCall);
+  return ipCall >= 0 && ipKeyPosition > ipCall && ipGate > ipKeyPosition &&
+    usernameCall > ipGate && usernameKeyPosition > usernameCall &&
+    !source.slice(ipCall, usernameCall).includes('Promise.all');
+};
+const sequentialRateLimitAuditTests = [
+  {
+    source: 'const ipLimit = await admin.rpc("consume_edge_rate_limit", { p_key: "login-ip:" }); if (ipLimit.data !== true) return; const usernameLimit = await admin.rpc("consume_edge_rate_limit", { p_key: "login-user:" });',
+    ipKey: 'login-ip:', usernameKey: 'login-user:', expected: true
+  },
+  {
+    source: 'const [ipLimit, usernameLimit] = await Promise.all([admin.rpc("consume_edge_rate_limit", { p_key: "login-ip:" }), admin.rpc("consume_edge_rate_limit", { p_key: "login-user:" })]);',
+    ipKey: 'login-ip:', usernameKey: 'login-user:', expected: false
+  }
+];
+for (const test of sequentialRateLimitAuditTests) {
+  if (hasSequentialRateLimitChecks(test.source, test.ipKey, test.usernameKey) !== test.expected) {
+    failures.push('Sequential IP-before-username rate-limit audit self-check failed.');
+    break;
+  }
+}
+for (const test of [
+  { file: 'supabase/functions/username-login/index.ts', ipKey: 'login-ip:', usernameKey: 'login-user:' },
+  { file: 'supabase/functions/username-password-reset/index.ts', ipKey: 'password-reset-ip:', usernameKey: 'password-reset-user:' }
+]) {
+  if (!hasSequentialRateLimitChecks(read(test.file), test.ipKey, test.usernameKey)) {
+    failures.push('IP rate limits must block requests before creating username buckets: ' + test.file);
+  }
+}
+report('Sequential IP-before-username rate-limit handlers checked', 2);
+
+
 
 
 const externalScriptRefs = localScriptRefs.filter(ref => /^(?:https?:)?\/\//i.test(ref));
