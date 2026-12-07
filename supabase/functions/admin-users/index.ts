@@ -13,7 +13,7 @@ const reply = (body: unknown, status = 200) =>
 
 async function readLimitedRequestBody(req: Request, maxBytes: number): Promise<{ rawBody: string; error?: never; status?: never } | { rawBody?: never; error: string; status: number }> {
   const contentLengthHeader = req.headers.get("content-length");
-  if (contentLengthHeader && !/^\\d+$/.test(contentLengthHeader)) {
+  if (contentLengthHeader && !/^\d+$/.test(contentLengthHeader)) {
     return { error: "Invalid request length", status: 400 };
   }
   if (contentLengthHeader && Number(contentLengthHeader) > maxBytes) {
