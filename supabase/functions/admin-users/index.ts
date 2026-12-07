@@ -6,6 +6,8 @@ const cors = {
   "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Cache-Control": "no-store",
+  "Pragma": "no-cache",
   "Vary": "Origin",
 };
 const reply = (body: unknown, status = 200) =>
