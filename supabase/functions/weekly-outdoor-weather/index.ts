@@ -12,6 +12,15 @@ function isoWeekKey(date: Date): string {
 function dateOnly(d: Date): string { return d.toISOString().slice(0, 10); }
 function slug(value: string): string { return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
 
+const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    "Pragma": "no-cache",
+  },
+});
+
 Deno.serve(async (req: Request) => {
   // This is a server-to-server scheduled endpoint, never a browser endpoint.
   // Reject browser-originated requests and do not advertise permissive CORS.
@@ -24,14 +33,14 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const cronSecret = Deno.env.get("FLORA_CRON_SECRET");
   if (!url || !serviceKey || !cronSecret) {
-    return Response.json({ error: "Server configuration is incomplete" }, { status: 500 });
+    return jsonNoStore({ error: "Server configuration is incomplete" }, { status: 500 });
   }
 
   // The gateway JWT check stays disabled because pg_cron authenticates with
   // this dedicated secret, not a user JWT or the database service-role key.
   const auth = req.headers.get("Authorization") || "";
   if (auth !== "Bearer " + cronSecret) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonNoStore({ error: "Unauthorized" }, { status: 401 });
   }
 
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
@@ -50,7 +59,7 @@ Deno.serve(async (req: Request) => {
     .from("user_plant_locations").select("user_id, locations");
   if (locationsError) {
     console.error("Could not load outdoor locations for weekly weather summary:", locationsError.message);
-    return Response.json({ error: "The weekly weather summary could not be completed." }, { status: 500 });
+    return jsonNoStore({ error: "The weekly weather summary could not be completed." }, { status: 500 });
   }
 
   let locationsProcessed = 0, logsCreated = 0, skippedLocations = 0;
@@ -115,5 +124,5 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  return Response.json({ ok: errors.length === 0, week: weekKey, period: { start: startDate, end: endDate }, locationsProcessed, logsCreated, skippedLocations, errors });
+  return jsonNoStore({ ok: errors.length === 0, week: weekKey, period: { start: startDate, end: endDate }, locationsProcessed, logsCreated, skippedLocations, errors });
 });
