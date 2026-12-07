@@ -484,6 +484,27 @@ const serviceWorkerCacheBoundaryRules = [
     pattern: /Never cache Supabase API\/auth\/storage responses/
   }
 ];
+const expectedCacheControlGuard = '/(?:^|,)\\s*(?:private|no-store)\\b/i.test(cacheControl)';
+if (!serviceWorker.includes(expectedCacheControlGuard)) {
+  failures.push('Service worker must correctly recognise Cache-Control private and no-store directives.');
+}
+const cacheControlGuard = /(?:^|,)\s*(?:private|no-store)\b/i;
+const cacheControlGuardTests = [
+  { value: 'private', blocked: true },
+  { value: 'private, max-age=0', blocked: true },
+  { value: 'no-store', blocked: true },
+  { value: 'public, no-store', blocked: true },
+  { value: 'public, max-age=60', blocked: false },
+  { value: 'no-storeish', blocked: false }
+];
+for (const test of cacheControlGuardTests) {
+  if (cacheControlGuard.test(test.value) !== test.blocked) {
+    failures.push('Cache-Control private/no-store guard self-check failed.');
+    break;
+  }
+}
+report('Cache-Control private/no-store guard cases checked', cacheControlGuardTests.length);
+
 const missingCacheBoundaryRules = serviceWorkerCacheBoundaryRules
   .filter(rule => !rule.pattern.test(normalizedServiceWorker));
 for (const rule of missingCacheBoundaryRules) {
