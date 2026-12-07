@@ -45,7 +45,7 @@ async function readLimitedRequestBody(req: Request, maxBytes: number): Promise<{
 Deno.serve(async (req: Request) => {
   const requestOrigin = req.headers.get("origin");
   const corsHeaders = corsHeadersFor(requestOrigin);
-  if (requestOrigin && requestOrigin !== allowedOrigin) return Response.json({ error: "Origin not allowed" }, { status: 403 });
+  if (requestOrigin && requestOrigin !== allowedOrigin) return Response.json({ error: "Origin not allowed" }, { status: 403, headers: corsHeaders });
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
   try {
