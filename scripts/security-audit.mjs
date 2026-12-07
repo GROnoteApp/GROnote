@@ -484,7 +484,7 @@ const serviceWorkerCacheBoundaryRules = [
     pattern: /Never cache Supabase API\/auth\/storage responses/
   }
 ];
-const expectedCacheControlGuard = String.raw\`/(?:^|,)\s*(?:private|no-store)\b/i.test(cacheControl)\`;
+const expectedCacheControlGuard = '/(?:^|,)\\s*(?:private|no-store)\\b/i.test(cacheControl)';
 if (!serviceWorker.includes(expectedCacheControlGuard)) {
   failures.push('Service worker must correctly recognise Cache-Control private and no-store directives.');
 }
