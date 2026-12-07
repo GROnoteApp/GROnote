@@ -863,6 +863,45 @@ for (const ref of localAppShellRefs) {
 }
 report('Local service-worker app-shell resources checked', checkedAppShellResources.size);
 
+const appShellLocalScriptUrls = new Set(localAppShellRefs
+  .filter(ref => !/^(?:https?:)?\/\//i.test(ref))
+  .map(ref => {
+    try {
+      const url = new URL(ref, 'https://gronote.invalid/');
+      return url.origin === 'https://gronote.invalid' ? url.pathname + url.search : '';
+    } catch {
+      return '';
+    }
+  })
+  .filter(Boolean));
+const normalizeLocalScriptUrl = (ref) => {
+  try {
+    const url = new URL(ref, 'https://gronote.invalid/');
+    return url.origin === 'https://gronote.invalid' ? url.pathname + url.search : '';
+  } catch {
+    return '';
+  }
+};
+const offlineScriptCacheTests = [
+  { page: './app.js?v=20261207-3', cached: './app.js?v=20261206-3', match: false },
+  { page: './scripts/journal-events.js?v=20261207-2', cached: './scripts/journal-events.js?v=20261207-2', match: true },
+  { page: './scripts/settings-events.js?v=20261206-2', cached: './scripts/settings-events.js?v=20261206-1', match: false }
+];
+for (const test of offlineScriptCacheTests) {
+  if ((normalizeLocalScriptUrl(test.page) === normalizeLocalScriptUrl(test.cached)) !== test.match) {
+    failures.push('Offline JavaScript cache URL audit self-check failed.');
+    break;
+  }
+}
+const missingOfflineScriptCaches = localScriptRefs
+  .filter(ref => !/^(?:https?:)?\/\//i.test(ref))
+  .filter(ref => !appShellLocalScriptUrls.has(normalizeLocalScriptUrl(ref)));
+for (const ref of missingOfflineScriptCaches) {
+  failures.push('Service worker must cache the exact local JavaScript URL, including its version query: ' + ref);
+}
+report('Exact local JavaScript offline cache URLs checked', localScriptRefs.filter(ref => !/^(?:https?:)?\/\//i.test(ref)).length);
+
+
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
 if (failures.length) {
