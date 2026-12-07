@@ -641,6 +641,26 @@ for (const test of feedbackBodyLimitTests) {
 }
 report('Feedback streaming request-size boundary checks', feedbackBodyLimitTests.length);
 
+const smallBodyLimitFiles = [
+  'supabase/functions/username-login/index.ts',
+  'supabase/functions/username-password-reset/index.ts'
+];
+for (const file of smallBodyLimitFiles) {
+  const source = read(file);
+  const bodyReader = source.indexOf('const requestReader = req.body?.getReader()');
+  const decoder = source.indexOf('new TextDecoder("utf-8", { fatal: true })');
+  if (!source.includes('async function readLimitedRequestBody(req: Request, maxBytes: number)') ||
+      bodyReader < 0 || decoder <= bodyReader ||
+      !source.includes('requestBytes += value.byteLength') ||
+      !source.includes('requestBytes > maxBytes') ||
+      !source.includes('await requestReader.cancel()') ||
+      !source.includes('readLimitedRequestBody(req, 8192)') ||
+      source.includes('await req.text()')) {
+    failures.push('Login and password-reset bodies must be size-limited while streaming, before buffering or parsing: ' + file);
+  }
+}
+report('Login and password-reset streaming body limits checked', smallBodyLimitFiles.length);
+
 const passwordResetSource = read('supabase/functions/username-password-reset/index.ts');
 const resetUsernameValidation = passwordResetSource.indexOf('const usernameKey = typeof body?.username === "string"');
 const resetUsernameRateLimit = passwordResetSource.indexOf('p_key: "password-reset-user:"');
