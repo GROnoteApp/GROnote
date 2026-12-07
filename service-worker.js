@@ -46,6 +46,24 @@ const APP_SHELL = [
     'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0'
 ];
 
+const isSafeInstallResponse = (response, requestedUrl) => {
+    if (!response || !(response.ok || response.type === 'opaque') || !response.url) return false;
+    try {
+        const requested = new URL(requestedUrl, self.location.href);
+        const finalUrl = new URL(response.url);
+        // Never cache a redirected response, even when the destination is otherwise trusted.
+        if (requested.href !== finalUrl.href) return false;
+        if (requested.origin === self.location.origin) {
+            if (!response.ok || response.type !== 'basic') return false;
+            const cacheControl = response.headers.get('Cache-Control') || '';
+            if (/(?:^|,)\\s*(?:private|no-store)\\b/i.test(cacheControl)) return false;
+        }
+        return true;
+    } catch {
+        return false;
+    }
+};
+
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
@@ -54,7 +72,7 @@ self.addEventListener('install', event => {
             try {
                 const request = new Request(resource, { mode: resource.startsWith('http') ? 'cors' : 'same-origin' });
                 const response = await fetch(request);
-                if (response && (response.ok || response.type === 'opaque')) {
+                if (isSafeInstallResponse(response, resource)) {
                     await cache.put(request, response);
                 }
             } catch (error) {
