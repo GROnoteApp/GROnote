@@ -2225,7 +2225,7 @@
             const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
             if (error) {
                 console.error('Password change failed:', error);
-                alert('Could not change the password: ' + error.message);
+                alert('Could not change the password right now. Please try again later.');
                 return;
             }
             alert('Password changed successfully. Your plant journal and cloud records have not been deleted.');
@@ -2260,7 +2260,7 @@
                 alert('If an account exists for those details, Supabase will send a password-reset link. Check your inbox and spam folder.');
             } catch (error) {
                 console.error('Password reset request failed:', error);
-                alert('Could not send the reset email: ' + (error.message || 'Please try again.') + '. Check your Supabase Auth email settings.');
+                alert('We could not process the password-reset request right now. Please try again later.');
             }
         }
 
@@ -2268,6 +2268,10 @@
             if (!supabaseClient || !window.location.search.includes('password-recovery=1')) return;
             const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
             if (sessionError || !session) return;
+            // Supabase has consumed the recovery callback and established a session.
+            // Remove access/refresh tokens from the URL immediately, retaining the
+            // recovery flag so a cancelled or corrected prompt can be retried.
+            window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
             const newPassword = window.prompt('Enter a new password (12+ characters, uppercase and lowercase letters, a number and a symbol):');
             if (newPassword === null) return;
             if (!isGROnotePasswordStrong(newPassword)) { alert('Please use at least 12 characters, including an uppercase letter, a lowercase letter, a number and a symbol. Please reopen the reset link to try again.'); return; }
@@ -2275,7 +2279,11 @@
             if (confirmation === null) return;
             if (newPassword !== confirmation) { alert('The passwords did not match. Please open the reset link again and try once more.'); return; }
             const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
-            if (error) { alert('Could not update the password: ' + error.message); return; }
+            if (error) {
+                console.error('Password recovery update failed:', error);
+                alert('Could not update the password right now. Please try again later.');
+                return;
+            }
             window.history.replaceState({}, document.title, window.location.pathname);
             alert('Password updated. You can now sign in with your new password.');
         }
