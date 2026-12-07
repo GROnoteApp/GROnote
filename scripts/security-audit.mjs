@@ -209,6 +209,7 @@ enforceMaximum('javascript: URL occurrences', javascriptUrls, 0);
 
 requireHeader('X-Content-Type-Options', 'nosniff');
 requireHeader('X-Frame-Options', 'DENY');
+requireHeader('Cross-Origin-Resource-Policy', 'same-origin');
 requireHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
 
 const hsts = getHeader('Strict-Transport-Security');
