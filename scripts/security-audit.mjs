@@ -445,8 +445,8 @@ const trustedIpRateLimitFiles = [
 ];
 for (const file of trustedIpRateLimitFiles) {
   const source = read(file);
-  if (!/const trustedIp = req\\.headers\\.get\\(["']cf-connecting-ip["']\\)\\?\\.trim\\(\\);/.test(source) ||
-      !/const ip = trustedIp && trustedIp\\.length <= 64 \\? trustedIp : ["']unknown["'];/.test(source)) {
+  if (!source.includes('const trustedIp = req.headers.get("cf-connecting-ip")?.trim();') ||
+      !source.includes('const ip = trustedIp && trustedIp.length <= 64 ? trustedIp : "unknown";')) {
     failures.push('IP-based rate limiting must use only the trusted Cloudflare client-IP header: ' + file);
   }
   if (/x-real-ip|x-forwarded-for/i.test(source)) {
