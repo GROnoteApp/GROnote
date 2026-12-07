@@ -612,6 +612,12 @@ for (const test of edgeDependencyPinTests) {
   }
 }
 report('Pinned Edge Function Supabase dependencies checked', edgeFunctionDependencyFiles.length);
+const usernameLoginSource = read('supabase/functions/username-login/index.ts');
+if (!usernameLoginSource.includes('"Cache-Control": "no-store"') ||
+    !usernameLoginSource.includes('"Pragma": "no-cache"') ||
+    !usernameLoginSource.includes('status: 403, headers: corsHeaders')) {
+  failures.push('Login endpoint responses, including rejected origins, must use shared no-store headers.');
+}
 const feedbackSource = read('supabase/functions/send-app-feedback/index.ts');
 if (!feedbackSource.includes('"Cache-Control": "no-store"') ||
     !feedbackSource.includes('"Pragma": "no-cache"') ||
