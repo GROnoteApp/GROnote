@@ -398,7 +398,7 @@ const edgeFunctionDependencyFiles = [
   'supabase/functions/weekly-outdoor-weather/index.ts'
 ];
 const isPinnedEdgeSupabaseVersion = (version) =>
-  /^\\d+\\.\\d+\\.\\d+$/.test(version) && version === (supabaseVersion?.[1] || '');
+  /^\d+\.\d+\.\d+$/.test(version) && version === (supabaseVersion?.[1] || '');
 for (const file of edgeFunctionDependencyFiles) {
   const fullPath = path.join(root, file);
   if (!fs.existsSync(fullPath)) {
@@ -406,7 +406,7 @@ for (const file of edgeFunctionDependencyFiles) {
     continue;
   }
   const source = fs.readFileSync(fullPath, 'utf8');
-  const imports = [...source.matchAll(/https:\\/\\/esm\\.sh\\/@supabase\\/supabase-js@([^"'\\s]+)/g)]
+  const imports = [...source.matchAll(/https:\/\/esm\.sh\/@supabase\/supabase-js@([^"'\s]+)/g)]
     .map(match => match[1]);
   if (imports.length !== 1 || !isPinnedEdgeSupabaseVersion(imports[0])) {
     failures.push('Edge Function must use the same exact pinned Supabase JS version as the app: ' + file);
