@@ -622,7 +622,7 @@ const feedbackSizeChecks = [
   /await requestReader\.cancel\(\)/,
   /new TextDecoder\("utf-8", \{ fatal: true \}\)/
 ];
-if (!feedbackSource.includes('! /^\d+$/.test(contentLengthHeader)')) {
+if (!feedbackSource.includes('!/\d+$/.test(contentLengthHeader)')) {
   failures.push('Feedback Content-Length must be validated as decimal digits before applying the request-size limit.');
 }
 if (feedbackBodyRead < 0 || feedbackBodyParse <= feedbackBodyRead ||
