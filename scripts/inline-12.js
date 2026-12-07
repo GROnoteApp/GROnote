@@ -35,13 +35,13 @@
         const details = source.cloneNode(true);
         details.classList.add('journal-growing-picker');
         details.querySelectorAll('.plant-picker-close').forEach(closeButton => {
-            closeButton.onclick = event => {
+            closeButton.type = 'button';
+            closeButton.addEventListener('click', event => {
                 event.preventDefault();
                 event.stopPropagation();
                 details.open = false;
                 details.querySelector('summary')?.focus();
-            };
-            closeButton.setAttribute('type', 'button');
+            });
             closeButton.style.setProperty('pointer-events', 'auto', 'important');
             closeButton.style.setProperty('z-index', '1105', 'important');
         });
