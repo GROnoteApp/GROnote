@@ -111,8 +111,12 @@ if (!app.includes("const option = event.target?.closest?.('#journal-plant-locati
   failures.push('Journal location options must be handled by a delegated click listener.');
 }
 
-const libraryAlphabetMenuLine = app.split(/\r?\n/).find(line => line.includes("alphabet.innerHTML = ['ALL', ...letters]")) || '';
-if (!libraryAlphabetMenuLine || libraryAlphabetMenuLine.includes('onclick=') || !libraryAlphabetMenuLine.includes('data-my-plant-library-letter')) {
+const libraryAlphabetLines = app.split(/\r?\n/);
+const libraryAlphabetMenuIndex = libraryAlphabetLines.findIndex(line => line.includes("alphabet.innerHTML = ['ALL', ...letters]"));
+const libraryAlphabetMenuMarkup = libraryAlphabetMenuIndex >= 0
+  ? libraryAlphabetLines.slice(libraryAlphabetMenuIndex, libraryAlphabetMenuIndex + 4).join('\n')
+  : '';
+if (!libraryAlphabetMenuMarkup || libraryAlphabetMenuMarkup.includes('onclick=') || !libraryAlphabetMenuMarkup.includes('data-my-plant-library-letter')) {
   failures.push('Plant library alphabet options must use data attributes instead of inline click handlers.');
 }
 if (!app.includes("const control = event.target?.closest?.('#my-plant-library-az [data-my-plant-library-letter]');") ||
