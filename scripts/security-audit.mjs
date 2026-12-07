@@ -92,6 +92,9 @@ const journalEvents = read('scripts/journal-events.js');
 const serviceWorker = read('service-worker.js');
 const headers = read('_headers');
 
+if (!/async function removeJournalLogPhoto\s*\(/.test(app)) {
+  failures.push('Growth Log photo deletion implementation must remain present.');
+}
 if (!/window\.removeJournalLogPhoto\s*=\s*removeJournalLogPhoto\s*;/.test(app)) {
   failures.push('Growth Log photo deletion function must be exposed to the external journal event handler.');
 }
