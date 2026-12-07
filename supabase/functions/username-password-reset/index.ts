@@ -46,8 +46,10 @@ Deno.serve(async (req: Request) => {
     }
 
     const admin = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
-    const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") ||
-      (req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
+    const trustedIp = req.headers.get("cf-connecting-ip")?.trim();
+    // Only use the IP injected by Supabase's Cloudflare edge. Forwarded-IP headers
+    // can be supplied by direct callers and must not control rate-limit buckets.
+    const ip = trustedIp && trustedIp.length <= 64 ? trustedIp : "unknown";
     const [ipLimit, usernameLimit] = await Promise.all([
       admin.rpc("consume_edge_rate_limit", { p_key: "password-reset-ip:" + ip, p_max_attempts: 10, p_window_seconds: 3600 }),
       admin.rpc("consume_edge_rate_limit", { p_key: "password-reset-user:" + usernameKey, p_max_attempts: 3, p_window_seconds: 3600 })

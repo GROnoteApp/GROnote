@@ -32,8 +32,10 @@ Deno.serve(async (req: Request) => {
       return Response.json({ error: "Sign-in is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
     // Apply independent IP and username limits before doing any account lookup.
-    const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") ||
-      (req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
+    const trustedIp = req.headers.get("cf-connecting-ip")?.trim();
+    // Only use the IP injected by Supabase's Cloudflare edge. Forwarded-IP headers
+    // can be supplied by direct callers and must not control rate-limit buckets.
+    const ip = trustedIp && trustedIp.length <= 64 ? trustedIp : "unknown";
     const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
     const [ipLimit, usernameLimit] = await Promise.all([
       admin.rpc("consume_edge_rate_limit", { p_key: "login-ip:" + ip, p_max_attempts: 30, p_window_seconds: 900 }),
