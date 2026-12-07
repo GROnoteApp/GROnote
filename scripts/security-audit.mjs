@@ -740,6 +740,14 @@ if (!feedReminderSource.includes('"Cache-Control": "no-store"') ||
 }
 report('Feed reminder response no-store headers checked', 1);
 
+const welcomeEmailSource = read('supabase/functions/send-welcome-email/index.ts');
+if (!welcomeEmailSource.includes('"Cache-Control": "no-store"') ||
+    !welcomeEmailSource.includes('"Pragma": "no-cache"') ||
+    !welcomeEmailSource.includes('headers: corsHeaders')) {
+  failures.push('Welcome email endpoint responses must be marked non-cacheable through shared response headers.');
+}
+report('Welcome email response no-store headers checked', 1);
+
 
 const passwordResetSource = read('supabase/functions/username-password-reset/index.ts');
 const resetUsernameValidation = passwordResetSource.indexOf('const usernameKey = typeof body?.username === "string"');
