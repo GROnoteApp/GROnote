@@ -757,7 +757,7 @@ for (const ref of localScriptRefs) {
 report('Local JavaScript references checked', checkedRefs.size);
 
 const nutrientBrandRender = app.slice(
-  app.indexOf('function populateNutrientBrandSelect'),
+  app.indexOf('function populateNutrientBrandOptions'),
   app.indexOf('function handleNutrientBrandChange')
 );
 const nutrientProductRender = app.slice(
