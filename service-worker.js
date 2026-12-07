@@ -105,6 +105,21 @@ const isSafeAppShellResponse = (response) => {
     return true;
 };
 
+const isSafePublicLibraryResponse = (response, requestedUrl) => {
+    if (!response || response.status !== 200 || response.type !== 'cors' || !response.url) return false;
+    try {
+        const requested = new URL(requestedUrl);
+        const finalUrl = new URL(response.url);
+        // Only cache the exact approved CDN URL; never follow a redirect into the cache.
+        if (requested.origin === self.location.origin || requested.href !== finalUrl.href) return false;
+        const cacheControl = response.headers.get('Cache-Control') || '';
+        if (/(?:^|,)\s*(?:private|no-store)\b/i.test(cacheControl)) return false;
+        return true;
+    } catch {
+        return false;
+    }
+};
+
 self.addEventListener('fetch', event => {
     const request = event.request;
     if (request.method !== 'GET') return;
@@ -155,7 +170,7 @@ self.addEventListener('fetch', event => {
         const cached = await caches.match(request);
         if (cached) {
             fetch(request).then(async response => {
-                if (response && (response.ok || response.type === 'opaque')) {
+                if (isSafePublicLibraryResponse(response, request.url)) {
                     const cache = await caches.open(CACHE_NAME);
                     await cache.put(request, response.clone());
                 }
@@ -164,7 +179,7 @@ self.addEventListener('fetch', event => {
         }
         try {
             const response = await fetch(request);
-            if (response && (response.ok || response.type === 'opaque')) {
+            if (isSafePublicLibraryResponse(response, request.url)) {
                 const cache = await caches.open(CACHE_NAME);
                 await cache.put(request, response.clone());
             }

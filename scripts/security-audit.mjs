@@ -510,6 +510,10 @@ const serviceWorkerCacheBoundaryRules = [
     pattern: /const isSafeAppShellResponse = \(response\) =>[\s\S]*?response\.type !== 'basic'[\s\S]*?new URL\(response\.url\)\.origin !== self\.location\.origin[\s\S]*?private\|no-store[\s\S]*?if \(isSafeAppShellResponse\(response\)\)/
   },
   {
+    label: 'validate CDN cache responses as successful, non-redirected CORS responses without private or no-store directives',
+    pattern: /const isSafePublicLibraryResponse = \(response, requestedUrl\) =>[\s\S]*?response\.type !== 'cors'[\s\S]*?requested\.href !== finalUrl\.href[\s\S]*?private\|no-store[\s\S]*?if \(isSafePublicLibraryResponse\(response, request\.url\)\)/
+  },
+  {
     label: 'ignore non-GET requests',
     pattern: /if \(request\.method !== 'GET'\) return;/
   },
@@ -553,9 +557,9 @@ for (const rule of missingCacheBoundaryRules) {
   failures.push('Service worker must ' + rule.label + '.');
 }
 const serviceWorkerBoundaryAuditTests = [
-  { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 2 },
-  { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 5 },
-  { source: "if (request.method !== 'GET') return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;", expected: 4 }
+  { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 3 },
+  { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 6 },
+  { source: "if (request.method !== 'GET') return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;", expected: 5 }
 ];
 for (const test of serviceWorkerBoundaryAuditTests) {
   const detected = serviceWorkerCacheBoundaryRules.filter(rule => !rule.pattern.test(test.source)).length;
