@@ -58,5 +58,5 @@ Deno.serve(async (req: Request) => {
     const { error: upsertError } = await supabase.from("plant_logs").upsert(records, { onConflict: "id" });
     if (upsertError) return Response.json({ error: upsertError.message }, { status: 500 });
   }
-  return Response.json({ ok: true, week, period: { start: startDate, end: endDate }, readings: readings!.length, plantsLogged: records.length }, { headers: corsHeaders });
+  return Response.json({ ok: true, week, period: { start: startDate, end: endDate }, readings: readings!.length, plantsLogged: records.length } );
 });
