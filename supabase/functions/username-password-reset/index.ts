@@ -29,7 +29,12 @@ Deno.serve(async (req: Request) => {
     let body: any;
     try { body = JSON.parse(rawBody); }
     catch { return reply({ error: "Invalid request" }, 400); }
-    const usernameKey = String(body?.username || "").trim().toLowerCase();
+    const usernameKey = typeof body?.username === "string"
+      ? body.username.trim().replace(/^@/, "").toLowerCase()
+      : "";
+    if (!/^[a-z0-9._-]{3,24}$/.test(usernameKey)) {
+      return reply({ error: "Enter a valid username" }, 400, requestOrigin);
+    }
     const requestedRedirect = String(body?.redirectTo || "");
     if (!usernameKey || usernameKey.length > 80) return reply({ error: "Enter a valid username" }, 400, requestOrigin);
     if (!requestedRedirect) return reply({ error: "The password reset return address is missing" }, 400, requestOrigin);
