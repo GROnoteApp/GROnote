@@ -388,6 +388,44 @@ if (!supabaseVersion) {
   failures.push('Service worker must cache the exact same pinned Supabase JavaScript CDN URL as index.html.');
 }
 report('Supabase JavaScript CDN version', supabaseVersion?.[1] || 'not pinned');
+const edgeFunctionDependencyFiles = [
+  'supabase/functions/admin-users/index.ts',
+  'supabase/functions/send-app-feedback/index.ts',
+  'supabase/functions/send-feed-reminders/index.ts',
+  'supabase/functions/send-welcome-email/index.ts',
+  'supabase/functions/username-login/index.ts',
+  'supabase/functions/username-password-reset/index.ts',
+  'supabase/functions/weekly-outdoor-weather/index.ts'
+];
+const isPinnedEdgeSupabaseVersion = (version) =>
+  /^\d+\.\d+\.\d+$/.test(version) && version === (supabaseVersion?.[1] || '');
+for (const file of edgeFunctionDependencyFiles) {
+  const fullPath = path.join(root, file);
+  if (!fs.existsSync(fullPath)) {
+    failures.push('Required Edge Function dependency file is missing: ' + file);
+    continue;
+  }
+  const source = fs.readFileSync(fullPath, 'utf8');
+  const imports = [...source.matchAll(/https:\/\/esm\.sh\/@supabase\/supabase-js@([^"'\s]+)/g)]
+    .map(match => match[1]);
+  if (imports.length !== 1 || !isPinnedEdgeSupabaseVersion(imports[0])) {
+    failures.push('Edge Function must use the same exact pinned Supabase JS version as the app: ' + file);
+  }
+}
+const edgeDependencyPinTests = [
+  { version: '2.120.0', valid: true },
+  { version: '2', valid: false },
+  { version: '2.120', valid: false },
+  { version: '2.121.0', valid: false }
+];
+for (const test of edgeDependencyPinTests) {
+  if (isPinnedEdgeSupabaseVersion(test.version) !== test.valid) {
+    failures.push('Edge Function dependency pin audit self-check failed.');
+    break;
+  }
+}
+report('Pinned core Edge Function Supabase dependencies checked', edgeFunctionDependencyFiles.length);
+
 
 const externalScriptRefs = localScriptRefs.filter(ref => /^(?:https?:)?\/\//i.test(ref));
 const approvedExternalScript = supabaseScriptUrl;
