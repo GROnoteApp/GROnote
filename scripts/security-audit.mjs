@@ -752,7 +752,7 @@ const outdoorWeatherSource = read('supabase/functions/weekly-outdoor-weather/ind
 if (!outdoorWeatherSource.includes('const jsonNoStore =') ||
     !outdoorWeatherSource.includes('"Cache-Control": "no-store"') ||
     !outdoorWeatherSource.includes('"Pragma": "no-cache"') ||
-    /return Response\\.json\\(/.test(outdoorWeatherSource)) {
+    /return Response\.json\(/.test(outdoorWeatherSource)) {
   failures.push('Weekly outdoor weather cron responses must use the shared non-cacheable JSON response helper.');
 }
 report('Outdoor weather response no-store headers checked', 1);
