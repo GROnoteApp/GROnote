@@ -88,8 +88,19 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
 
 const html = read('index.html');
 const app = read('app.js');
+const journalEvents = read('scripts/journal-events.js');
 const serviceWorker = read('service-worker.js');
 const headers = read('_headers');
+
+if (!/async function removeJournalLogPhoto\s*\(/.test(app)) {
+  failures.push('Growth Log photo deletion implementation must remain present.');
+}
+if (!/window\.removeJournalLogPhoto\s*=\s*removeJournalLogPhoto\s*;/.test(app)) {
+  failures.push('Growth Log photo deletion function must be exposed to the external journal event handler.');
+}
+if (!/['"]remove-journal-log-photo['"]\s*:\s*control\s*=>\s*\{[\s\S]*?window\.removeJournalLogPhoto\?\.\(plantId,\s*logId,\s*photoIndex\)/.test(journalEvents)) {
+  failures.push('Growth Log photo delete action must call the exposed photo deletion function.');
+}
 
 const getHeader = (name) => {
   const line = headers.split(/\r?\n/).find(value => new RegExp('^\\s*' + name + ':', 'i').test(value));
