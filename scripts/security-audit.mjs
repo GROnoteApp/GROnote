@@ -363,6 +363,7 @@ if (configuredScriptSources.length !== allowedScriptSources.length ||
 }
 
 requireCspSource('frame-src', "'none'");
+requireCspSource('frame-ancestors', "'none'");
 if (/'unsafe-eval'/i.test(csp)) failures.push("CSP must not allow 'unsafe-eval'.");
 const scriptSources = cspDirectives.get('script-src') || [];
 if (scriptSources.includes("'unsafe-inline'")) {
