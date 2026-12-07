@@ -1,15 +1,21 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+const allowedOrigin = "https://gronote.pages.dev";
+const corsHeadersFor = (origin: string | null) => ({
+  ...(origin === allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin, "Vary": "Origin" } : {}),
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+});
 
 const DEVICE_ID = "D4:13:68:66:A0:3A";
 const ALLOWED_EMAIL = "markriches.mail@gmail.com";
 
 Deno.serve(async (req: Request) => {
+  const requestOrigin = req.headers.get("origin");
+  const corsHeaders = corsHeadersFor(requestOrigin);
+  if (requestOrigin && requestOrigin !== allowedOrigin) {
+    return new Response("Forbidden", { status: 403 });
+  }
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }

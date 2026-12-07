@@ -622,6 +622,16 @@ if (!goveeSamplerSource.includes('if (req.headers.has("Origin")) return new Resp
   failures.push('Govee sensor sampler must be cron-only, reject browser origins, and accept only its dedicated cron secret.');
 }
 report('Cron-only Govee sampler access checks', 1);
+const goveeSensorSource = read('supabase/functions/govee-sensor/index.ts');
+if (!goveeSensorSource.includes('const allowedOrigin = "https://gronote.pages.dev";') ||
+    !goveeSensorSource.includes('const corsHeadersFor = (origin: string | null) => ({') ||
+    !goveeSensorSource.includes('if (requestOrigin && requestOrigin !== allowedOrigin)') ||
+    !goveeSensorSource.includes('"Access-Control-Allow-Origin": allowedOrigin') ||
+    goveeSensorSource.includes('"Access-Control-Allow-Origin": "*"')) {
+  failures.push('Interactive Govee sensor endpoint must restrict browser CORS to the production GROnote origin.');
+}
+report('Interactive Govee sensor origin restrictions checked', 1);
+
 
 const trustedIpRateLimitFiles = [
   'supabase/functions/username-login/index.ts',
