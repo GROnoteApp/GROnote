@@ -3881,7 +3881,7 @@
             if (alphabet) {
                 const letters = [...new Set(rows.map(row => row.name.trim().charAt(0).toLocaleUpperCase()).filter(letter => /^[A-Z]$/.test(letter)))].sort();
                 alphabet.innerHTML = ['ALL', ...letters].map(letter =>
-                    '<button type="button" data-my-plant-library-letter="'' + letter + '\')" aria-pressed="' + (myPlantLibraryLetterFilter === letter) + '" class="min-w-7 px-2 py-1 rounded-md text-xs font-semibold ' +
+                    '<button type="button" data-my-plant-library-letter="' + letter + '" aria-pressed="' + (myPlantLibraryLetterFilter === letter) + '" class="min-w-7 px-2 py-1 rounded-md text-xs font-semibold ' +
                     (myPlantLibraryLetterFilter === letter ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300') + '">' +
                     (letter === 'ALL' ? 'All' : letter) + '</button>'
                 ).join('');
