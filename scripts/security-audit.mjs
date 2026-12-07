@@ -612,6 +612,33 @@ for (const test of edgeDependencyPinTests) {
   }
 }
 report('Pinned Edge Function Supabase dependencies checked', edgeFunctionDependencyFiles.length);
+const passwordResetSource = read('supabase/functions/username-password-reset/index.ts');
+const resetUsernameValidation = passwordResetSource.indexOf('const usernameKey = typeof body?.username === "string"');
+const resetUsernameRateLimit = passwordResetSource.indexOf('p_key: "password-reset-user:"');
+if (resetUsernameValidation < 0 || resetUsernameRateLimit <= resetUsernameValidation ||
+    !passwordResetSource.includes('replace(/^@/, "").toLowerCase()') ||
+    !passwordResetSource.includes('/^[a-z0-9._-]{3,24}$/')) {
+  failures.push('Password reset usernames must be normalized and strictly validated before creating rate-limit buckets.');
+}
+const validPasswordResetUsername = value =>
+  /^[a-z0-9._-]{3,24}$/.test(String(value).trim().replace(/^@/, '').toLowerCase());
+for (const test of [
+  { value: 'Mark', valid: true },
+  { value: '@Mark', valid: true },
+  { value: 'abc_123', valid: true },
+  { value: 'ab', valid: false },
+  { value: 'user name', valid: false },
+  { value: 'user@example.com', valid: false },
+  { value: 'name\\nsecond', valid: false },
+  { value: 'a'.repeat(25), valid: false },
+  { value: { username: 'mark' }, valid: false }
+]) {
+  if (validPasswordResetUsername(test.value) !== test.valid) {
+    failures.push('Password reset username validation self-check failed.');
+    break;
+  }
+}
+report('Password reset username validation', 'checked before rate limiting');
 
 const goveeSamplerSource = read('supabase/functions/govee-sensor-sampler/index.ts');
 if (!goveeSamplerSource.includes('if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });') ||
