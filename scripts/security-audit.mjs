@@ -613,6 +613,11 @@ for (const test of edgeDependencyPinTests) {
 }
 report('Pinned Edge Function Supabase dependencies checked', edgeFunctionDependencyFiles.length);
 const feedbackSource = read('supabase/functions/send-app-feedback/index.ts');
+if (!feedbackSource.includes('"Cache-Control": "no-store"') ||
+    !feedbackSource.includes('"Pragma": "no-cache"') ||
+    !feedbackSource.includes('status: 403, headers: corsHeaders')) {
+  failures.push('Feedback endpoint responses, including rejected origins, must use shared no-store headers.');
+}
 const feedbackBodyRead = feedbackSource.indexOf('const requestReader = req.body?.getReader()');
 const feedbackBodyParse = feedbackSource.indexOf('JSON.parse(rawBody)');
 const feedbackSizeChecks = [
