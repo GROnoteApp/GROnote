@@ -130,6 +130,22 @@ if (libraryRowActionLines.length < 3 || libraryRowActionMarkup.includes('onclick
     !['select', 'edit', 'delete'].every(action => libraryRowActionMarkup.includes('data-my-plant-library-action="' + action + '"'))) {
   failures.push('Plant library row actions must use data attributes instead of inline click handlers.');
 }
+const locationViewMarkup = app.split(/\r?\n/).filter(line =>
+  line.includes('data-location-details-toggle') || line.includes('data-location-plant-view=')
+).join('\n');
+if (!locationViewMarkup || locationViewMarkup.includes('onclick=') ||
+    !locationViewMarkup.includes('data-location-details-toggle') ||
+    !locationViewMarkup.includes('data-location-plant-view="grid"') ||
+    !locationViewMarkup.includes('data-location-plant-view="list"')) {
+  failures.push('Growing Locations view controls must use data attributes instead of inline click handlers.');
+}
+if (!app.includes("const control = target?.closest?.('#plants-grid [data-location-details-toggle], #plants-grid [data-location-plant-view]');") ||
+    !app.includes("if (!location || !plantLocations.includes(location)) return;") ||
+    !app.includes('void toggleLocationDetailsVisibility(location);') ||
+    !app.includes("if (view === 'grid' || view === 'list') setLocationPlantView(location, view);")) {
+  failures.push('Growing Locations view controls must use a delegated handler that validates the current location and view.');
+}
+
 if (!app.includes("const control = event.target?.closest?.('#my-plant-library-list [data-my-plant-library-action]');") ||
     !app.includes("if (!Number.isSafeInteger(index) || index >= getPersonalPlantLibraryRows().length) return;") ||
     !app.includes("if (action === 'select') selectMyPlantLibraryRow(index);") ||

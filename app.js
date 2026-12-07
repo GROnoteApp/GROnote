@@ -5515,11 +5515,11 @@
                                 ${locationHeaderWeatherVisible && isOutdoor && locationDetailsVisibility[location] === true ? '<span id="outdoor-weather-' + locationIndex + '" data-location="' + escapeHtml(location) + '" class="text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap" aria-live="polite">Loading postcode weather…</span>' : ''}
                             </div>
                             <div class="location-group-actions flex flex-shrink-0 items-center gap-1.5">
-                                <button type="button" onclick="toggleLocationDetailsVisibility(this.dataset.location)" data-location="${escapeHtml(location)}" aria-label="${locationDetailsVisibility[location] === true ? 'Hide' : 'Show'} location details for ${escapeHtml(location)}" aria-pressed="${locationDetailsVisibility[location] === true ? 'true' : 'false'}" title="${locationDetailsVisibility[location] === true ? 'Hide location details' : 'Show location details'}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 dark:text-slate-300"><i class="fa-solid ${locationDetailsVisibility[location] === true ? 'fa-eye' : 'fa-eye-slash'}" aria-hidden="true"></i></button>
+                                <button type="button" data-location-details-toggle data-location="${escapeHtml(location)}" aria-label="${locationDetailsVisibility[location] === true ? 'Hide' : 'Show'} location details for ${escapeHtml(location)}" aria-pressed="${locationDetailsVisibility[location] === true ? 'true' : 'false'}" title="${locationDetailsVisibility[location] === true ? 'Hide location details' : 'Show location details'}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 dark:text-slate-300"><i class="fa-solid ${locationDetailsVisibility[location] === true ? 'fa-eye' : 'fa-eye-slash'}" aria-hidden="true"></i></button>
 
                                 <div class="location-view-toggle inline-flex items-center gap-0.5 rounded-xl p-0.5" role="group" aria-label="${escapeHtml(location)} plant view">
-                                    <button type="button" onclick="setLocationPlantView(this.dataset.location, 'grid')" data-location="${escapeHtml(location)}" aria-label="Grid view for ${escapeHtml(location)}" aria-pressed="${activeGrid ? 'true' : 'false'}" title="Grid view" class="location-view-button ${activeGrid ? 'is-active' : ''}"><i class="fa-solid fa-grip" aria-hidden="true"></i></button>
-                                    <button type="button" onclick="setLocationPlantView(this.dataset.location, 'list')" data-location="${escapeHtml(location)}" aria-label="List view for ${escapeHtml(location)}" aria-pressed="${!activeGrid ? 'true' : 'false'}" title="List view" class="location-view-button ${!activeGrid ? 'is-active' : ''}"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
+                                    <button type="button" data-location-plant-view="grid" data-location="${escapeHtml(location)}" aria-label="Grid view for ${escapeHtml(location)}" aria-pressed="${activeGrid ? 'true' : 'false'}" title="Grid view" class="location-view-button ${activeGrid ? 'is-active' : ''}"><i class="fa-solid fa-grip" aria-hidden="true"></i></button>
+                                    <button type="button" data-location-plant-view="list" data-location="${escapeHtml(location)}" aria-label="List view for ${escapeHtml(location)}" aria-pressed="${!activeGrid ? 'true' : 'false'}" title="List view" class="location-view-button ${!activeGrid ? 'is-active' : ''}"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
                                 </div>
 </div>
                         </div>
@@ -5533,6 +5533,22 @@
             if (orderedLocations.includes('Grow Tent')) loadGoveeReading();
             if (orderedLocations.some(location => locationTypes[location] === 'outdoor')) loadOutdoorWeather();
         }
+
+        // Delegate Growing Locations controls and accept only currently configured locations.
+        document.addEventListener('click', event => {
+            const target = event.target instanceof Element ? event.target : null;
+            const control = target?.closest?.('#plants-grid [data-location-details-toggle], #plants-grid [data-location-plant-view]');
+            if (!control) return;
+            const location = control.getAttribute('data-location') || '';
+            if (!location || !plantLocations.includes(location)) return;
+            event.preventDefault();
+            if (control.hasAttribute('data-location-details-toggle')) {
+                void toggleLocationDetailsVisibility(location);
+                return;
+            }
+            const view = control.getAttribute('data-location-plant-view') || '';
+            if (view === 'grid' || view === 'list') setLocationPlantView(location, view);
+        });
 
         // Current outdoor conditions from Open-Meteo using each outdoor location's saved postcode coordinates.
         const outdoorWeatherCache = {};
