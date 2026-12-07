@@ -157,6 +157,34 @@ if (!locationSettingsBlock.includes("settingsList.addEventListener('change'") ||
     !locationSettingsBlock.includes('void toggleOutdoorPostcodeLock(location)')) {
   failures.push('Growing Location settings actions must use validated delegated handlers.');
 }
+const locationDetailsModalStart = app.indexOf('function openPlantLocationDetailsModal');
+const locationDetailsModalEnd = app.indexOf('function handlePlantLocationDetailsEscape', locationDetailsModalStart);
+const locationDetailsModal = locationDetailsModalStart >= 0 && locationDetailsModalEnd > locationDetailsModalStart
+  ? app.slice(locationDetailsModalStart, locationDetailsModalEnd)
+  : '';
+if (!locationDetailsModal || /\sonclick\s*=/i.test(locationDetailsModal) ||
+    !locationDetailsModal.includes('data-location-details-close') ||
+    !locationDetailsModal.includes("modal.addEventListener('click'") ||
+    !locationDetailsModal.includes("openPlantLocationDetailsModal(location)")) {
+  failures.push('Growing Location details modal controls must use validated delegated click handlers instead of inline handlers.');
+}
+const locationDetailsSummaryLine = app.split(/\r?\n/).find(line => line.includes('data-location-details-edit')) || '';
+if (!locationDetailsSummaryLine || locationDetailsSummaryLine.includes('onclick=') ||
+    !app.includes("#plants-grid [data-location-details-edit]")) {
+  failures.push('Growing Location summary edit controls must use the delegated location action handler.');
+}
+const journalPhotoPreviewStart = app.indexOf('function renderJournalPhotoPreviews');
+const journalPhotoPreviewEnd = app.indexOf('function compressJournalPhoto', journalPhotoPreviewStart);
+const journalPhotoPreview = journalPhotoPreviewStart >= 0 && journalPhotoPreviewEnd > journalPhotoPreviewStart
+  ? app.slice(journalPhotoPreviewStart, journalPhotoPreviewEnd)
+  : '';
+if (!journalPhotoPreview || journalPhotoPreview.includes('onclick=') ||
+    !journalPhotoPreview.includes('data-journal-photo-remove') ||
+    !journalPhotoPreview.includes("preview.addEventListener('click'") ||
+    !journalPhotoPreview.includes('Number.isSafeInteger(index)')) {
+  failures.push('Journal photo preview removal must use a delegated handler with a validated array index.');
+}
+
 const journalLocationMenuLine = app.split(/\r?\n/).find(line => line.includes('locationMenu.innerHTML = plantLocations.map')) || '';
 if (!journalLocationMenuLine || journalLocationMenuLine.includes('onclick=') || !journalLocationMenuLine.includes('data-journal-location')) {
   failures.push('Journal location options must use escaped data attributes instead of inline click handlers.');
@@ -214,7 +242,7 @@ if (!locationViewMarkup || locationViewMarkup.includes('onclick=') ||
     !locationViewMarkup.includes('data-location-plant-view="list"')) {
   failures.push('Growing Locations view controls must use data attributes instead of inline click handlers.');
 }
-if (!app.includes("const control = target?.closest?.('#plants-grid [data-location-details-toggle], #plants-grid [data-location-plant-view]');") ||
+if (!app.includes("const control = target?.closest?.('#plants-grid [data-location-details-toggle], #plants-grid [data-location-plant-view], #plants-grid [data-location-details-edit]');") ||
     !app.includes("if (!location || !plantLocations.includes(location)) return;") ||
     !app.includes('void toggleLocationDetailsVisibility(location);') ||
     !app.includes("if (view === 'grid' || view === 'list') setLocationPlantView(location, view);")) {
