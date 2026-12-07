@@ -37,15 +37,26 @@ Deno.serve(async (req: Request) => {
     // can be supplied by direct callers and must not control rate-limit buckets.
     const ip = trustedIp && trustedIp.length <= 64 ? trustedIp : "unknown";
     const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-    const [ipLimit, usernameLimit] = await Promise.all([
-      admin.rpc("consume_edge_rate_limit", { p_key: "login-ip:" + ip, p_max_attempts: 30, p_window_seconds: 900 }),
-      admin.rpc("consume_edge_rate_limit", { p_key: "login-user:" + normalizedUsername, p_max_attempts: 8, p_window_seconds: 900 })
-    ]);
-    if (ipLimit.error || usernameLimit.error) {
-      console.error("Login rate-limit check failed:", ipLimit.error || usernameLimit.error);
+    const ipLimit = await admin.rpc("consume_edge_rate_limit", {
+      p_key: "login-ip:" + ip, p_max_attempts: 30, p_window_seconds: 900
+    });
+    if (ipLimit.error) {
+      console.error("Login IP rate-limit check failed:", ipLimit.error);
       return Response.json({ error: "Sign-in is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
-    if (ipLimit.data !== true || usernameLimit.data !== true) {
+    // Stop here when the IP is over limit. Do not create a new username bucket
+    // for every arbitrary username sent by a blocked caller.
+    if (ipLimit.data !== true) {
+      return Response.json({ error: "Too many sign-in attempts. Please wait and try again." }, { status: 429, headers: corsHeaders });
+    }
+    const usernameLimit = await admin.rpc("consume_edge_rate_limit", {
+      p_key: "login-user:" + normalizedUsername, p_max_attempts: 8, p_window_seconds: 900
+    });
+    if (usernameLimit.error) {
+      console.error("Login username rate-limit check failed:", usernameLimit.error);
+      return Response.json({ error: "Sign-in is temporarily unavailable." }, { status: 503, headers: corsHeaders });
+    }
+    if (usernameLimit.data !== true) {
       return Response.json({ error: "Too many sign-in attempts. Please wait and try again." }, { status: 429, headers: corsHeaders });
     }
 
