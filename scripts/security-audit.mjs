@@ -579,7 +579,10 @@ const edgeFunctionDependencyFiles = [
   'supabase/functions/send-welcome-email/index.ts',
   'supabase/functions/username-login/index.ts',
   'supabase/functions/username-password-reset/index.ts',
-  'supabase/functions/weekly-outdoor-weather/index.ts'
+  'supabase/functions/weekly-outdoor-weather/index.ts',
+  'supabase/functions/govee-sensor/index.ts',
+  'supabase/functions/govee-sensor-sampler/index.ts',
+  'supabase/functions/weekly-govee-summary/index.ts'
 ];
 const isPinnedEdgeSupabaseVersion = (version) =>
   /^\d+\.\d+\.\d+$/.test(version) && version === (supabaseVersion?.[1] || '');
@@ -608,7 +611,7 @@ for (const test of edgeDependencyPinTests) {
     break;
   }
 }
-report('Pinned core Edge Function Supabase dependencies checked', edgeFunctionDependencyFiles.length);
+report('Pinned Edge Function Supabase dependencies checked', edgeFunctionDependencyFiles.length);
 
 const trustedIpRateLimitFiles = [
   'supabase/functions/username-login/index.ts',
