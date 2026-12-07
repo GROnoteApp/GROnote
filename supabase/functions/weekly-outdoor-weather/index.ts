@@ -1,6 +1,6 @@
 // Scheduled weekly outdoor weather journal summaries.
 // Deploy with: supabase functions deploy weekly-outdoor-weather --no-verify-jwt
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 function isoWeekKey(date: Date): string {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
