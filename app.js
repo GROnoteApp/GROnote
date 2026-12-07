@@ -4255,22 +4255,51 @@
                         escapeHtml(item.label) + '</button>';
                 }).join('');
             }
+            if (settingsList && settingsList.dataset.locationSettingsActionsBound !== 'true') {
+                settingsList.dataset.locationSettingsActionsBound = 'true';
+                settingsList.addEventListener('change', event => {
+                    const control = event.target instanceof Element ? event.target.closest('[data-location-settings-action]') : null;
+                    if (!control || !settingsList.contains(control)) return;
+                    const location = control.getAttribute('data-location') || '';
+                    if (!location || !plantLocations.includes(location)) return;
+                    const action = control.getAttribute('data-location-settings-action');
+                    if (action === 'rename' && control instanceof HTMLInputElement) void renamePlantLocation(location, control.value);
+                    else if (action === 'type' && control instanceof HTMLSelectElement) void setPlantLocationType(location, control.value);
+                    else if (action === 'postcode' && control instanceof HTMLInputElement) void saveOutdoorLocationPostcode(location, control.value);
+                });
+                settingsList.addEventListener('keydown', event => {
+                    if (event.key !== 'Enter') return;
+                    const control = event.target instanceof Element ? event.target.closest('[data-location-settings-action="rename"]') : null;
+                    if (!control || !settingsList.contains(control) || !(control instanceof HTMLInputElement)) return;
+                    event.preventDefault();
+                    control.blur();
+                });
+                settingsList.addEventListener('click', event => {
+                    const control = event.target instanceof Element ? event.target.closest('button[data-location-settings-action]') : null;
+                    if (!control || !settingsList.contains(control)) return;
+                    const location = control.getAttribute('data-location') || '';
+                    if (!location || !plantLocations.includes(location)) return;
+                    const action = control.getAttribute('data-location-settings-action');
+                    if (action === 'remove') { const index = plantLocations.indexOf(location); if (index >= 0) void removePlantLocation(index); }
+                    else if (action === 'postcode-lock') void toggleOutdoorPostcodeLock(location);
+                });
+            }
             if (settingsList) {
                 settingsList.innerHTML = plantLocations.map((location, index) => `
                     <div class="flex flex-col gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-3">
                         <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                            <input type="text" maxlength="80" value="${escapeHtml(location)}" aria-label="Location name" data-location="${escapeHtml(location)}" onchange="renamePlantLocation(this.dataset.location, this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-medium" />
+                            <input type="text" maxlength="80" value="${escapeHtml(location)}" aria-label="Location name" data-location="${escapeHtml(location)}" data-location-settings-action="rename" class="min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-medium" />
                             <div class="flex items-center gap-2">
-                                <select aria-label="Type for ${escapeHtml(location)}" onchange="setPlantLocationType(this.dataset.location, this.value)" data-location="${escapeHtml(location)}" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs"><option value="indoor" ${locationTypes[location] !== 'outdoor' ? 'selected' : ''}>Indoor</option><option value="outdoor" ${locationTypes[location] === 'outdoor' ? 'selected' : ''}>Outdoor</option></select>
-                                <button type="button" onclick="removePlantLocation(${index})" class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-slate-500   dark: dark:" aria-label="Delete location" title="Delete location"><i class="fa-solid fa-xmark"></i></button>
+                                <select aria-label="Type for ${escapeHtml(location)}" data-location-settings-action="type" data-location="${escapeHtml(location)}" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs"><option value="indoor" ${locationTypes[location] !== 'outdoor' ? 'selected' : ''}>Indoor</option><option value="outdoor" ${locationTypes[location] === 'outdoor' ? 'selected' : ''}>Outdoor</option></select>
+                                <button type="button" data-location-settings-action="remove" class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-slate-500   dark: dark:" aria-label="Delete location" title="Delete location"><i class="fa-solid fa-xmark"></i></button>
                             </div>
                         </div>
                         ${locationTypes[location] === 'outdoor' ? `
                             <div>
                                 <label class="block text-xs font-medium text-slate-600 dark:text-slate-300">Postcode for local weather</label>
                                 <div class="mt-1 flex items-center gap-2">
-                                    <input type="text" value="${escapeHtml(locationPostcodes[location] || '')}" maxlength="12" autocomplete="postal-code" placeholder="e.g. WR14 2XX" data-location="${escapeHtml(location)}" onchange="saveOutdoorLocationPostcode(this.dataset.location, this.value)" ${locationPostcodeLocks[location] === false ? '' : 'disabled'} class="min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60" />
-                                    <button type="button" onclick="toggleOutdoorPostcodeLock(decodeURIComponent('${encodeInlineArgument(location)}'))" class="flex h-9 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 ${locationPostcodeLocks[location] === false ? 'text-amber-600  dark:' : 'text-slate-500  dark:'}" aria-label="${locationPostcodeLocks[location] === false ? 'Lock postcode input' : 'Unlock postcode input'}" title="${locationPostcodeLocks[location] === false ? 'Lock postcode input' : 'Unlock postcode input'}"><i class="fa-solid ${locationPostcodeLocks[location] === false ? 'fa-lock-open' : 'fa-lock'}"></i></button>
+                                    <input type="text" value="${escapeHtml(locationPostcodes[location] || '')}" maxlength="12" autocomplete="postal-code" placeholder="e.g. WR14 2XX" data-location="${escapeHtml(location)}" data-location-settings-action="postcode" ${locationPostcodeLocks[location] === false ? '' : 'disabled'} class="min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60" />
+                                    <button type="button" data-location-settings-action="postcode-lock" class="flex h-9 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 ${locationPostcodeLocks[location] === false ? 'text-amber-600  dark:' : 'text-slate-500  dark:'}" aria-label="${locationPostcodeLocks[location] === false ? 'Lock postcode input' : 'Unlock postcode input'}" title="${locationPostcodeLocks[location] === false ? 'Lock postcode input' : 'Unlock postcode input'}"><i class="fa-solid ${locationPostcodeLocks[location] === false ? 'fa-lock-open' : 'fa-lock'}"></i></button>
                                 </div>
                             </div>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400">${locationCoordinates[location] ? 'Postcode saved · coordinates ready for scheduled weather' : 'Enter a UK postcode to set the weather location.'}</p>
