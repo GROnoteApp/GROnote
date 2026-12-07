@@ -622,6 +622,9 @@ const feedbackSizeChecks = [
   /await requestReader\.cancel\(\)/,
   /new TextDecoder\("utf-8", \{ fatal: true \}\)/
 ];
+if (!feedbackSource.includes('!/^\\d+$/.test(contentLengthHeader)')) {
+  failures.push('Feedback Content-Length must be validated as decimal digits before applying the request-size limit.');
+}
 if (feedbackBodyRead < 0 || feedbackBodyParse <= feedbackBodyRead ||
     feedbackSizeChecks.some(pattern => !pattern.test(feedbackSource))) {
   failures.push('Feedback request bodies must be byte-limited while streaming, cancelled immediately when oversized, and decoded as valid UTF-8.');
@@ -640,6 +643,22 @@ for (const test of feedbackBodyLimitTests) {
   }
 }
 report('Feedback streaming request-size boundary checks', feedbackBodyLimitTests.length);
+const feedbackContentLengthPattern = /^\d+$/;
+const feedbackContentLengthTests = [
+  { value: '0', valid: true },
+  { value: '7340032', valid: true },
+  { value: '7340033', valid: true },
+  { value: '', valid: false },
+  { value: '7mb', valid: false },
+  { value: '1\\\\d', valid: false }
+];
+for (const test of feedbackContentLengthTests) {
+  if (feedbackContentLengthPattern.test(test.value) !== test.valid) {
+    failures.push('Feedback Content-Length digit-validation self-check failed.');
+    break;
+  }
+}
+report('Feedback Content-Length validation cases checked', feedbackContentLengthTests.length);
 
 const smallBodyLimitFiles = [
   'supabase/functions/username-login/index.ts',

@@ -44,7 +44,7 @@ Deno.serve(async (req: Request) => {
     if (allowed !== true) return Response.json({ error: "You have reached the feedback limit. Please try again later." }, { status: 429, headers: corsHeaders });
     const contentLengthHeader = req.headers.get("content-length");
     const maxRequestBytes = 7340032;
-    if (contentLengthHeader && (!/^\\d+$/.test(contentLengthHeader) || Number(contentLengthHeader) > maxRequestBytes)) {
+    if (contentLengthHeader && (!/^\d+$/.test(contentLengthHeader) || Number(contentLengthHeader) > maxRequestBytes)) {
       return Response.json({ error: "Request is too large" }, { status: 413, headers: corsHeaders });
     }
     const requestReader = req.body?.getReader();
