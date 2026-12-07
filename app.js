@@ -4105,6 +4105,14 @@
             changePlantLocation(document.getElementById('log-plant-id').value, location);
         }
 
+        // Use delegated events instead of generating inline JavaScript in location options.
+        document.addEventListener('click', event => {
+            const option = event.target?.closest?.('#journal-plant-location-menu [data-journal-location]');
+            if (!option) return;
+            event.preventDefault();
+            selectJournalLocation(option.getAttribute('data-journal-location') || '');
+        });
+
         async function changePlantLocation(plantId, newLocation) {
             const plant = plants.find(item => String(item.id) === String(plantId));
             if (!plant || !plantLocations.includes(newLocation) || (plant.location || '') === newLocation) return;
