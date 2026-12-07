@@ -510,6 +510,10 @@ const serviceWorkerCacheBoundaryRules = [
     pattern: /const isSafeAppShellResponse = \(response\) =>[\s\S]*?response\.type !== 'basic'[\s\S]*?new URL\(response\.url\)\.origin !== self\.location\.origin[\s\S]*?private\|no-store[\s\S]*?if \(isSafeAppShellResponse\(response\)\)/
   },
   {
+    label: 'validate CDN cache responses as successful, non-redirected CORS responses without private or no-store directives',
+    pattern: /const isSafePublicLibraryResponse = \(response, requestedUrl\) =>[\s\S]*?response\.type !== 'cors'[\s\S]*?requested\.href !== finalUrl\.href[\s\S]*?private\|no-store[\s\S]*?if \(isSafePublicLibraryResponse\(response, request\.url\)\)/
+  },
+  {
     label: 'ignore non-GET requests',
     pattern: /if \(request\.method !== 'GET'\) return;/
   },
