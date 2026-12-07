@@ -7616,7 +7616,7 @@
                     locationLabel.style.setProperty('color', '#294b34', 'important');
                 }
                 if (locationMenu) {
-                    locationMenu.innerHTML = plantLocations.map(location => '<button type="button" role="option" onclick="selectJournalLocation(decodeURIComponent(\'' + encodeInlineArgument(location) + '\'))" class="block w-full text-left px-3.5 py-2.5 text-sm  dark:">' + escapeHtml(location) + '</button>').join('');
+                    locationMenu.innerHTML = plantLocations.map(location => '<button type="button" role="option" data-journal-location="' + escapeHtml(location) + '" class="block w-full text-left px-3.5 py-2.5 text-sm  dark:">' + escapeHtml(location) + '</button>').join('');
                 }
                 journalLocationButton.disabled = false;
                 journalLocationButton.setAttribute('aria-expanded', 'false');
