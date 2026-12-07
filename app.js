@@ -6999,7 +6999,10 @@
             if (!brandSelect) return;
 
             brandSelect.innerHTML = `<option value="">-- Choose Brand --</option>` +
-                NUTRIENT_BRANDS_LIBRARY.map(b => `<option value="${b.brand}">${b.brand}</option>`).join('');
+                NUTRIENT_BRANDS_LIBRARY.map(b => {
+                    const safeBrand = escapeHtml(b.brand);
+                    return `<option value="${safeBrand}">${safeBrand}</option>`;
+                }).join('');
 
             handleNutrientBrandChange();
         }
@@ -7023,13 +7026,16 @@
             const brandObj = NUTRIENT_BRANDS_LIBRARY.find(b => b.brand === brandName);
             if (!brandObj) return;
 
-            productList.innerHTML = brandObj.products.map((p, i) => `
+            productList.innerHTML = brandObj.products.map((p, i) => {
+                const safeProductName = escapeHtml(p.name);
+                const safeDosage = escapeHtml(p.dosage);
+                return `
                 <div class="p-1.5  dark: rounded flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 dark:border-slate-700/50 last:border-0">
                     <label class="flex items-start space-x-2 cursor-pointer text-xs flex-1 min-w-0">
-                        <input type="checkbox" name="nutrient-product-check" value="${p.name}" class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                        <input type="checkbox" name="nutrient-product-check" value="${safeProductName}" class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
                         <div class="min-w-0">
-                            <div class="font-semibold text-slate-800 dark:text-slate-200 text-[11px] truncate">${p.name}</div>
-                            <div class="text-[10px] text-slate-400 truncate">Rec: ${p.dosage}</div>
+                            <div class="font-semibold text-slate-800 dark:text-slate-200 text-[11px] truncate">${safeProductName}</div>
+                            <div class="text-[10px] text-slate-400 truncate">Rec: ${safeDosage}</div>
                         </div>
                     </label>
                     <div class="flex items-center space-x-1 flex-shrink-0 pl-6 sm:pl-0">
@@ -7041,7 +7047,8 @@
                         </select>
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
             restoreNutrientsForSelectedBrand(brandObj);
         }
 
