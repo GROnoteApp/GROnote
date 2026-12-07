@@ -4030,7 +4030,7 @@
                 const photoUrl = safeJournalPhotoUrl(photo);
                 if (!photoUrl) return '';
                 const safeUrl = escapeHtml(photoUrl);
-                return '<div class="relative"><a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" title="Open journal photo ' + (photoIndex + 1) + '"><img src="' + safeUrl + '" alt="Plant journal photo ' + (photoIndex + 1) + '" loading="lazy" class="w-24 h-24 object-cover rounded-lg border border-slate-200 dark:border-slate-700"></a><button type="button" data-gr-action="remove-journal-log-photo" data-plant-id="' + safePlantId + '" data-log-id="' + safeLogId + '" data-photo-index="' + photoIndex + '" aria-label="Delete journal photo ' + (photoIndex + 1) + '" title="Delete photo" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-800 text-white text-xs shadow"><i class="fa-solid fa-xmark"></i></button></div>';
+                return '<div class="relative"><a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" title="Open journal photo ' + (photoIndex + 1) + '"><img src="' + safeUrl + '" alt="Plant journal photo ' + (photoIndex + 1) + '" loading="lazy" class="w-24 h-24 object-cover rounded-lg border border-slate-200 dark:border-slate-700"></a><button type="button" data-gr-action="remove-journal-log-photo" data-plant-id="' + safePlantId + '" data-log-id="' + safeLogId + '" data-log-index="' + originalIndex + '" data-photo-index="' + photoIndex + '" aria-label="Delete journal photo ' + (photoIndex + 1) + '" title="Delete photo" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-800 text-white text-xs shadow"><i class="fa-solid fa-xmark"></i></button></div>';
             }).filter(Boolean);
             return photos.length ? '<div class="flex flex-wrap gap-2 pt-2">' + photos.join('') + '</div>' : '';
         }
@@ -8514,6 +8514,27 @@
         window.removeJournalPlantIcon = removeJournalPlantIcon;
         window.removeJournalLogPhoto = removeJournalLogPhoto;
 
+        // Capture the Growth Log photo delete click before other page handlers can
+        // stop propagation. This control is generated dynamically when logs render.
+        document.addEventListener('click', event => {
+            const target = event.target instanceof Element ? event.target : null;
+            const control = target?.closest('#journal-logs-container [data-gr-action="remove-journal-log-photo"]');
+            if (!control) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            const decode = value => {
+                try { return decodeURIComponent(value || ''); }
+                catch (_) { return ''; }
+            };
+            const plantId = decode(control.dataset.plantId);
+            const logId = decode(control.dataset.logId);
+            const photoIndex = Number(control.dataset.photoIndex);
+            const logIndex = Number(control.dataset.logIndex);
+            if (plantId && logId && Number.isInteger(photoIndex) && photoIndex >= 0) {
+                window.removeJournalLogPhoto?.(plantId, logId, photoIndex, logIndex);
+            }
+        }, true);
+
         async function removeJournalPlantIcon() {
             const plantId = document.getElementById('log-plant-id').value;
             const plant = plants.find(item => String(item.id) === String(plantId));
@@ -8539,10 +8560,16 @@
             }
         }
 
-        async function removeJournalLogPhoto(plantId, logId, photoIndex) {
+        async function removeJournalLogPhoto(plantId, logId, photoIndex, logIndex) {
             const plant = plants.find(item => String(item.id) === String(plantId));
             if (!plant || !Array.isArray(plant.logs)) return;
-            const log = plant.logs.find((entry, index) => String(entry.id || index) === String(logId));
+            const parsedLogIndex = Number(logIndex);
+            const indexedLog = Number.isInteger(parsedLogIndex) && parsedLogIndex >= 0
+                ? plant.logs[parsedLogIndex]
+                : null;
+            const log = indexedLog && String(indexedLog.id || parsedLogIndex) === String(logId)
+                ? indexedLog
+                : plant.logs.find((entry, index) => String(entry.id || index) === String(logId));
             if (!log || !Array.isArray(log.photos) || !log.photos[photoIndex]) return;
             if (!confirm('Delete this photo from the journal and cloud storage?')) return;
 
