@@ -56,7 +56,7 @@ const isSafeInstallResponse = (response, requestedUrl) => {
         if (requested.origin === self.location.origin) {
             if (!response.ok || response.type !== 'basic') return false;
             const cacheControl = response.headers.get('Cache-Control') || '';
-            if (/(?:^|,)\\s*(?:private|no-store)\\b/i.test(cacheControl)) return false;
+            if (/(?:^|,)\s*(?:private|no-store)\b/i.test(cacheControl)) return false;
         }
         return true;
     } catch {
