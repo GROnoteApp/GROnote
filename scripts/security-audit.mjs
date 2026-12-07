@@ -756,6 +756,25 @@ for (const ref of localScriptRefs) {
 }
 report('Local JavaScript references checked', checkedRefs.size);
 
+const nutrientBrandRender = app.slice(
+  app.indexOf('function populateNutrientBrandSelect'),
+  app.indexOf('function handleNutrientBrandChange')
+);
+const nutrientProductRender = app.slice(
+  app.indexOf('function handleNutrientBrandChange'),
+  app.indexOf('function restoreNutrientsForSelectedBrand')
+);
+if (!nutrientBrandRender.includes('escapeHtml(b.brand)')) {
+  failures.push('Nutrient brand option values and labels must be HTML-escaped before rendering.');
+}
+for (const required of ['escapeHtml(p.name)', 'escapeHtml(p.dosage)']) {
+  if (!nutrientProductRender.includes(required)) {
+    failures.push('Nutrient product labels, values and dosage text must be HTML-escaped before rendering: ' + required);
+  }
+}
+report('Nutrient picker HTML-escaping checks', 3);
+
+
 const localResourceRefs = [
   ...html.matchAll(/<link\b([^>]*)>/gi)
 ].flatMap(([tag, attributes]) => {
