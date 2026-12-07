@@ -2274,10 +2274,10 @@
             window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
             const newPassword = window.prompt('Enter a new password (12+ characters, uppercase and lowercase letters, a number and a symbol):');
             if (newPassword === null) return;
-            if (!isGROnotePasswordStrong(newPassword)) { alert('Please use at least 12 characters, including an uppercase letter, a lowercase letter, a number and a symbol. Please reopen the reset link to try again.'); return; }
+            if (!isGROnotePasswordStrong(newPassword)) { alert('Please use at least 12 characters, including an uppercase letter, a lowercase letter, a number and a symbol. Please reload this page to try again.'); return; }
             const confirmation = window.prompt('Enter the new password again to confirm:');
             if (confirmation === null) return;
-            if (newPassword !== confirmation) { alert('The passwords did not match. Please open the reset link again and try once more.'); return; }
+            if (newPassword !== confirmation) { alert('The passwords did not match. Please reload this page and try once more.'); return; }
             const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
             if (error) {
                 console.error('Password recovery update failed:', error);
