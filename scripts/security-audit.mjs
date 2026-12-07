@@ -190,8 +190,9 @@ const styleAttributeFindings = [...html.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([
   value: (match[1] ?? match[2] ?? '').trim().slice(0, 140)
 }));
 const auditedJavaScriptFiles = ['app.js', 'service-worker.js', 'tailwind.config.js'];
-if (fs.existsSync(scriptsDir)) {
-  for (const name of fs.readdirSync(scriptsDir).sort()) {
+const auditedScriptsDir = path.join(root, 'scripts');
+if (fs.existsSync(auditedScriptsDir)) {
+  for (const name of fs.readdirSync(auditedScriptsDir).sort()) {
     if (/\\.(?:js|mjs)$/.test(name) && name !== 'security-audit.mjs') {
       auditedJavaScriptFiles.push(path.join('scripts', name));
     }
