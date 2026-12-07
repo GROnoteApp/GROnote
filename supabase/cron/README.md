@@ -10,7 +10,7 @@ These three jobs use unique random secrets stored in both Edge Function secrets 
 
 ## Deployment order
 
-1. Deploy the three functions with gateway JWT verification disabled. The handlers check their dedicated cron secrets themselves. The sampler also validates every non-cron bearer token as a real Supabase user session and retains the sensor-owner account restriction.
+1. Deploy the three functions with gateway JWT verification disabled. The handlers check their dedicated cron secrets themselves. The Govee sampler is cron-only: it rejects browser-originated requests and has no user-session invocation path.
    ```sh
    supabase functions deploy send-feed-reminders --no-verify-jwt
    supabase functions deploy govee-sensor-sampler --no-verify-jwt
