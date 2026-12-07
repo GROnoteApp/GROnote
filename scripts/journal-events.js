@@ -27,6 +27,14 @@
         'close-journal-plant-icon': () => window.closeJournalPlantIconModal?.(),
         'save-journal-plant-icon-crop': () => window.saveJournalPlantIconCrop?.(),
         'remove-journal-plant-icon': () => window.removeJournalPlantIcon?.(),
+        'remove-journal-log-photo': control => {
+            const plantId = decodeURIComponent(control.dataset.plantId || '');
+            const logId = decodeURIComponent(control.dataset.logId || '');
+            const photoIndex = Number(control.dataset.photoIndex);
+            if (plantId && logId && Number.isInteger(photoIndex) && photoIndex >= 0) {
+                window.removeJournalLogPhoto?.(plantId, logId, photoIndex);
+            }
+        },
         'open-journal-camera': () => document.getElementById('journal-camera-input')?.click(),
         'open-journal-icon-file': () => document.getElementById('journal-icon-file-input')?.click(),
         'close-journal-amount-editor': () => document.getElementById('journal-amount-editor')?.classList.add('hidden')
