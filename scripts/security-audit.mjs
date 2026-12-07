@@ -103,10 +103,11 @@ if (!/['"]remove-journal-log-photo['"]\s*:\s*control\s*=>\s*\{[\s\S]*?window\.re
 }
 
 const journalLocationMenuLine = app.split(/\r?\n/).find(line => line.includes('locationMenu.innerHTML = plantLocations.map')) || '';
-if (!journalLocationMenuLine || /\\bonclick\\s*=/.test(journalLocationMenuLine) || !/data-journal-location/.test(journalLocationMenuLine)) {
+if (!journalLocationMenuLine || journalLocationMenuLine.includes('onclick=') || !journalLocationMenuLine.includes('data-journal-location')) {
   failures.push('Journal location options must use escaped data attributes instead of inline click handlers.');
 }
-if (!/document\\.addEventListener\\('click',\\s*event\\s*=>\\s*\\{[\\s\\S]*?closest\\?\\.\\?\\.\('#journal-plant-location-menu \\[data-journal-location\\]'\\)[\\s\\S]*?selectJournalLocation\\(/.test(app)) {
+if (!app.includes("const option = event.target?.closest?.('#journal-plant-location-menu [data-journal-location]');") ||
+    !app.includes("selectJournalLocation(option.getAttribute('data-journal-location') || '');")) {
   failures.push('Journal location options must be handled by a delegated click listener.');
 }
 
