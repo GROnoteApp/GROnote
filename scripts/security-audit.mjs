@@ -142,7 +142,7 @@ const locationSettingsEnd = app.indexOf('async function fetchPlantLocationsFromC
 const locationSettingsBlock = locationSettingsStart >= 0 && locationSettingsEnd > locationSettingsStart
   ? app.slice(locationSettingsStart, locationSettingsEnd)
   : '';
-if (!locationSettingsBlock || /\\son(?:click|change|keydown)\\s*=/i.test(locationSettingsBlock) ||
+if (!locationSettingsBlock || /\son(?:click|change|keydown)\s*=/i.test(locationSettingsBlock) ||
     !['rename', 'type', 'remove', 'postcode', 'postcode-lock'].every(action => locationSettingsBlock.includes('data-location-settings-action="' + action + '"'))) {
   failures.push('Growing Location settings controls must use data actions instead of inline event handlers.');
 }
