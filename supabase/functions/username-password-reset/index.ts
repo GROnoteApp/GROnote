@@ -10,6 +10,41 @@ const corsHeaders = (origin: string | null) => ({
 const reply = (body: unknown, status = 200, origin: string | null = null) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(origin), "Content-Type": "application/json" } });
 
+async function readLimitedRequestBody(req: Request, maxBytes: number): Promise<{ rawBody: string; error?: never; status?: never } | { rawBody?: never; error: string; status: number }> {
+  const contentLengthHeader = req.headers.get("content-length");
+  if (contentLengthHeader && !/^\\d+$/.test(contentLengthHeader)) {
+    return { error: "Invalid request length", status: 400 };
+  }
+  if (contentLengthHeader && Number(contentLengthHeader) > maxBytes) {
+    return { error: "Request is too large", status: 413 };
+  }
+  const requestReader = req.body?.getReader();
+  if (!requestReader) return { rawBody: "" };
+  const requestChunks: Uint8Array[] = [];
+  let requestBytes = 0;
+  while (true) {
+    const { done, value } = await requestReader.read();
+    if (done) break;
+    requestBytes += value.byteLength;
+    if (requestBytes > maxBytes) {
+      await requestReader.cancel();
+      return { error: "Request is too large", status: 413 };
+    }
+    requestChunks.push(value);
+  }
+  const requestBody = new Uint8Array(requestBytes);
+  let requestOffset = 0;
+  for (const chunk of requestChunks) {
+    requestBody.set(chunk, requestOffset);
+    requestOffset += chunk.byteLength;
+  }
+  try {
+    return { rawBody: new TextDecoder("utf-8", { fatal: true }).decode(requestBody) };
+  } catch {
+    return { error: "Invalid request encoding", status: 400 };
+  }
+}
+
 Deno.serve(async (req: Request) => {
   const requestOrigin = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(requestOrigin) });
@@ -22,10 +57,9 @@ Deno.serve(async (req: Request) => {
   if (!service) return reply({ error: "Password reset service is not configured" }, 500);
 
   try {
-    const contentLength = Number(req.headers.get("content-length") || 0);
-    if (contentLength > 8192) return reply({ error: "Request is too large" }, 413);
-    const rawBody = await req.text();
-    if (rawBody.length > 8192) return reply({ error: "Request is too large" }, 413);
+    const bodyResult = await readLimitedRequestBody(req, 8192);
+    if (bodyResult.error) return reply({ error: bodyResult.error }, bodyResult.status, requestOrigin);
+    const rawBody = bodyResult.rawBody;
     let body: any;
     try { body = JSON.parse(rawBody); }
     catch { return reply({ error: "Invalid request" }, 400); }
