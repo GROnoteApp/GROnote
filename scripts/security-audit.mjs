@@ -102,6 +102,23 @@ if (!/['"]remove-journal-log-photo['"]\s*:\s*control\s*=>\s*\{[\s\S]*?window\.re
   failures.push('Growth Log photo delete action must call the exposed photo deletion function.');
 }
 
+const adminUserRendererStart = app.indexOf('async function refreshFloraAdminUsers');
+const adminUserRendererEnd = app.indexOf('async function deleteFloraAdminUser', adminUserRendererStart);
+const adminUserRenderer = adminUserRendererStart >= 0 && adminUserRendererEnd > adminUserRendererStart
+  ? app.slice(adminUserRendererStart, adminUserRendererEnd)
+  : '';
+if (!adminUserRenderer || adminUserRenderer.includes('onclick=') ||
+    !adminUserRenderer.includes('data-flora-admin-action="status"') ||
+    !adminUserRenderer.includes('data-flora-admin-action="delete"')) {
+  failures.push('Admin account controls must use escaped data attributes instead of inline event handlers.');
+}
+if (!app.includes("const control = event.target?.closest?.('#flora-admin-users [data-flora-admin-action]');") ||
+    !app.includes("if (statusAction !== 'disable' && statusAction !== 'enable') return;") ||
+    !app.includes('void setFloraAdminUserStatus(userId, statusAction);') ||
+    !app.includes("void deleteFloraAdminUser(userId, control.getAttribute('data-user-email') || '');")) {
+  failures.push('Admin account actions must use a delegated handler that validates action and account ID.');
+}
+
 const journalLocationMenuLine = app.split(/\r?\n/).find(line => line.includes('locationMenu.innerHTML = plantLocations.map')) || '';
 if (!journalLocationMenuLine || journalLocationMenuLine.includes('onclick=') || !journalLocationMenuLine.includes('data-journal-location')) {
   failures.push('Journal location options must use escaped data attributes instead of inline click handlers.');
