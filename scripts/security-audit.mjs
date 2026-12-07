@@ -189,8 +189,16 @@ const styleAttributeFindings = [...html.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([
   line: html.slice(0, match.index).split('\n').length,
   value: (match[1] ?? match[2] ?? '').trim().slice(0, 140)
 }));
-const auditedJavaScriptSources = uniqueJsFiles
-  .filter(file => file !== path.join('scripts', 'security-audit.mjs'))
+const auditedJavaScriptFiles = ['app.js', 'service-worker.js', 'tailwind.config.js'];
+if (fs.existsSync(scriptsDir)) {
+  for (const name of fs.readdirSync(scriptsDir).sort()) {
+    if (/\\.(?:js|mjs)$/.test(name) && name !== 'security-audit.mjs') {
+      auditedJavaScriptFiles.push(path.join('scripts', name));
+    }
+  }
+}
+const auditedJavaScriptSources = [...new Set(auditedJavaScriptFiles)]
+  .filter(file => fs.existsSync(path.join(root, file)))
   .map(file => ({ file, source: fs.readFileSync(path.join(root, file), 'utf8') }));
 const generatedEventAttributes = auditedJavaScriptSources.reduce((total, item) =>
   total + count(item.source, /\son[a-z][a-z0-9_-]*\s*=/gi), 0);
