@@ -111,6 +111,26 @@ if (!app.includes("const option = event.target?.closest?.('#journal-plant-locati
   failures.push('Journal location options must be handled by a delegated click listener.');
 }
 
+const plantCardRendererStart = app.indexOf('const cardMarkup =');
+const plantCardRendererEnd = app.indexOf('// The Compost bin is grouped', plantCardRendererStart);
+const plantCardRenderer = plantCardRendererStart >= 0 && plantCardRendererEnd > plantCardRendererStart
+  ? app.slice(plantCardRendererStart, plantCardRendererEnd)
+  : '';
+if (!plantCardRenderer || /\sonerror\s*=/i.test(plantCardRenderer) ||
+    !plantCardRenderer.includes('data-plant-photo-fallback="true"')) {
+  failures.push('Plant card photo fallback must not generate inline error-handler attributes.');
+}
+const plantRenderStart = app.indexOf('function renderPlants()');
+const plantRenderEnd = app.indexOf('const cardMarkup =', plantRenderStart);
+const plantRenderSetup = plantRenderStart >= 0 && plantRenderEnd > plantRenderStart
+  ? app.slice(plantRenderStart, plantRenderEnd)
+  : '';
+if (!plantRenderSetup.includes("container.addEventListener('error'") ||
+    !plantRenderSetup.includes("image.matches('img[data-plant-photo-fallback]')") ||
+    !plantRenderSetup.includes('void refreshPlantCardPhoto(image)')) {
+  failures.push('Plant card photo fallback must use a delegated, validated error listener.');
+}
+
 const libraryAlphabetLines = app.split(/\r?\n/);
 const libraryAlphabetMenuIndex = libraryAlphabetLines.findIndex(line => line.includes("alphabet.innerHTML = ['ALL', ...letters]"));
 const libraryAlphabetMenuMarkup = libraryAlphabetMenuIndex >= 0
