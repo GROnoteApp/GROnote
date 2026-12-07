@@ -1,32 +1,28 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const DEVICE_MAC = "D4:13:68:66:A0:3A";
-const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
+  // This endpoint is scheduled server-to-server only. Never expose a user-session
+  // path to the service-role sampler or accept browser-originated requests.
+  if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });
+  if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const cronSecret = Deno.env.get("GOVEE_SAMPLER_CRON_SECRET");
   const apiKey = Deno.env.get("GOVEE_API_KEY");
-  if (!url || !serviceKey || !cronSecret || !apiKey) return Response.json({ error: "Server configuration is incomplete" }, { status: 500, headers: corsHeaders });
+  if (!url || !serviceKey || !cronSecret || !apiKey) {
+    return Response.json({ error: "Server configuration is incomplete" }, { status: 500 });
+  }
 
-  const auth = req.headers.get("Authorization") || "";
-  const token = auth.replace(/^Bearer\s+/i, "").trim();
-  if (!auth.startsWith("Bearer ") || token.length < 20) return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+  // Gateway JWT verification is disabled; this dedicated cron secret is the
+  // only accepted request credential. The service-role key is never accepted.
+  if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  // Cron calls use a dedicated secret. All other calls must carry a verified user JWT.
-  // The service-role key is never accepted as a request credential.
-  const isCronCall = auth === `Bearer ${cronSecret}`;
-  if (!isCronCall) {
-    const { data: { user }, error } = await supabase.auth.getUser(token);
-    if (error || !user || (user.email || "").trim().toLowerCase() !== "markriches.mail@gmail.com") {
-      return Response.json({ error: "Govee sensor access is restricted to the sensor owner account." }, { status: 403, headers: corsHeaders });
-    }
-  }
   const headers = { "Govee-API-Key": apiKey, "Content-Type": "application/json" };
 
   try {
