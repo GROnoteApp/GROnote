@@ -4024,13 +4024,13 @@
 
         function renderJournalLogPhotos(log, plantId, originalIndex) {
             if (!Array.isArray(log.photos) || !log.photos.length) return '';
-            const safePlantId = encodeInlineArgument(plantId);
-            const safeLogId = encodeInlineArgument(log.id || originalIndex);
+            const safePlantId = escapeHtml(encodeInlineArgument(plantId));
+            const safeLogId = escapeHtml(encodeInlineArgument(log.id || originalIndex));
             const photos = log.photos.map((photo, photoIndex) => {
                 const photoUrl = safeJournalPhotoUrl(photo);
                 if (!photoUrl) return '';
                 const safeUrl = escapeHtml(photoUrl);
-                return '<div class="relative"><a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" title="Open journal photo ' + (photoIndex + 1) + '"><img src="' + safeUrl + '" alt="Plant journal photo ' + (photoIndex + 1) + '" loading="lazy" class="w-24 h-24 object-cover rounded-lg border border-slate-200 dark:border-slate-700"></a><button type="button" onclick="removeJournalLogPhoto(decodeURIComponent(\'' + safePlantId + '\'), decodeURIComponent(\'' + safeLogId + '\'), ' + photoIndex + ')" aria-label="Delete journal photo ' + (photoIndex + 1) + '" title="Delete photo" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-800 text-white text-xs shadow"><i class="fa-solid fa-xmark"></i></button></div>';
+                return '<div class="relative"><a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" title="Open journal photo ' + (photoIndex + 1) + '"><img src="' + safeUrl + '" alt="Plant journal photo ' + (photoIndex + 1) + '" loading="lazy" class="w-24 h-24 object-cover rounded-lg border border-slate-200 dark:border-slate-700"></a><button type="button" data-gr-action="remove-journal-log-photo" data-plant-id="' + safePlantId + '" data-log-id="' + safeLogId + '" data-photo-index="' + photoIndex + '" aria-label="Delete journal photo ' + (photoIndex + 1) + '" title="Delete photo" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-800 text-white text-xs shadow"><i class="fa-solid fa-xmark"></i></button></div>';
             }).filter(Boolean);
             return photos.length ? '<div class="flex flex-wrap gap-2 pt-2">' + photos.join('') + '</div>' : '';
         }
