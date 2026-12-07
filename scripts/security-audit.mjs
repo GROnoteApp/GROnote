@@ -119,6 +119,24 @@ if (!app.includes("const control = event.target?.closest?.('#flora-admin-users [
   failures.push('Admin account actions must use a delegated handler that validates action and account ID.');
 }
 
+const cropIconRendererStart = app.indexOf('function renderIconPickerGrid');
+const cropIconRendererEnd = app.indexOf('function selectCropIcon', cropIconRendererStart);
+const cropIconRenderer = cropIconRendererStart >= 0 && cropIconRendererEnd > cropIconRendererStart
+  ? app.slice(cropIconRendererStart, cropIconRendererEnd)
+  : '';
+if (!cropIconRenderer || cropIconRenderer.includes('onclick=') ||
+    !cropIconRenderer.includes('data-crop-icon-key=') ||
+    !cropIconRenderer.includes('escapeHtml(item.key)')) {
+  failures.push('Crop icon options must use escaped data attributes instead of inline click handlers.');
+}
+if (!cropIconRenderer.includes("grid.addEventListener('click'") ||
+    !cropIconRenderer.includes("button[data-crop-icon-key]") ||
+    !cropIconRenderer.includes('grid.contains(button)') ||
+    !cropIconRenderer.includes('CROP_ICON_LIBRARY.find(option => option.key === button.getAttribute(\'data-crop-icon-key\'))') ||
+    !cropIconRenderer.includes('selectCropIcon(item.key, item.label)')) {
+  failures.push('Crop icon selection must use a delegated handler that validates the selected library item.');
+}
+
 const journalLocationMenuLine = app.split(/\r?\n/).find(line => line.includes('locationMenu.innerHTML = plantLocations.map')) || '';
 if (!journalLocationMenuLine || journalLocationMenuLine.includes('onclick=') || !journalLocationMenuLine.includes('data-journal-location')) {
   failures.push('Journal location options must use escaped data attributes instead of inline click handlers.');
