@@ -59,6 +59,24 @@ Deno.serve(async (req: Request) => {
     if (mfaRequired === true && tokenClaims?.aal !== "aal2") {
       return respond({ error: "Complete authenticator verification before accessing sensor readings." }, 403);
     }
+
+    // A signed access token can remain valid until exp after sign-out.
+    // Require its session row to remain active before querying the private sensor.
+    const sessionId = typeof tokenClaims?.session_id === "string" ? tokenClaims.session_id : "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
+      return respond({ error: "Your session has expired. Please sign in again." }, 401);
+    }
+    const { data: activeSession, error: sessionCheckError } = await supabase.rpc("gronote_admin_session_is_active", {
+      p_user_id: user.id,
+      p_session_id: sessionId
+    });
+    if (sessionCheckError) {
+      console.error("Govee active-session check failed:", sessionCheckError.message);
+      return respond({ error: "Sensor security check is temporarily unavailable" }, 503);
+    }
+    if (activeSession !== true) {
+      return respond({ error: "Your session has expired. Please sign in again." }, 401);
+    }
     if ((user.email || "").trim().toLowerCase() !== ALLOWED_EMAIL) {
       return respond({ error: "Govee readings are only available to the sensor owner account." }, 403);
     }

@@ -2057,6 +2057,25 @@ for (const requirement of adminSessionRequirements) {
 }
 report('Administrator live-session and revocation safeguards checked', adminSessionRequirements.length);
 
+const goveeSensorFunction = read('supabase/functions/govee-sensor/index.ts');
+const goveeSessionRequirements = [
+  {
+    label: 'validate the signed session_id and require a live Auth session before reading private sensor data',
+    check: goveeSensorFunction.includes('const sessionId = typeof tokenClaims?.session_id === "string" ? tokenClaims.session_id : "";') &&
+      goveeSensorFunction.includes('gronote_admin_session_is_active') &&
+      goveeSensorFunction.includes('if (activeSession !== true)')
+  },
+  {
+    label: 'fail closed when the Govee live-session validation service is unavailable',
+    check: goveeSensorFunction.includes('if (sessionCheckError)') &&
+      goveeSensorFunction.includes('Govee active-session check failed:')
+  }
+];
+for (const requirement of goveeSessionRequirements) {
+  if (!requirement.check) failures.push('Govee sensor session validation must ' + requirement.label + '.');
+}
+report('Govee sensor live-session and revocation safeguards checked', goveeSessionRequirements.length);
+
 const feedbackFunction = read('supabase/functions/send-app-feedback/index.ts');
 const welcomeEmailFunction = read('supabase/functions/send-welcome-email/index.ts');
 const emailSideEffectSessionRequirements = [
