@@ -8,17 +8,26 @@ function isoWeekKey(date: Date): string {
   return d.getUTCFullYear() + "-W" + String(Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7)).padStart(2, "0");
 }
 
+const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    "Pragma": "no-cache",
+  },
+});
+
 Deno.serve(async (req: Request) => {
-  if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });
-  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
+  if (req.headers.has("Origin")) return jsonNoStore({ error: "Forbidden" }, 403);
+  if (req.method !== "POST") return jsonNoStore({ error: "Method not allowed" }, 405);
   const url = Deno.env.get("SUPABASE_URL"), serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const cronSecret = Deno.env.get("GOVEE_SUMMARY_CRON_SECRET");
-  if (!url || !serviceKey || !cronSecret || cronSecret.length < 32) return Response.json({ error: "Server configuration is incomplete" }, { status: 500 });
+  if (!url || !serviceKey || !cronSecret || cronSecret.length < 32) return jsonNoStore({ error: "Server configuration is incomplete" }, 500);
   // Gateway JWT verification is disabled; the dedicated cron secret is the only accepted request credential.
   // The service-role key is used only for privileged database access.
-  if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) return jsonNoStore({ error: "Unauthorized" }, 401);
 
-  const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
+  const supabase = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const now = new Date();
   const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
@@ -29,26 +38,32 @@ Deno.serve(async (req: Request) => {
 
   const { data: readings, error: readError } = await supabase.from("govee_sensor_readings")
     .select("recorded_at, temperature, humidity").gte("recorded_at", startIso).lt("recorded_at", endIso);
-  if (readError) return Response.json({ error: readError.message }, { status: 500 });
+  if (readError) {
+    console.error("Weekly Govee summary reading query failed with database code:", readError.code || "unknown");
+    return jsonNoStore({ error: "The weekly sensor summary could not be generated" }, 500);
+  }
   const temps = (readings || []).map((r: any) => Number(r.temperature)).filter(Number.isFinite);
   const humidities = (readings || []).map((r: any) => Number(r.humidity)).filter(Number.isFinite);
   const timestamps = (readings || []).map((r: any) => new Date(r.recorded_at).getTime()).filter(Number.isFinite);
   const coverageOk = timestamps.length >= 500 && Math.min(...timestamps) <= start.getTime() + 30 * 60000 && Math.max(...timestamps) >= end.getTime() - 30 * 60000;
-  if (!temps.length || !humidities.length || !coverageOk) return Response.json({ ok: false, week, readings: (readings || []).length, error: "Insufficient coverage for a reliable full-week summary; no logs were written." }, { status: 200 });
+  if (!temps.length || !humidities.length || !coverageOk) return jsonNoStore({ ok: false, week, readings: (readings || []).length, error: "Insufficient coverage for a reliable full-week summary; no logs were written." }, 200);
 
   // Weekly Govee journal entries are created only for the account that owns the physical sensor.
   const { data: plants, error: plantsError } = await supabase.from("plants")
     .select("id,user_id,name,location")
     .eq("user_id", "d794deda-cebc-4ae3-af49-554972256098")
     .ilike("location", "Grow Tent");
-  if (plantsError) return Response.json({ error: plantsError.message }, { status: 500 });
+  if (plantsError) {
+    console.error("Weekly Govee summary plant query failed with database code:", plantsError.code || "unknown");
+    return jsonNoStore({ error: "The weekly sensor summary could not be generated" }, 500);
+  }
   const startDate = dateOnly(start), endDate = dateOnly(new Date(end.getTime() - 1));
   const text = [
     "Weekly Govee Grow Tent sensor summary (" + startDate + " to " + endDate + ")",
     "Temperature: high " + Math.max(...temps).toFixed(1) + "°C · low " + Math.min(...temps).toFixed(1) + "°C",
     "Humidity: high " + Math.max(...humidities).toFixed(0) + "% · low " + Math.min(...humidities).toFixed(0) + "%",
     "Based on " + readings!.length + " stored sensor readings."
-  ].join("\n");
+  ].join("\\n");
   const records = (plants || []).map((plant: any) => ({
     id: "govee-week-" + week + "-" + plant.id,
     plant_id: plant.id, user_id: plant.user_id, date: now.toISOString(),
@@ -56,7 +71,10 @@ Deno.serve(async (req: Request) => {
   }));
   if (records.length) {
     const { error: upsertError } = await supabase.from("plant_logs").upsert(records, { onConflict: "id" });
-    if (upsertError) return Response.json({ error: upsertError.message }, { status: 500 });
+    if (upsertError) {
+      console.error("Weekly Govee summary journal upsert failed with database code:", upsertError.code || "unknown");
+      return jsonNoStore({ error: "The weekly sensor summary could not be saved" }, 500);
+    }
   }
-  return Response.json({ ok: true, week, period: { start: startDate, end: endDate }, readings: readings!.length, plantsLogged: records.length } );
+  return jsonNoStore({ ok: true, week, period: { start: startDate, end: endDate }, readings: readings!.length, plantsLogged: records.length });
 });
