@@ -2106,6 +2106,57 @@ for (const item of clientBundleSources) {
 }
 report('Client-side sources checked for privileged Supabase credential identifiers', clientBundleSources.length);
 
+
+const welcomeEmailSource = read('supabase/functions/send-welcome-email/index.ts');
+const welcomeEmailSecurityRequirements = [
+  {
+    label: 'restrict browser calls to the production GROnote origin',
+    check: welcomeEmailSource.includes('const allowedOrigin = "https://gronote.pages.dev";') &&
+      welcomeEmailSource.includes('if (origin && origin !== allowedOrigin)')
+  },
+  {
+    label: 'resolve the recipient from the verified Supabase Auth account',
+    check: welcomeEmailSource.includes('${supabaseUrl}/auth/v1/user') &&
+      welcomeEmailSource.includes('if (!userResponse.ok)') &&
+      welcomeEmailSource.includes('const email = typeof user.email === "string" ? user.email : "";') &&
+      welcomeEmailSource.includes('to: [email]')
+  },
+  {
+    label: 'avoid trusting a client-supplied recipient address or username',
+    check: welcomeEmailSource.includes('user.user_metadata?.username') &&
+      !welcomeEmailSource.includes('body.email') &&
+      !welcomeEmailSource.includes('body.to')
+  },
+  {
+    label: 'escape the authenticated username before inserting it into HTML',
+    check: welcomeEmailSource.includes('function escapeHtml(value: string)') &&
+      welcomeEmailSource.includes('const safeUsername = escapeHtml(username);') &&
+      welcomeEmailSource.includes('${safeUsername}')
+  },
+  {
+    label: 'apply a fail-closed per-account rate limit before sending',
+    check: welcomeEmailSource.includes('adminClient.rpc("consume_edge_rate_limit"') &&
+      welcomeEmailSource.includes('p_key: "welcome-email-user:" + user.id') &&
+      welcomeEmailSource.includes('p_max_attempts: 2') &&
+      welcomeEmailSource.includes('p_window_seconds: 3600') &&
+      welcomeEmailSource.includes('if (rateError)') &&
+      welcomeEmailSource.includes('if (allowed !== true)')
+  },
+  {
+    label: 'use a stable account-scoped email idempotency key',
+    check: welcomeEmailSource.includes('"Idempotency-Key": `welcome-email/${user.id}`')
+  },
+  {
+    label: 'avoid returning provider or database error details to the browser',
+    check: welcomeEmailSource.includes('Welcome email sending is temporarily unavailable.') &&
+      !welcomeEmailSource.includes('return Response.json({ error: error.message')
+  }
+];
+for (const requirement of welcomeEmailSecurityRequirements) {
+  if (!requirement.check) failures.push('Welcome-email endpoint must ' + requirement.label + '.');
+}
+report('Welcome-email identity, rate-limit, escaping and idempotency safeguards checked', welcomeEmailSecurityRequirements.length);
+
 for (const warning of warnings) console.warn('WARNING: ' + warning);
 if (failures.length) {
   console.error('Security audit failures:');
