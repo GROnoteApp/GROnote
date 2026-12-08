@@ -1657,6 +1657,35 @@ for (const table of sessionGuardTables) {
 }
 report('Verified-email, active-session and MFA restrictive RLS guard checked', activeSessionMfaRequirements.length + sessionGuardTables.length);
 
+const malformedSessionClaimMigration = read('supabase/migrations/20261208124500_fail_closed_malformed_session_claim.sql');
+const malformedSessionClaimRequirements = [
+  {
+    label: 'wrap the session_id UUID conversion in an exception-safe block',
+    check: malformedSessionClaimMigration.includes("v_session_id := nullif(v_claims ->> 'session_id', '')::uuid;") &&
+      malformedSessionClaimMigration.includes('exception') &&
+      malformedSessionClaimMigration.includes('when invalid_text_representation then')
+  },
+  {
+    label: 'return false rather than allowing malformed session claims to raise through RLS',
+    check: malformedSessionClaimMigration.includes('when invalid_text_representation then\n      return false;')
+  },
+  {
+    label: 'preserve the stable security-definer function and empty search path',
+    check: malformedSessionClaimMigration.includes('stable') &&
+      malformedSessionClaimMigration.includes('security definer') &&
+      malformedSessionClaimMigration.includes("set search_path = ''")
+  },
+  {
+    label: 'keep execution restricted to authenticated callers',
+    check: malformedSessionClaimMigration.includes('revoke all on function private.gronote_session_security_ok() from public, anon, service_role;') &&
+      malformedSessionClaimMigration.includes('grant execute on function private.gronote_session_security_ok() to authenticated;')
+  }
+];
+for (const requirement of malformedSessionClaimRequirements) {
+  if (!requirement.check) failures.push('Malformed session-claim handling must ' + requirement.label + '.');
+}
+report('Malformed session JWT claim fail-closed handling checked', malformedSessionClaimRequirements.length);
+
 const mfaStatusRpcMigration = read('supabase/migrations/20261130001000_expose_service_role_only_mfa_status_rpc.sql');
 const mfaStatusRpcRequirements = [
   {
