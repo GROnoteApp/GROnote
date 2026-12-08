@@ -711,29 +711,45 @@
         // Supabase's documented alternate CDN before declaring sign-in unavailable.
         async function ensureSupabaseSdk() {
             if (window.supabase && typeof window.supabase.createClient === 'function') return true;
-            await new Promise((resolve, reject) => {
-                const script = document.createElement('script');
-                script.src = 'https://unpkg.com/@supabase/supabase-js@2.120.0';
-                script.async = true;
-                script.crossOrigin = 'anonymous';
-                const timeoutId = window.setTimeout(() => {
-                    script.onload = null;
-                    script.onerror = null;
-                    script.remove();
-                    reject(new Error('Supabase SDK fallback timed out'));
-                }, 12000);
-                script.onload = () => {
-                    window.clearTimeout(timeoutId);
-                    if (window.supabase && typeof window.supabase.createClient === 'function') resolve();
-                    else reject(new Error('Supabase SDK fallback did not expose createClient'));
-                };
-                script.onerror = () => {
-                    window.clearTimeout(timeoutId);
-                    reject(new Error('Supabase SDK fallback failed to load'));
-                };
-                document.head.appendChild(script);
-            });
-            return true;
+
+            // Try the second UMD CDN first, then a separately hosted ESM bundle.
+            // Some mobile networks or privacy filters block one CDN but not another.
+            try {
+                await new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = 'https://unpkg.com/@supabase/supabase-js@2.120.0';
+                    script.async = true;
+                    script.crossOrigin = 'anonymous';
+                    const timeoutId = window.setTimeout(() => {
+                        script.onload = null;
+                        script.onerror = null;
+                        script.remove();
+                        reject(new Error('Supabase SDK fallback timed out'));
+                    }, 12000);
+                    script.onload = () => {
+                        window.clearTimeout(timeoutId);
+                        if (window.supabase && typeof window.supabase.createClient === 'function') resolve();
+                        else reject(new Error('Supabase SDK fallback did not expose createClient'));
+                    };
+                    script.onerror = () => {
+                        window.clearTimeout(timeoutId);
+                        reject(new Error('Supabase SDK fallback failed to load'));
+                    };
+                    document.head.appendChild(script);
+                });
+                return true;
+            } catch (unpkgError) {
+                try {
+                    const sdk = await import('https://esm.sh/@supabase/supabase-js@2.120.0?bundle');
+                    if (sdk && typeof sdk.createClient === 'function') {
+                        window.supabase = Object.assign({}, window.supabase || {}, { createClient: sdk.createClient });
+                        return true;
+                    }
+                    throw new Error('Supabase ESM bundle did not expose createClient');
+                } catch (esmError) {
+                    throw new Error('Supabase SDK unavailable from the approved browser CDNs');
+                }
+            }
         }
 
         // Initialize Supabase Client using the shared app configuration.
