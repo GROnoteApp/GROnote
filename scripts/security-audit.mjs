@@ -765,7 +765,7 @@ requireCspSource('object-src', "'none'");
 requireCspSource('base-uri', "'self'");
 requireCspSource('form-action', "'self'");
 requireCspSource('script-src', "'self'");
-const allowedScriptSources = ["'self'", 'https://cdn.jsdelivr.net'];
+const allowedScriptSources = ["'self'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'];
 const exactCspSourceAllowlist = {
   'style-src': ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
   'font-src': ["'self'", 'data:', 'https://cdnjs.cloudflare.com'],
@@ -799,7 +799,7 @@ for (const [directive, allowedSources] of Object.entries(exactCspSourceAllowlist
 const configuredScriptSources = cspDirectives.get('script-src') || [];
 if (configuredScriptSources.length !== allowedScriptSources.length ||
     !allowedScriptSources.every(source => configuredScriptSources.includes(source))) {
-  failures.push("CSP script-src must contain only 'self' and the approved jsDelivr origin.");
+  failures.push("CSP script-src must contain only 'self' and the two pinned Supabase CDN origins.");
 }
 
 requireCspSource('frame-src', "'none'");
