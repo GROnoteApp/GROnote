@@ -1,5 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 const allowedOrigin = "https://gronote.pages.dev";
+
+function safeErrorCode(error: unknown): string {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = String((error as { code?: unknown }).code || "");
+    return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";
+  }
+  return error instanceof Error ? error.name : "unknown";
+}
 const corsHeadersFor = (origin: string | null) => ({
   ...(origin === allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin, "Vary": "Origin" } : {}),
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -77,7 +85,7 @@ Deno.serve(async (req: Request) => {
       p_key: "login-ip:" + ip, p_max_attempts: 30, p_window_seconds: 900
     });
     if (ipLimit.error) {
-      console.error("Login IP rate-limit check failed:", ipLimit.error);
+      console.error("Login IP rate-limit check failed. Error code:", safeErrorCode(ipLimit.error));
       return Response.json({ error: "Sign-in is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
     // Stop here when the IP is over limit. Do not create a new username bucket
@@ -89,7 +97,7 @@ Deno.serve(async (req: Request) => {
       p_key: "login-user:" + normalizedUsername, p_max_attempts: 8, p_window_seconds: 900
     });
     if (usernameLimit.error) {
-      console.error("Login username rate-limit check failed:", usernameLimit.error);
+      console.error("Login username rate-limit check failed. Error code:", safeErrorCode(usernameLimit.error));
       return Response.json({ error: "Sign-in is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
     if (usernameLimit.data !== true) {
@@ -101,7 +109,7 @@ Deno.serve(async (req: Request) => {
     const { data: usernameRow, error: lookupError } = await admin.from("gronote_usernames")
       .select("user_id").eq("username_key", normalizedUsername).maybeSingle();
     if (lookupError) {
-      console.error("Username lookup failed:", lookupError.message);
+      console.error("Username lookup failed. Error code:", safeErrorCode(lookupError));
       return Response.json({ error: "Sign-in is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
     // Always perform the password-grant request, even when the username is unknown.
@@ -128,7 +136,7 @@ Deno.serve(async (req: Request) => {
       expires_at: authData.expires_at, user: authData.user,
     }, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error) {
-    console.error("Username sign-in failed:", error);
+    console.error("Username sign-in failed. Error code/type:", safeErrorCode(error));
     return Response.json({ error: "Invalid username or password." }, { status: 401, headers: corsHeaders });
   }
 });
