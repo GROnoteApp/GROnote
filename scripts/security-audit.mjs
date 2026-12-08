@@ -2346,6 +2346,14 @@ report('Username password-reset redirect validation, enumeration resistance and 
 const adminUsersSecuritySource = read('supabase/functions/admin-users/index.ts');
 const adminUsersSecurityRequirements = [
   {
+    label: 'fail closed with a generic service-unavailable response when the Supabase URL, anon key or service-role key is missing',
+    check: adminUsersSecuritySource.includes('const url = Deno.env.get("SUPABASE_URL");') &&
+      adminUsersSecuritySource.includes('const anon = Deno.env.get("SUPABASE_ANON_KEY");') &&
+      adminUsersSecuritySource.includes('const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");') &&
+      adminUsersSecuritySource.includes('if (!url || !anon || !service)') &&
+      adminUsersSecuritySource.includes('return reply({ error: "Administrator service is temporarily unavailable" }, 503);')
+  },
+  {
     label: 'restrict browser origins to the production GROnote application',
     check: adminUsersSecuritySource.includes('const allowedOrigin = "https://gronote.pages.dev";') &&
       adminUsersSecuritySource.includes('requestOrigin !== allowedOrigin')

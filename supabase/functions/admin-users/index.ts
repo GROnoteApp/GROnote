@@ -58,10 +58,13 @@ Deno.serve(async (req: Request) => {
   }
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
-  const url = Deno.env.get("SUPABASE_URL")!;
-  const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const url = Deno.env.get("SUPABASE_URL");
+  const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!service) return reply({ error: "Server admin configuration is missing" }, 500);
+  if (!url || !anon || !service) {
+    console.error("Administrator API configuration is missing required Supabase environment variables.");
+    return reply({ error: "Administrator service is temporarily unavailable" }, 503);
+  }
 
   const authHeader = req.headers.get("Authorization") || "";
   const trimmedHeader = authHeader.trim();
