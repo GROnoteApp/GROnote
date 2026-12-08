@@ -2369,6 +2369,70 @@ for (const requirement of adminUsersSecurityRequirements) {
 }
 report('Administrator endpoint authentication, MFA, rate-limit and destructive-action safeguards checked', adminUsersSecurityRequirements.length);
 
+
+const pdfEscapeHelperStart = app.indexOf('function escapePDFHTML(');
+const pdfExportStart = app.indexOf('function downloadPlantJournalPDF(');
+const pdfExportEnd = app.indexOf('function closeJournalModal', pdfExportStart);
+const pdfEscapeHelper = pdfEscapeHelperStart >= 0 && pdfExportStart > pdfEscapeHelperStart
+  ? app.slice(pdfEscapeHelperStart, pdfExportStart)
+  : '';
+const pdfExportSource = pdfExportStart >= 0 && pdfExportEnd > pdfExportStart
+  ? app.slice(pdfExportStart, pdfExportEnd)
+  : '';
+const pdfExportSecurityRequirements = [
+  {
+    label: 'escape all five HTML-sensitive characters in the shared PDF HTML encoder',
+    check: pdfEscapeHelper.includes("return String(value == null ? '' : value).replace(/[&<>\"']/g, character => ({") &&
+      ["'&': '&amp;'","'<': '&lt;'","'>': '&gt;'","'\"': '&quot;'","\"'\": '&#39;'"].every(value => pdfEscapeHelper.includes(value))
+  },
+  {
+    label: 'HTML-escape plant name, variety and account username before PDF interpolation',
+    check: pdfExportSource.includes("const pdfUsername = esc(String(appSettings.username || '@kitchengardener').trim());") &&
+      pdfExportSource.includes("const title = esc(plant.name || 'Plant Journal');") &&
+      pdfExportSource.includes("const variety = esc(plant.variety || 'Variety not specified');")
+  },
+  {
+    label: 'HTML-escape growth-log type, stage and free-text notes before PDF interpolation',
+    check: pdfExportSource.includes("esc(log.type || 'Growth Update')") &&
+      pdfExportSource.includes("esc(stage)") &&
+      pdfExportSource.includes("esc(log.text || 'No written notes for this entry.')")
+  },
+  {
+    label: 'HTML-escape user-controlled journal location and equipment labels',
+    check: pdfExportSource.includes("detail('Location', esc(plantLocation))") &&
+      pdfExportSource.includes("map(name => esc(name))") &&
+      pdfExportSource.includes("esc(locationDescription).replace(/\\n/g, '<br>')")
+  },
+  {
+    label: 'allow only HTTP(S) or image data URLs and HTML-escape image sources',
+    check: pdfExportSource.includes("return /^(https?:\\/\\/|data:image\\/)/i.test(src) ? esc(src) : '';")
+  },
+  {
+    label: 'write only the completed, escaped PDF HTML document to the print window',
+    check: pdfExportSource.indexOf('const html =') >= 0 &&
+      pdfExportSource.indexOf('printWindow.document.write(html);') > pdfExportSource.indexOf('const html =')
+  }
+];
+for (const requirement of pdfExportSecurityRequirements) {
+  if (!requirement.check) failures.push('Plant journal PDF export must ' + requirement.label + '.');
+}
+report('Plant journal PDF HTML-escaping, image-source and document-write safeguards checked', pdfExportSecurityRequirements.length);
+
+const pdfHtmlEscapeSelfTests = [
+  { input: '<script>alert(\"x\")</script>', expected: '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;' },
+  { input: \"O'Reilly & Sons\", expected: 'O&#39;Reilly &amp; Sons' }
+];
+const pdfHtmlEscape = value => String(value == null ? '' : value).replace(/[&<>\"']/g, character => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;'
+}[character]));
+for (const test of pdfHtmlEscapeSelfTests) {
+  if (pdfHtmlEscape(test.input) !== test.expected) {
+    failures.push('Plant journal PDF HTML-escape self-check failed.');
+    break;
+  }
+}
+report('Plant journal PDF HTML-escape attack-string self-tests', pdfHtmlEscapeSelfTests.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
