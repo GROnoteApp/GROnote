@@ -2016,6 +2016,48 @@ for (const requirement of sessionExpiryRequirements) {
 }
 report('Supabase Auth session not_after expiry enforcement checked', sessionExpiryRequirements.length);
 
+const adminSessionMigration = read('supabase/migrations/20261208194500_enforce_live_admin_sessions.sql');
+const adminUsersFunction = read('supabase/functions/admin-users/index.ts');
+const adminSessionRequirements = [
+  {
+    label: 'verify the authenticated user and session ID against auth.sessions',
+    check: adminSessionMigration.includes('join auth.sessions s on s.user_id = u.id') &&
+      adminSessionMigration.includes('u.id = p_user_id') &&
+      adminSessionMigration.includes('s.id = p_session_id')
+  },
+  {
+    label: 'reject unverified accounts and elapsed session deadlines',
+    check: adminSessionMigration.includes('u.email_confirmed_at is not null') &&
+      adminSessionMigration.includes('(s.not_after is null or s.not_after > now())')
+  },
+  {
+    label: 'keep the privileged session verifier security-definer with an empty search path',
+    check: adminSessionMigration.includes('security definer') &&
+      adminSessionMigration.includes("set search_path = ''")
+  },
+  {
+    label: 'restrict the session verifier to service_role only',
+    check: adminSessionMigration.includes('revoke all on function public.gronote_admin_session_is_active(uuid, uuid) from public, anon, authenticated;') &&
+      adminSessionMigration.includes('grant execute on function public.gronote_admin_session_is_active(uuid, uuid) to service_role;')
+  },
+  {
+    label: 'validate the signed JWT session_id and require the live-session RPC before privileged operations',
+    check: adminUsersFunction.includes('const sessionId = typeof tokenClaims?.session_id === "string" ? tokenClaims.session_id : "";') &&
+      adminUsersFunction.includes('gronote_admin_session_is_active') &&
+      adminUsersFunction.includes('if (activeSession !== true) return reply({ error: "Invalid or expired session. Please sign in again." }, 401);')
+  },
+  {
+    label: 'fail closed with a service-unavailable response if the live-session check cannot be completed',
+    check: adminUsersFunction.includes('if (sessionCheckError)') &&
+      adminUsersFunction.includes('Administrator active-session check failed:')
+  }
+];
+for (const requirement of adminSessionRequirements) {
+  if (!requirement.check) failures.push('Privileged administrator session validation must ' + requirement.label + '.');
+}
+report('Administrator live-session and revocation safeguards checked', adminSessionRequirements.length);
+
+
 
 const storageSessionGuardSource = read('supabase/storage-policies/require-active-session-mfa.sql');
 if (!storageSessionGuardSource.includes('drop policy if exists "Require active session and enrolled MFA" on storage.objects;') ||
