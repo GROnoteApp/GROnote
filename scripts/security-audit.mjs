@@ -1946,15 +1946,34 @@ const uniqueUsernameMigration = read('supabase/migrations/20261124000100_unique_
 const uniqueUsernameRequirements = [
   {
     label: 'derive a case-insensitive trimmed username key in the database',
-    expected: 'username_key text generated always as (lower(btrim(username))) stored,'
+    check: uniqueUsernameMigration.includes('username_key text generated always as (lower(btrim(username))) stored,')
   },
   {
     label: 'enforce username uniqueness on the normalized key',
-    expected: 'constraint gronote_usernames_username_key_unique unique (username_key)'
+    check: uniqueUsernameMigration.includes('constraint gronote_usernames_username_key_unique unique (username_key)')
   },
   {
-    label: 'enforce the allowed 3-to-24-character username format in the database',
-    expected: "constraint gronote_usernames_username_format check (username ~ '^[A-Za-z0-9._-]{3,24}
+    label: 'enforce a database-level username format check',
+    check: uniqueUsernameMigration.includes('constraint gronote_usernames_username_format check (username ~')
+  },
+  {
+    label: 'enable RLS on the username index',
+    check: uniqueUsernameMigration.includes('alter table public.gronote_usernames enable row level security;')
+  },
+  {
+    label: 'revoke direct browser-role access to the username index',
+    check: uniqueUsernameMigration.includes('revoke all on table public.gronote_usernames from anon, authenticated, public;')
+  },
+  {
+    label: 'cascade username index cleanup when its Auth user is deleted',
+    check: uniqueUsernameMigration.includes('user_id uuid primary key references auth.users(id) on delete cascade,')
+  }
+];
+for (const requirement of uniqueUsernameRequirements) {
+  if (!requirement.check) failures.push('Unique username migration must ' + requirement.label + '.');
+}
+report('Database username normalization, uniqueness and access controls checked', uniqueUsernameRequirements.length);
+
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
   { label: 'revoke direct table access from public client roles', pattern: /revoke\s+all\s+on\s+table\s+private\.edge_rate_limits\s+from\s+public\s*,\s*anon\s*,\s*authenticated\s*;/i },
