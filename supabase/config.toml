@@ -10,3 +10,13 @@ verify_jwt = false
 
 [functions.weekly-outdoor-weather]
 verify_jwt = false
+
+# These handlers authenticate or rate-limit requests inside the function itself.
+[functions.username-login]
+verify_jwt = false
+
+[functions.username-password-reset]
+verify_jwt = false
+
+[functions.send-app-feedback]
+verify_jwt = false
