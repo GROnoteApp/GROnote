@@ -936,6 +936,32 @@ for (const test of scheduledEndpointAuditSelfTests) {
 }
 report('Scheduled feed-reminder and outdoor-weather endpoint access controls checked', 10);
 
+const usernameLoginEnumerationSource = read('supabase/functions/username-login/index.ts');
+const usernameLookupPosition = usernameLoginEnumerationSource.indexOf('.from("gronote_usernames")');
+const passwordGrantPosition = usernameLoginEnumerationSource.indexOf('/auth/v1/token?grant_type=password');
+const usernameLoginEnumerationRequirements = [
+  {
+    label: 'use a reserved invalid-domain email when a username is not found',
+    check: usernameLoginEnumerationSource.includes('gronote-login@invalid.invalid')
+  },
+  {
+    label: 'perform the password-grant request after the optional username lookup',
+    check: usernameLookupPosition >= 0 && passwordGrantPosition > usernameLookupPosition
+  },
+  {
+    label: 'avoid returning early solely because the username lookup found no account',
+    check: !/if\s*\(\s*!usernameRow(?:\?\.user_id)?\s*\)\s*return/i.test(usernameLoginEnumerationSource)
+  },
+  {
+    label: 'return the same generic credential error when password authentication fails',
+    check: usernameLoginEnumerationSource.includes('Invalid username or password.')
+  }
+];
+for (const requirement of usernameLoginEnumerationRequirements) {
+  if (!requirement.check) failures.push('Username login must ' + requirement.label + '.');
+}
+report('Username login account-enumeration resistance checks', usernameLoginEnumerationRequirements.length);
+
 const passwordResetSource = read('supabase/functions/username-password-reset/index.ts');
 const resetUsernameValidation = passwordResetSource.indexOf('const usernameKey = typeof body?.username === "string"');
 const resetUsernameRateLimit = passwordResetSource.indexOf('p_key: "password-reset-user:"');
