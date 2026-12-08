@@ -1585,7 +1585,7 @@ report('Exact local JavaScript offline cache URLs checked', localScriptRefs.filt
 
 
 
-const activeSessionMfaMigration = read('supabase/migrations/20261208130000_reconcile_active_session_mfa_rls_guard.sql');
+const activeSessionMfaMigration = read('supabase/migrations/20261208125744_reconcile_active_session_mfa_rls_guard.sql');
 const activeSessionMfaRequirements = [
   {
     label: 'define the session guard as a stable security-definer function with an empty search path',
@@ -1894,7 +1894,7 @@ if (ownerScopeChecks < 12) {
 }
 report('Multi-user plant, journal and location RLS policies checked', multiUserRlsRequirements.length + 2);
 
-const feedReminderRlsInitPlanMigration = read('supabase/migrations/20261208131000_optimize_feed_reminder_rls_initplan.sql');
+const feedReminderRlsInitPlanMigration = read('supabase/migrations/20261208125421_optimize_feed_reminder_rls_initplan.sql');
 const feedReminderRlsInitPlanRequirements = [
   {
     label: 'keep the create policy restricted to the authenticated owner using a statement-scoped auth.uid() call',
@@ -2274,7 +2274,7 @@ for (const requirement of usernameClaimRpcRequirements) {
 }
 report('Username claim RPC authentication, ownership and uniqueness checks', usernameClaimRpcRequirements.length);
 
-const plantRelationIndexesMigration = read('supabase/migrations/20261208131500_index_user_owned_plant_relations.sql');
+const plantRelationIndexesMigration = read('supabase/migrations/20261208125720_index_user_owned_plant_relations.sql');
 const plantRelationIndexRequirements = [
   {
     label: 'index plants.user_id for per-user plant queries and cascades',
