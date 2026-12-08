@@ -1889,6 +1889,41 @@
         function isGROnotePasswordStrong(password) {
             return Object.values(getFloraInvitePasswordRules(String(password || ''))).every(Boolean);
         }
+        // Supabase's native leaked-password protection is plan-gated. This free-tier
+        // defense-in-depth check uses HIBP k-anonymity: only a five-character hash
+        // prefix leaves the browser; the password and full hash stay local.
+        function isGROnotePasswordHashLeaked(expectedSuffix, rangeResponse) {
+            const expected = String(expectedSuffix || '').trim().toUpperCase();
+            if (!/^[0-9A-F]{35}$/.test(expected)) throw new Error('Password security check returned invalid data.');
+            for (const line of String(rangeResponse || '').split(/\r?\n/)) {
+                const separator = line.indexOf(':');
+                if (separator < 0) continue;
+                const suffix = line.slice(0, separator).trim().toUpperCase();
+                if (suffix !== expected) continue;
+                const countText = line.slice(separator + 1).trim();
+                if (!/^\d+$/.test(countText)) throw new Error('Password security check returned invalid data.');
+                return Number(countText) > 0;
+            }
+            return false;
+        }
+        async function checkGROnotePasswordNotLeaked(password) {
+            if (!window.crypto?.subtle || typeof TextEncoder !== 'function') {
+                throw new Error('Password security check is unavailable. Please try again later.');
+            }
+            const digest = await window.crypto.subtle.digest('SHA-1', new TextEncoder().encode(String(password)));
+            const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+            const response = await fetch('https://api.pwnedpasswords.com/range/' + hash.slice(0, 5), {
+                method: 'GET',
+                headers: { 'Add-Padding': 'true' },
+                cache: 'no-store',
+                credentials: 'omit',
+                referrerPolicy: 'no-referrer'
+            });
+            if (!response.ok) throw new Error('Password security check is unavailable. Please try again later.');
+            const rangeResponse = await response.text();
+            if (!rangeResponse) throw new Error('Password security check is unavailable. Please try again later.');
+            return isGROnotePasswordHashLeaked(hash.slice(5), rangeResponse);
+        }
         function isGROnoteEmailVerified(user) {
             return !!(user && (user.email_confirmed_at || user.confirmed_at));
         }
@@ -1940,6 +1975,10 @@
             try {
                 const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
                 if (sessionError || !session?.user) throw new Error(isPasswordRecovery ? 'Your password reset link has expired. Please request a new one.' : 'Your invitation session has expired. Ask the administrator for a new invitation.');
+                if (button) button.textContent = 'Checking password security…';
+                if (await checkGROnotePasswordNotLeaked(password)) {
+                    throw new Error('This password has appeared in known data breaches. Please choose a different password.');
+                }
 
                 if (isPasswordRecovery) {
                     const { error } = await supabaseClient.auth.updateUser({ password });
@@ -2245,6 +2284,15 @@
             const confirmation = window.prompt('Enter the new password again to confirm:');
             if (confirmation === null) return;
             if (newPassword !== confirmation) { alert('The passwords did not match. Please try again.'); return; }
+            try {
+                if (await checkGROnotePasswordNotLeaked(newPassword)) {
+                    alert('This password has appeared in known data breaches. Please choose a different password.');
+                    return;
+                }
+            } catch (_) {
+                alert('We could not check this password against known data breaches. Please try again later.');
+                return;
+            }
             const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
             if (error) {
                 console.error('Password change failed:', error);
@@ -2301,6 +2349,15 @@
             const confirmation = window.prompt('Enter the new password again to confirm:');
             if (confirmation === null) return;
             if (newPassword !== confirmation) { alert('The passwords did not match. Please reload this page and try once more.'); return; }
+            try {
+                if (await checkGROnotePasswordNotLeaked(newPassword)) {
+                    alert('This password has appeared in known data breaches. Please choose a different password.');
+                    return;
+                }
+            } catch (_) {
+                alert('We could not check this password against known data breaches. Please try again later.');
+                return;
+            }
             const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
             if (error) {
                 console.error('Password recovery update failed:', error);
