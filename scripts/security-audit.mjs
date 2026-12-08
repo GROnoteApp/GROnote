@@ -1403,8 +1403,8 @@ if (!goveeSensorSource.includes('"Cache-Control": "no-store"') ||
 }
 report('Interactive Govee sensor origin restrictions checked', 1);
 const weeklyGoveeSummarySource = read('supabase/functions/weekly-govee-summary/index.ts');
-if (!weeklyGoveeSummarySource.includes('if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });') ||
-    !weeklyGoveeSummarySource.includes('if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });') ||
+if (!weeklyGoveeSummarySource.includes('if (req.headers.has("Origin"))') ||
+    !weeklyGoveeSummarySource.includes('if (req.method !== "POST")') ||
     !weeklyGoveeSummarySource.includes('if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`)') ||
     weeklyGoveeSummarySource.includes('Access-Control-Allow-Origin') ||
     weeklyGoveeSummarySource.includes('Access-Control-Allow-Headers') ||
@@ -2109,6 +2109,35 @@ for (const requirement of goveeSamplerSecurityRequirements) {
   if (!requirement.check) failures.push('Govee scheduled sampler must ' + requirement.label + '.');
 }
 report('Govee scheduled sampler error-redaction and response-header safeguards checked', goveeSamplerSecurityRequirements.length);
+const weeklyGoveeSummaryFunction = read('supabase/functions/weekly-govee-summary/index.ts');
+const weeklyGoveeSummarySecurityRequirements = [
+  {
+    label: 'reject browser-originated calls and require the dedicated scheduled bearer secret',
+    check: weeklyGoveeSummaryFunction.includes('if (req.headers.has("Origin"))') &&
+      weeklyGoveeSummaryFunction.includes('GOVEE_SUMMARY_CRON_SECRET') &&
+      weeklyGoveeSummaryFunction.includes('req.headers.get("Authorization") !== `Bearer ${cronSecret}`')
+  },
+  {
+    label: 'redact database error messages from reading, plant and journal queries',
+    check: !weeklyGoveeSummaryFunction.includes('error: readError.message') &&
+      !weeklyGoveeSummaryFunction.includes('error: plantsError.message') &&
+      !weeklyGoveeSummaryFunction.includes('error: upsertError.message') &&
+      weeklyGoveeSummaryFunction.includes('Weekly Govee summary reading query failed with database code:') &&
+      weeklyGoveeSummaryFunction.includes('Weekly Govee summary plant query failed with database code:') &&
+      weeklyGoveeSummaryFunction.includes('Weekly Govee summary journal upsert failed with database code:')
+  },
+  {
+    label: 'apply no-store headers to all response paths without changing successful summary payload fields',
+    check: weeklyGoveeSummaryFunction.includes('const jsonNoStore =') &&
+      !weeklyGoveeSummaryFunction.includes('Response.json(') &&
+      weeklyGoveeSummaryFunction.includes('Cache-Control') &&
+      weeklyGoveeSummaryFunction.includes('plantsLogged: records.length')
+  }
+];
+for (const requirement of weeklyGoveeSummarySecurityRequirements) {
+  if (!requirement.check) failures.push('Weekly Govee summary must ' + requirement.label + '.');
+}
+report('Weekly Govee summary cron authentication, error redaction and no-store safeguards checked', weeklyGoveeSummarySecurityRequirements.length);
 const feedbackFunction = read('supabase/functions/send-app-feedback/index.ts');
 const welcomeEmailFunction = read('supabase/functions/send-welcome-email/index.ts');
 const emailSideEffectSessionRequirements = [
