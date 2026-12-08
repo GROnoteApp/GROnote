@@ -1842,7 +1842,7 @@ if (!fs.existsSync(migrationDirectory) || !fs.statSync(migrationDirectory).isDir
   for (const file of migrationFiles) {
     const migrationSource = fs.readFileSync(path.join(migrationDirectory, file), 'utf8');
     const functionHeaders = [...migrationSource.matchAll(
-      /create\s+(?:or\s+replace\s+)?function\b[\s\S]*?\bas\s+(\\$[A-Za-z0-9_]*\\$)/gi
+      /create\s+(?:or\s+replace\s+)?function\b[\s\S]*?\bas\s+(\$[A-Za-z0-9_]*\$)/gi
     )].map(match => match[0]);
     for (const header of functionHeaders) {
       if (!/\bsecurity\s+definer\b/i.test(header)) continue;
