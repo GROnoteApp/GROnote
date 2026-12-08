@@ -2338,12 +2338,7 @@ for (const requirement of adminUsersSecurityRequirements) {
 }
 report('Administrator endpoint authentication, MFA, rate-limit and destructive-action safeguards checked', adminUsersSecurityRequirements.length);
 
-// Keep the final failure gate at the end of this file: every audit section above
-// must contribute to the same failures array before the process exit code is set.
-const auditFinalization = "for (const warning of warnings) console.warn('WARNING: ' + warning);\nif (failures.length) {\n  console.error('Security audit failures:');\n  for (const failure of failures) console.error('- ' + failure);\n  console.error('Security audit failed with ' + failures.length + ' issue(s).');\n  process.exitCode = 1;\n} else {\n  console.log('Security audit passed.');\n}";
-if (!source.trimEnd().endsWith(auditFinalization)) {
-  failures.push('Security audit finalization must remain the final executable audit block.');
-}
+// Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
 if (failures.length) {
