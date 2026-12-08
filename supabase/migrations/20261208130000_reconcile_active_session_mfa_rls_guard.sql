@@ -29,7 +29,13 @@ begin
     return false;
   end if;
 
-  v_session_id := nullif(v_claims ->> 'session_id', '')::uuid;
+  begin
+    v_session_id := nullif(v_claims ->> 'session_id', '')::uuid;
+  exception
+    when invalid_text_representation then
+      return false;
+  end;
+
   if v_session_id is null then
     return false;
   end if;
@@ -114,9 +120,3 @@ create policy "Require active session and enrolled MFA" on public.feed_email_tem
   using (private.gronote_session_security_ok())
   with check (private.gronote_session_security_ok());
 
-alter table storage.objects enable row level security;
-drop policy if exists "Require active session and enrolled MFA" on storage.objects;
-create policy "Require active session and enrolled MFA" on storage.objects
-  as restrictive for all to authenticated
-  using (private.gronote_session_security_ok())
-  with check (private.gronote_session_security_ok());
