@@ -1564,6 +1564,28 @@ if (!privateSecurityRlsMigration.includes('revoke all on table private.edge_rate
 }
 report('Private security table RLS, deny policies and grants checked', privateSecurityRequirements.length + 1);
 
+const defaultPublicPrivilegesMigration = read('supabase/migrations/20261130000200_restrict_future_public_grants.sql');
+const defaultPublicPrivilegeRequirements = [
+  {
+    label: 'revoke default table privileges from anon and authenticated',
+    pattern: /alter\s+default\s+privileges\s+for\s+role\s+postgres\s+in\s+schema\s+public\s+revoke\s+all\s+on\s+tables\s+from\s+anon\s*,\s*authenticated\s*;/i
+  },
+  {
+    label: 'revoke default sequence privileges from anon and authenticated',
+    pattern: /alter\s+default\s+privileges\s+for\s+role\s+postgres\s+in\s+schema\s+public\s+revoke\s+all\s+on\s+sequences\s+from\s+anon\s*,\s*authenticated\s*;/i
+  },
+  {
+    label: 'revoke default function execution from public, anon and authenticated',
+    pattern: /alter\s+default\s+privileges\s+for\s+role\s+postgres\s+in\s+schema\s+public\s+revoke\s+execute\s+on\s+functions\s+from\s+public\s*,\s*anon\s*,\s*authenticated\s*;/i
+  }
+];
+for (const requirement of defaultPublicPrivilegeRequirements) {
+  if (!requirement.pattern.test(defaultPublicPrivilegesMigration)) {
+    failures.push('Public-schema default privileges migration must ' + requirement.label + '.');
+  }
+}
+report('Public-schema future object default privilege restrictions checked', defaultPublicPrivilegeRequirements.length);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
