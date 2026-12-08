@@ -699,6 +699,48 @@ for (const file of smallBodyLimitFiles) {
 }
 report('Login and password-reset streaming body limits checked', smallBodyLimitFiles.length);
 
+const adminUsersPrivilegeSource = read('supabase/functions/admin-users/index.ts');
+const adminPrivilegeRequirements = [
+  {
+    label: 'verify the caller session with Supabase Auth before privileged operations',
+    check: adminUsersPrivilegeSource.includes('const { data: { user }, error: authError } = await caller.auth.getUser(token);')
+  },
+  {
+    label: 'require the verified administrator role',
+    check: adminUsersPrivilegeSource.includes('if (user.app_metadata?.role !== "admin") return reply({ error: "Administrator access required" }, 403);')
+  },
+  {
+    label: 'check verified MFA enrollment before privileged operations',
+    check: adminUsersPrivilegeSource.includes('admin.rpc("gronote_user_has_verified_mfa", { p_user_id: user.id })')
+  },
+  {
+    label: 'require an AAL2 token when the administrator has verified MFA',
+    check: adminUsersPrivilegeSource.includes('mfaRequired === true && tokenClaims?.aal !== "aal2"')
+  },
+  {
+    label: 'rate-limit administrator operations by the verified account before parsing actions',
+    check: adminUsersPrivilegeSource.indexOf('admin.rpc("consume_edge_rate_limit"') >= 0 &&
+      adminUsersPrivilegeSource.indexOf('if (allowed !== true)') > adminUsersPrivilegeSource.indexOf('admin.rpc("consume_edge_rate_limit"') &&
+      adminUsersPrivilegeSource.indexOf('if (allowed !== true)') < adminUsersPrivilegeSource.indexOf('JSON.parse(rawBody)')
+  }
+];
+for (const requirement of adminPrivilegeRequirements) {
+  if (!requirement.check) failures.push('Administrator API must ' + requirement.label + '.');
+}
+const adminPrivilegeSelfCheckSource = [
+  'const { data: { user }, error: authError } = await caller.auth.getUser(token);',
+  'if (user.app_metadata?.role !== "admin") return reply({ error: "Administrator access required" }, 403);',
+  'admin.rpc("gronote_user_has_verified_mfa", { p_user_id: user.id })',
+  'mfaRequired === true && tokenClaims?.aal !== "aal2"',
+  'admin.rpc("consume_edge_rate_limit"',
+  'if (allowed !== true)'
+].join(' ');
+if (!adminPrivilegeRequirements.every(requirement => requirement.check) ||
+    !adminPrivilegeSelfCheckSource.includes('mfaRequired === true && tokenClaims?.aal !== "aal2"')) {
+  failures.push('Administrator privilege-boundary audit self-check failed.');
+}
+report('Administrator API role, MFA and rate-limit boundaries checked', adminPrivilegeRequirements.length);
+
 const adminUsersBodySource = read('supabase/functions/admin-users/index.ts');
 const adminUsersBodyReader = adminUsersBodySource.indexOf('const requestReader = req.body?.getReader()');
 const adminUsersBodyParse = adminUsersBodySource.indexOf('JSON.parse(rawBody)');
