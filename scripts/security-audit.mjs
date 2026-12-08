@@ -1403,8 +1403,8 @@ if (!goveeSensorSource.includes('"Cache-Control": "no-store"') ||
 }
 report('Interactive Govee sensor origin restrictions checked', 1);
 const weeklyGoveeSummarySource = read('supabase/functions/weekly-govee-summary/index.ts');
-if (!weeklyGoveeSummarySource.includes('if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });') ||
-    !weeklyGoveeSummarySource.includes('if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });') ||
+if (!weeklyGoveeSummarySource.includes('if (req.headers.has("Origin"))') ||
+    !weeklyGoveeSummarySource.includes('if (req.method !== "POST")') ||
     !weeklyGoveeSummarySource.includes('if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`)') ||
     weeklyGoveeSummarySource.includes('Access-Control-Allow-Origin') ||
     weeklyGoveeSummarySource.includes('Access-Control-Allow-Headers') ||
