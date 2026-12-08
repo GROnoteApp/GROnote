@@ -186,7 +186,7 @@ const npmLockRequirements = [
   },
   {
     label: 'run npm audit against the locked dependency tree at high severity',
-    check: npmAuditWorkflow.includes('npm audit --audit-level=high')
+    check: npmAuditWorkflow.includes('npm audit --audit-level=moderate')
   },
   {
     label: 'keep the PWA icon workflow limited to its explicitly versioned temporary sharp install',
