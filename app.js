@@ -369,16 +369,15 @@
         function setFloraLoginButtonState(ready, label) {
             const button = document.querySelector('#auth-logged-out button[data-auth-action="login"]');
             if (!button) return;
-            button.disabled = !ready;
+            const canAttemptLogin = ready || label === 'Login';
+            button.disabled = !canAttemptLogin;
             button.textContent = label || (ready ? 'Login' : 'Connecting…');
-            if (ready) {
+            if (canAttemptLogin) {
                 button.removeAttribute('aria-busy');
                 button.removeAttribute('title');
             } else {
                 button.setAttribute('aria-busy', 'true');
-                if (label === 'Sign-in unavailable') {
-                    button.title = 'The sign-in service could not be initialised. Check your connection and refresh GROnote.';
-                }
+                button.title = 'GROnote is connecting to the sign-in service.';
             }
         }
         setFloraLoginButtonState(false, 'Connecting…');
@@ -436,6 +435,9 @@
                 await waitForFloraStartup(initSupabaseClient(), 30000);
             } catch (authStartupError) {
                 console.error('GROnote account service startup timed out or failed:', authStartupError);
+                // Keep the sign-in action available so a later submission can retry
+                // SDK initialisation instead of trapping mobile users on this screen.
+                if (!currentUser) setFloraLoginButtonState(!!supabaseClient, 'Login');
                 // A slow cloud restore must not discard a session that has already
                 // been recovered, or force an online account into Local mode.
                 // Keep the current account state and let the pending restore finish.
@@ -812,12 +814,14 @@
                 } catch (e) {
                     console.error('Failed to init Supabase:', e);
                     updateSyncBadge('local', 'Invalid Supabase Config');
-                    setFloraLoginButtonState(!!supabaseClient, supabaseClient ? 'Login' : 'Sign-in unavailable');
+                    // Keep the login action available after an initialisation failure.
+                    // A user can retry the connection from the sign-in screen.
+                    setFloraLoginButtonState(!!supabaseClient, 'Login');
                     updateAuthUI(false);
                 }
             } else {
                 updateSyncBadge('local', 'Sign-in service unavailable');
-                setFloraLoginButtonState(false, 'Sign-in unavailable');
+                setFloraLoginButtonState(false, 'Login');
                 updateAuthUI(false);
             }
         }
@@ -2191,10 +2195,6 @@
             const email = emailInput?.value.trim() || '';
             const password = passwordInput?.value || '';
 
-            if (!supabaseClient) {
-                alert('GROnote is still connecting to the sign-in service. Please wait a moment and try again. If this continues, refresh the page.');
-                return;
-            }
             if (!email || !password) {
                 alert('Please enter your email address and password.');
                 (!email ? emailInput : passwordInput)?.focus();
@@ -2202,6 +2202,26 @@
             }
 
             if (floraExplicitLoginInProgress) return;
+
+            // If the first SDK initialisation failed, retry it when the gardener
+            // submits the form instead of leaving the login screen permanently disabled.
+            if (!supabaseClient) {
+                if (loginButton) {
+                    loginButton.disabled = true;
+                    loginButton.textContent = 'Connecting…';
+                    loginButton.setAttribute('aria-busy', 'true');
+                }
+                try {
+                    await waitForFloraStartup(initSupabaseClient(), 30000);
+                } catch (startupError) {
+                    console.warn('GROnote sign-in retry could not initialise the account service:', startupError);
+                }
+                if (!supabaseClient) {
+                    setFloraLoginButtonState(false, 'Login');
+                    alert('GROnote could not connect to the sign-in service. Please check your internet connection and try again.');
+                    return;
+                }
+            }
             floraExplicitLoginInProgress = true;
             const originalButtonText = loginButton?.textContent || 'Login';
             if (loginButton) {
