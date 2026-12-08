@@ -1267,17 +1267,6 @@ for (const requirement of rateLimiterSecurityRequirements) {
 }
 report('Database rate-limiter privilege boundaries checked', rateLimiterSecurityRequirements.length);
 
-for (const warning of warnings) console.warn('WARNING: ' + warning);
-if (failures.length) {
-  console.error('Security audit failures:');
-  for (const failure of failures) console.error('- ' + failure);
-  console.error('Security audit failed with ' + failures.length + ' issue(s).');
-  process.exitCode = 1;
-} else {
-  console.log('Security audit passed.');
-}
-
-
 const clientBundleSources = [
   { file: 'index.html', source: html },
   ...auditedJavaScriptSources
@@ -1297,3 +1286,13 @@ for (const item of clientBundleSources) {
   }
 }
 report('Client-side sources checked for privileged Supabase credential identifiers', clientBundleSources.length);
+
+for (const warning of warnings) console.warn('WARNING: ' + warning);
+if (failures.length) {
+  console.error('Security audit failures:');
+  for (const failure of failures) console.error('- ' + failure);
+  console.error('Security audit failed with ' + failures.length + ' issue(s).');
+  process.exitCode = 1;
+} else {
+  console.log('Security audit passed.');
+}
