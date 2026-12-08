@@ -2,17 +2,17 @@ import fs from 'node:fs';
 
 const migrationPath = new URL('../supabase/migrations/20261208170000_prune_expired_edge_rate_limits.sql', import.meta.url);
 const sql = fs.readFileSync(migrationPath, 'utf8');
-const normalized = sql.replace(/\\s+/g, ' ');
+const normalized = sql.replace(/\s+/g, ' ');
 const requirements = [
-  ['index rate-limit bucket expiry timestamps', /create index if not exists edge_rate_limits_updated_at_idx on private\\.edge_rate_limits \\(updated_at\\)/],
-  ['expire buckets only after the maximum permitted 24-hour window', /updated_at < v_now - pg_catalog\\.make_interval\\(days => 1\\)/],
+  ['index rate-limit bucket expiry timestamps', /create index if not exists edge_rate_limits_updated_at_idx on private\.edge_rate_limits \(updated_at\)/],
+  ['expire buckets only after the maximum permitted 24-hour window', /updated_at < v_now - pg_catalog\.make_interval\(days => 1\)/],
   ['bound each cleanup invocation to 100 rows', /order by updated_at limit 100 for update skip locked/],
   ['skip rows locked by concurrent cleanup invocations', /for update skip locked/],
-  ['perform cleanup before inserting or updating the active bucket', /delete from private\\.edge_rate_limits as limits using stale_buckets[\\s\\S]*?insert into private\\.edge_rate_limits/],
+  ['perform cleanup before inserting or updating the active bucket', /delete from private\.edge_rate_limits as limits using stale_buckets[\s\S]*?insert into private\.edge_rate_limits/],
   ['retain the fixed empty search_path on the SECURITY DEFINER function', /security definer set search_path = ''/],
-  ['retain atomic upsert-based rate-limit accounting', /on conflict \\(rate_key\\) do update/],
-  ['revoke execution from public client roles', /revoke all on function public\\.consume_edge_rate_limit\\(text, integer, integer\\) from public, anon, authenticated/],
-  ['grant execution only to service_role', /grant execute on function public\\.consume_edge_rate_limit\\(text, integer, integer\\) to service_role/]
+  ['retain atomic upsert-based rate-limit accounting', /on conflict \(rate_key\) do update/],
+  ['revoke execution from public client roles', /revoke all on function public\.consume_edge_rate_limit\(text, integer, integer\) from public, anon, authenticated/],
+  ['grant execution only to service_role', /grant execute on function public\.consume_edge_rate_limit\(text, integer, integer\) to service_role/]
 ];
 
 const failures = [];
