@@ -90,7 +90,22 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "Complete authenticator verification before using administrator tools" }, 403);
   }
   try {
-    // Rate-limit all administrator operations by the verified administrator account.
+    // Rate-limit all administrator operations by the trusted client IP before
+    // applying the per-administrator account limit.
+    const trustedIp = req.headers.get("cf-connecting-ip")?.trim();
+    const ip = trustedIp && trustedIp.length <= 64 ? trustedIp : "unknown";
+    const { data: ipAllowed, error: ipRateError } = await admin.rpc("consume_edge_rate_limit", {
+      p_key: "admin-api-ip:" + ip,
+      p_max_attempts: 120,
+      p_window_seconds: 900
+    });
+    if (ipRateError) {
+      console.error("Admin IP rate-limit check failed:", ipRateError.message);
+      return reply({ error: "Administrator service is temporarily unavailable" }, 503);
+    }
+    if (ipAllowed !== true) return reply({ error: "Too many administrator requests from this network. Please wait and try again." }, 429);
+
+    // Keep the existing account-level limit as an independent second boundary.
     const { data: allowed, error: rateError } = await admin.rpc("consume_edge_rate_limit", {
       p_key: "admin-api-user:" + user.id,
       p_max_attempts: 60,
