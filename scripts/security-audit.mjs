@@ -2363,7 +2363,20 @@ const adminUsersSecurityRequirements = [
       adminUsersSecuritySource.includes('tokenClaims?.aal !== "aal2"')
   },
   {
-    label: 'apply a fail-closed rate limit scoped to the verified administrator account',
+    label: 'apply a fail-closed IP rate limit using only the trusted Cloudflare client-IP header before the account limit',
+    check: adminUsersSecuritySource.includes('const trustedIp = req.headers.get("cf-connecting-ip")?.trim();') &&
+      adminUsersSecuritySource.includes('const ip = trustedIp && trustedIp.length <= 64 ? trustedIp : "unknown";') &&
+      adminUsersSecuritySource.includes('p_key: "admin-api-ip:" + ip') &&
+      adminUsersSecuritySource.includes('p_max_attempts: 120') &&
+      adminUsersSecuritySource.includes('p_window_seconds: 900') &&
+      adminUsersSecuritySource.includes('if (ipRateError)') &&
+      adminUsersSecuritySource.includes('if (ipAllowed !== true)') &&
+      !/x-real-ip|x-forwarded-for/i.test(adminUsersSecuritySource) &&
+      adminUsersSecuritySource.indexOf('p_key: "admin-api-ip:" + ip') <
+        adminUsersSecuritySource.indexOf('p_key: "admin-api-user:" + user.id')
+  },
+  {
+    label: 'retain a separate fail-closed rate limit scoped to the verified administrator account',
     check: adminUsersSecuritySource.includes('"admin-api-user:" + user.id') &&
       adminUsersSecuritySource.includes('p_max_attempts: 60') &&
       adminUsersSecuritySource.includes('p_window_seconds: 900') &&
@@ -2406,7 +2419,7 @@ const adminUsersSecurityRequirements = [
 for (const requirement of adminUsersSecurityRequirements) {
   if (!requirement.check) failures.push('Administrator endpoint must ' + requirement.label + '.');
 }
-report('Administrator endpoint authentication, MFA, rate-limit and destructive-action safeguards checked', adminUsersSecurityRequirements.length);
+report('Administrator endpoint authentication, MFA, trusted-IP and account rate-limit safeguards checked', adminUsersSecurityRequirements.length);
 
 
 const pdfEscapeHelperStart = app.indexOf('function escapePDFHTML(');
