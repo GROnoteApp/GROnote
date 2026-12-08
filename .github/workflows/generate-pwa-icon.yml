@@ -2,7 +2,7 @@ name: Generate Android PWA icon
 
 on:
   push:
-    branches: [main, security/pin-npm-dependency-tree]
+    branches: [main]
     paths:
       - 'gronote-app-icon-192.svg'
       - 'manifest.webmanifest'
