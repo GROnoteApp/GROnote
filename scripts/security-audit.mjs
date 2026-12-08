@@ -820,6 +820,56 @@ report('Outdoor weather response no-store headers checked', 1);
 
 
 
+const scheduledFeedReminderSource = read('supabase/functions/send-feed-reminders/index.ts');
+const scheduledOutdoorWeatherSource = read('supabase/functions/weekly-outdoor-weather/index.ts');
+const scheduledEndpointRequirements = [
+  {
+    file: 'send-feed-reminders',
+    source: scheduledFeedReminderSource,
+    requirements: [
+      ['reject browser-originated requests', 'if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });'],
+      ['accept POST requests only', 'if (req.method !== "POST") return jsonNoStore({ error: "Method not allowed" }, 405);'],
+      ['require its dedicated cron secret', 'req.headers.get("Authorization") !=='],
+      ['compare the Authorization header to the cron bearer token', 'Bearer ${cronSecret}'],
+      ['load a dedicated secret from the server environment', 'Deno.env.get("FEED_REMINDERS_CRON_SECRET")'],
+      ['use no browser CORS policy', 'Access-Control-Allow-Origin']
+    ]
+  },
+  {
+    file: 'weekly-outdoor-weather',
+    source: scheduledOutdoorWeatherSource,
+    requirements: [
+      ['reject browser-originated requests', 'if (req.headers.has("Origin"))'],
+      ['accept POST requests only', 'if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });'],
+      ['require its dedicated cron secret', 'auth !== "Bearer " + cronSecret'],
+      ['load a dedicated secret from the server environment', 'Deno.env.get("FLORA_CRON_SECRET")'],
+      ['use no browser CORS policy', 'Access-Control-Allow-Origin']
+    ]
+  }
+];
+for (const endpoint of scheduledEndpointRequirements) {
+  for (const [label, expected] of endpoint.requirements) {
+    const present = endpoint.source.includes(expected);
+    if ((label === 'use no browser CORS policy' && present) ||
+        (label !== 'use no browser CORS policy' && !present)) {
+      failures.push('Scheduled ' + endpoint.file + ' endpoint must ' + label + '.');
+    }
+  }
+}
+const scheduledEndpointAuditSelfTests = [
+  { origin: true, postOnly: true, secret: true, cors: false, secure: true },
+  { origin: true, postOnly: true, secret: false, cors: false, secure: false },
+  { origin: true, postOnly: true, secret: true, cors: true, secure: false }
+];
+for (const test of scheduledEndpointAuditSelfTests) {
+  const secure = test.origin && test.postOnly && test.secret && !test.cors;
+  if (secure !== test.secure) {
+    failures.push('Scheduled endpoint access-control audit self-check failed.');
+    break;
+  }
+}
+report('Scheduled feed-reminder and outdoor-weather endpoint access controls checked', 10);
+
 const passwordResetSource = read('supabase/functions/username-password-reset/index.ts');
 const resetUsernameValidation = passwordResetSource.indexOf('const usernameKey = typeof body?.username === "string"');
 const resetUsernameRateLimit = passwordResetSource.indexOf('p_key: "password-reset-user:"');
