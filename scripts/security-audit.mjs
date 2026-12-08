@@ -2419,8 +2419,8 @@ for (const requirement of pdfExportSecurityRequirements) {
 report('Plant journal PDF HTML-escaping, image-source and document-write safeguards checked', pdfExportSecurityRequirements.length);
 
 const pdfHtmlEscapeSelfTests = [
-  { input: '<script>alert(\"x\")</script>', expected: '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;' },
-  { input: \"O'Reilly & Sons\", expected: 'O&#39;Reilly &amp; Sons' }
+  { input: '<script>alert("x")</script>', expected: '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;' },
+  { input: "O'Reilly & Sons", expected: 'O&#39;Reilly &amp; Sons' }
 ];
 const pdfHtmlEscape = value => String(value == null ? '' : value).replace(/[&<>\"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;'
