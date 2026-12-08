@@ -1585,7 +1585,7 @@ report('Exact local JavaScript offline cache URLs checked', localScriptRefs.filt
 
 
 
-const activeSessionMfaMigration = read('supabase/migrations/20261208123600_reconcile_active_session_mfa_rls_guard.sql');
+const activeSessionMfaMigration = read('supabase/migrations/20261208130000_reconcile_active_session_mfa_rls_guard.sql');
 const activeSessionMfaRequirements = [
   {
     label: 'define the session guard as a stable security-definer function with an empty search path',
@@ -1611,7 +1611,9 @@ const activeSessionMfaRequirements = [
     check: activeSessionMfaMigration.includes("v_session_id := nullif(v_claims ->> 'session_id', '')::uuid;") &&
       activeSessionMfaMigration.includes('from auth.sessions s') &&
       activeSessionMfaMigration.includes('s.id = v_session_id') &&
-      activeSessionMfaMigration.includes('s.user_id = v_user_id')
+      activeSessionMfaMigration.includes('s.user_id = v_user_id') &&
+      activeSessionMfaMigration.includes('when invalid_text_representation then') &&
+      activeSessionMfaMigration.includes('return false;')
   },
   {
     label: 'require AAL2 whenever the user has a verified MFA factor',
@@ -1640,8 +1642,7 @@ const sessionGuardTables = [
   'public.user_plant_locations',
   'public.gronote_usernames',
   'public.govee_sensor_readings',
-  'public.feed_email_templates',
-  'storage.objects'
+  'public.feed_email_templates'
 ];
 for (const table of sessionGuardTables) {
   const policyStart = 'create policy "Require active session and enrolled MFA" on ' + table;
@@ -1657,7 +1658,19 @@ for (const table of sessionGuardTables) {
 }
 report('Verified-email, active-session and MFA restrictive RLS guard checked', activeSessionMfaRequirements.length + sessionGuardTables.length);
 
-const malformedSessionClaimMigration = read('supabase/migrations/20261208124500_fail_closed_malformed_session_claim.sql');
+const storageSessionGuardSource = read('supabase/storage-policies/require-active-session-mfa.sql');
+if (!storageSessionGuardSource.includes('drop policy if exists "Require active session and enrolled MFA" on storage.objects;') ||
+    !storageSessionGuardSource.includes('create policy "Require active session and enrolled MFA" on storage.objects') ||
+    !storageSessionGuardSource.includes('as restrictive for all to authenticated') ||
+    !storageSessionGuardSource.includes('using (private.gronote_session_security_ok())') ||
+    !storageSessionGuardSource.includes('with check (private.gronote_session_security_ok())')) {
+  failures.push('Storage objects must retain the restrictive active-session and MFA policy.');
+}
+report('Managed Storage active-session and MFA policy checked', 1);
+
+
+
+const malformedSessionClaimMigration = read('supabase/migrations/20261208124501_fail_closed_malformed_session_claim.sql');
 const malformedSessionClaimRequirements = [
   {
     label: 'wrap the session_id UUID conversion in an exception-safe block',
