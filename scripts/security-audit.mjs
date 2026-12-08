@@ -3127,6 +3127,29 @@ report('Welcome-email identity, rate-limit, escaping and idempotency safeguards 
 
 
 
+
+
+const feedbackLogPrivacyRequirements = [
+  {
+    label: 'log only validated database error codes or generic error names',
+    check: feedbackSource.includes('function safeErrorCode(error: unknown): string') &&
+      feedbackSource.includes('return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";') &&
+      feedbackSource.includes('safeErrorCode(sessionCheckError)') &&
+      feedbackSource.includes('safeErrorCode(ipRateError)') &&
+      feedbackSource.includes('safeErrorCode(rateError)') &&
+      feedbackSource.includes('safeErrorCode(error)')
+  },
+  {
+    label: 'avoid logging raw feedback-provider response bodies',
+    check: !feedbackSource.includes('await response.text()') &&
+      feedbackSource.includes('HTTP status:", response.status')
+  }
+];
+for (const requirement of feedbackLogPrivacyRequirements) {
+  if (!requirement.check) failures.push('Feedback log privacy must ' + requirement.label + '.');
+}
+report('Feedback content and provider-error log privacy safeguards checked', feedbackLogPrivacyRequirements.length);
+
 const usernameLoginSecuritySource = read('supabase/functions/username-login/index.ts');
 const usernameLoginSecurityRequirements = [
   {
@@ -3185,6 +3208,22 @@ for (const requirement of usernameLoginSecurityRequirements) {
 }
 report('Username-login request validation, enumeration resistance and rate limits checked', usernameLoginSecurityRequirements.length);
 
+const usernameLoginLogPrivacyRequirements = [
+  {
+    label: 'log only validated database error codes or generic error names',
+    check: usernameLoginSecuritySource.includes('function safeErrorCode(error: unknown): string') &&
+      usernameLoginSecuritySource.includes('safeErrorCode(ipLimit.error)') &&
+      usernameLoginSecuritySource.includes('safeErrorCode(usernameLimit.error)') &&
+      usernameLoginSecuritySource.includes('safeErrorCode(lookupError)') &&
+      usernameLoginSecuritySource.includes('safeErrorCode(error)')
+  }
+];
+for (const requirement of usernameLoginLogPrivacyRequirements) {
+  if (!requirement.check) failures.push('Username-login log privacy must ' + requirement.label + '.');
+}
+report('Username-login credential and lookup error log privacy safeguards checked', usernameLoginLogPrivacyRequirements.length);
+
+
 const usernamePasswordResetSecuritySource = read('supabase/functions/username-password-reset/index.ts');
 const usernamePasswordResetSecurityRequirements = [
   {
@@ -3238,6 +3277,20 @@ for (const requirement of usernamePasswordResetSecurityRequirements) {
   if (!requirement.check) failures.push('Username-password-reset endpoint must ' + requirement.label + '.');
 }
 report('Username password-reset redirect validation, enumeration resistance and rate limits checked', usernamePasswordResetSecurityRequirements.length);
+
+const usernamePasswordResetLogPrivacyRequirements = [
+  {
+    label: 'log only a validated database error code or generic error name',
+    check: usernamePasswordResetSecuritySource.includes('function safeErrorCode(error: unknown): string') &&
+      usernamePasswordResetSecuritySource.includes('safeErrorCode(error)') &&
+      !usernamePasswordResetSecuritySource.includes('console.error("Username password reset failed:", error)')
+  }
+];
+for (const requirement of usernamePasswordResetLogPrivacyRequirements) {
+  if (!requirement.check) failures.push('Username-password-reset log privacy must ' + requirement.label + '.');
+}
+report('Username password-reset account-lookup and error log privacy safeguards checked', usernamePasswordResetLogPrivacyRequirements.length);
+
 
 const adminUsersSecuritySource = read('supabase/functions/admin-users/index.ts');
 const adminUsersSecurityRequirements = [
