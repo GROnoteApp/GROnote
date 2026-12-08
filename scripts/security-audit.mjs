@@ -961,6 +961,7 @@ const scheduledEndpointRequirements = [
       ['require its dedicated cron secret', 'req.headers.get("Authorization") !=='],
       ['compare the Authorization header to the cron bearer token', 'Bearer ${cronSecret}'],
       ['load a dedicated secret from the server environment', 'Deno.env.get("FEED_REMINDERS_CRON_SECRET")'],
+      ['require the Supabase project URL before creating the service client', 'if (!supabaseUrl || !serviceKey || !cronSecret)'],
       ['use no browser CORS policy', 'Access-Control-Allow-Origin']
     ]
   },
@@ -997,7 +998,16 @@ for (const test of scheduledEndpointAuditSelfTests) {
     break;
   }
 }
-report('Scheduled feed-reminder and outdoor-weather endpoint access controls checked', 10);
+const feedReminderOriginGuards = [...scheduledFeedReminderSource.matchAll(/if \(req\.headers\.has\("Origin"\)\)/g)];
+if (feedReminderOriginGuards.length !== 1) {
+  failures.push('Feed reminder cron endpoint must contain exactly one browser-origin rejection guard.');
+}
+const feedReminderConfigGuard = scheduledFeedReminderSource.indexOf('if (!supabaseUrl || !serviceKey || !cronSecret)');
+const feedReminderClientInit = scheduledFeedReminderSource.indexOf('createClient(supabaseUrl, serviceKey)');
+if (feedReminderConfigGuard < 0 || feedReminderClientInit <= feedReminderConfigGuard) {
+  failures.push('Feed reminder cron endpoint must validate the Supabase URL and service credentials before client initialization.');
+}
+report('Scheduled feed-reminder and outdoor-weather endpoint access controls checked', 12);
 
 const usernameLoginEnumerationSource = read('supabase/functions/username-login/index.ts');
 const usernameLookupPosition = usernameLoginEnumerationSource.indexOf('.from("gronote_usernames")');
