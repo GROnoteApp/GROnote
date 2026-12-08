@@ -1028,7 +1028,7 @@ for (const file of smallBodyLimitFiles) {
     failures.push('Login and password-reset bodies must be size-limited while streaming, before buffering or parsing: ' + file);
   }
 }
-report('Login and password-reset streaming body limits checked', smallBodyLimitFiles.length);
+report('Login and password-reset streaming body limits checked');
 
 const adminUsersPrivilegeSource = read('supabase/functions/admin-users/index.ts');
 const adminPrivilegeRequirements = [
