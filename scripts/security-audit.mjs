@@ -2051,7 +2051,7 @@ const journalPhotoBucketRequirements = [
   },
   {
     label: 'avoid making the journal photo bucket public or allowing wildcard MIME types',
-    check: !/public\\s*=\\s*true/i.test(journalPhotoBucketSetup) &&
+    check: !/public\s*=\s*true/i.test(journalPhotoBucketSetup) &&
       !journalPhotoBucketSetup.includes("array['*/*']")
   }
 ];
