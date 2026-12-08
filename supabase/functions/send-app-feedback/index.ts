@@ -13,6 +13,14 @@ const corsHeadersFor = (origin: string | null) => ({
 const allowedImageTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
 const maxScreenshotBytes = 5 * 1024 * 1024;
 
+function safeErrorCode(error: unknown): string {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = String((error as { code?: unknown }).code || "");
+    return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";
+  }
+  return error instanceof Error ? error.name : "unknown";
+}
+
 Deno.serve(async (req: Request) => {
   const requestOrigin = req.headers.get("origin");
   const corsHeaders = corsHeadersFor(requestOrigin);
@@ -54,7 +62,7 @@ Deno.serve(async (req: Request) => {
       p_session_id: sessionId
     });
     if (sessionCheckError) {
-      console.error("Feedback active-session check failed:", sessionCheckError.message);
+      console.error("Feedback active-session check failed. Error code:", safeErrorCode(sessionCheckError));
       return Response.json({ error: "Feedback service is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
     if (activeSession !== true) {
@@ -68,7 +76,7 @@ Deno.serve(async (req: Request) => {
       p_key: "feedback-ip:" + ip, p_max_attempts: 30, p_window_seconds: 900
     });
     if (ipRateError) {
-      console.error("Feedback IP rate-limit check failed:", ipRateError.message);
+      console.error("Feedback IP rate-limit check failed. Error code:", safeErrorCode(ipRateError));
       return Response.json({ error: "Feedback service is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
     if (ipAllowed !== true) return Response.json({ error: "Too many feedback submissions from this network. Please try again later." }, { status: 429, headers: corsHeaders });
@@ -77,7 +85,7 @@ Deno.serve(async (req: Request) => {
       p_key: "feedback-user:" + user.id, p_max_attempts: 5, p_window_seconds: 3600
     });
     if (rateError) {
-      console.error("Feedback rate-limit check failed:", rateError.message);
+      console.error("Feedback rate-limit check failed. Error code:", safeErrorCode(rateError));
       return Response.json({ error: "Feedback service is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
     if (allowed !== true) return Response.json({ error: "You have reached the feedback limit. Please try again later." }, { status: 429, headers: corsHeaders });
@@ -176,13 +184,12 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify(emailPayload),
     });
     if (!response.ok) {
-      const detail = await response.text();
-      console.error("Resend request failed", response.status, detail);
+      console.error("Resend feedback request failed. HTTP status:", response.status);
       return Response.json({ error: "Your feedback could not be sent. Please try again shortly." }, { status: 502, headers: corsHeaders });
     }
     return Response.json({ ok: true }, { headers: corsHeaders });
   } catch (error) {
-    console.error("Feedback handler error", error);
+    console.error("Feedback handler failed. Error code/type:", safeErrorCode(error));
     return Response.json({ error: "Unable to send feedback right now. Please try again." }, { status: 500, headers: corsHeaders });
   }
 });
