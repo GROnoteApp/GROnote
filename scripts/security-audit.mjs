@@ -2156,7 +2156,8 @@ const jwtExemptFunctionSections = [...supabaseFunctionConfig.matchAll(/^\[functi
 const expectedJwtExemptFunctions = [
   'govee-sensor-sampler',
   'send-feed-reminders',
-  'weekly-govee-summary'
+  'weekly-govee-summary',
+  'weekly-outdoor-weather'
 ].sort();
 if (JSON.stringify(jwtExemptFunctionSections) !== JSON.stringify(expectedJwtExemptFunctions)) {
   failures.push('Supabase JWT verification may be disabled only for the reviewed scheduled endpoints with dedicated cron secrets.');
