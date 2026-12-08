@@ -92,6 +92,16 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
           source.includes('npm install --package-lock-only')) {
         failures.push('PWA icon workflow must install only from its committed lockfile and must not regenerate dependencies dynamically.');
       }
+    } else if (file === 'codeql.yml') {
+      const expectedJobPermissions = '    permissions:\n      actions: read\n      contents: read\n      security-events: write';
+      if (!/^permissions:\s*\{\s*\}\s*$/m.test(source) ||
+          !source.includes(expectedJobPermissions) ||
+          !source.includes('languages: javascript-typescript') ||
+          !source.includes('queries: security-extended') ||
+          !source.includes('github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934') ||
+          !source.includes('github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934')) {
+        failures.push('CodeQL must use pinned actions, the extended JavaScript/TypeScript query suite and job-scoped security-events write access.');
+      }
     } else {
       const permissionBlock = source.match(/^permissions:\s*\n((?:[ \t]+[^\n]*\n)*)/m);
       const permissionEntries = permissionBlock
