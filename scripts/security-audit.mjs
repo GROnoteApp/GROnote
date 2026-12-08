@@ -1495,6 +1495,36 @@ report('Exact local JavaScript offline cache URLs checked', localScriptRefs.filt
 
 
 
+const mfaStatusRpcMigration = read('supabase/migrations/20261130001000_expose_service_role_only_mfa_status_rpc.sql');
+const mfaStatusRpcRequirements = [
+  {
+    label: 'define the MFA status wrapper as a stable security-definer function',
+    pattern: /create\s+or\s+replace\s+function\s+public\.gronote_user_has_verified_mfa\s*\(\s*p_user_id\s+uuid\s*\)\s+returns\s+boolean\s+language\s+sql\s+stable\s+security\s+definer/i
+  },
+  {
+    label: 'pin the security-definer search path to an empty path',
+    pattern: /security\s+definer\s+set\s+search_path\s*=\s*['"]{2}/i
+  },
+  {
+    label: 'delegate the status lookup to the private-schema function',
+    pattern: /select\s+private\.gronote_user_has_verified_mfa\s*\(\s*p_user_id\s*\)/i
+  },
+  {
+    label: 'revoke execution from public, anon and authenticated roles',
+    pattern: /revoke\s+all\s+on\s+function\s+public\.gronote_user_has_verified_mfa\s*\(\s*uuid\s*\)\s+from\s+public\s*,\s*anon\s*,\s*authenticated\s*;/i
+  },
+  {
+    label: 'grant execution only to service_role',
+    pattern: /grant\s+execute\s+on\s+function\s+public\.gronote_user_has_verified_mfa\s*\(\s*uuid\s*\)\s+to\s+service_role\s*;/i
+  }
+];
+for (const requirement of mfaStatusRpcRequirements) {
+  if (!requirement.pattern.test(mfaStatusRpcMigration)) {
+    failures.push('Administrator MFA status RPC migration must ' + requirement.label + '.');
+  }
+}
+report('Administrator MFA status RPC privilege boundaries checked', mfaStatusRpcRequirements.length);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
