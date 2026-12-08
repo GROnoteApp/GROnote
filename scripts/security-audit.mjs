@@ -1900,7 +1900,7 @@ const weeklyOutdoorWeatherOwnershipRequirements = [
   },
   {
     label: 'validate coordinates before requesting archived weather',
-    check: weeklyOutdoorWeatherOwnershipSource.includes('Number.isFinite(latitude) || !Number.isFinite(longitude)')
+    check: weeklyOutdoorWeatherOwnershipSource.includes('!Number.isFinite(latitude) || !Number.isFinite(longitude)')
   },
   {
     label: 'write each generated journal entry to the same plant owner',
