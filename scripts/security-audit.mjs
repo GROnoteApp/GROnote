@@ -1140,6 +1140,29 @@ for (const requirement of feedReminderIntegrityRequirements) {
 }
 report('Feed reminder ownership, journal-type and email-escaping checks', feedReminderIntegrityRequirements.length);
 
+const feedReminderLogPrivacyRequirements = [
+  {
+    label: 'log only validated database error codes or generic error names',
+    check: feedReminderSource.includes('function safeErrorCode(error: unknown): string') &&
+      feedReminderSource.includes('return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";') &&
+      feedReminderSource.includes('return error instanceof Error ? error.name : "unknown";')
+  },
+  {
+    label: 'avoid logging reminder IDs, recipient addresses, raw Resend response bodies or raw database errors',
+    check: feedReminderSource.split('\\n').filter(line => line.includes('console.error(')).every(line =>
+      !line.includes('reminder.id') && !line.includes('response.text()') &&
+      !line.includes('userError)') && !line.includes('updateError)') &&
+      !line.includes('templateError);') && !line.includes('feedLogError ||')
+    ) &&
+      feedReminderSource.includes('HTTP status:", response.status') &&
+      feedReminderSource.includes('safeErrorCode(userError)')
+  }
+];
+for (const requirement of feedReminderLogPrivacyRequirements) {
+  if (!requirement.check) failures.push('Feed reminder log privacy must ' + requirement.label + '.');
+}
+report('Feed reminder recipient, reminder-ID and provider-error log privacy safeguards checked', feedReminderLogPrivacyRequirements.length);
+
 const feedSubjectControlPattern = /[\x00-\x1F\x7F]/g;
 const feedSubjectSanitizerTests = [
   { input: "GROnote\r\nFeed reminder", expected: "GROnote Feed reminder" },
