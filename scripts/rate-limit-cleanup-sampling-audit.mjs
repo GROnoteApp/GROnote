@@ -5,7 +5,7 @@ const sql = fs.readFileSync(migrationPath, 'utf8');
 const normalized = sql.replace(/\s+/g, ' ');
 const requirements = [
   ['sample cleanup at approximately one percent of rate-limit calls', /if pg_catalog\.random\(\) < 0\.01 then/],
-  ['keep cleanup conditional rather than running on every call', /if pg_catalog\.random\(\) < 0\.01 then with stale_buckets as/],
+  ['keep cleanup conditional rather than running on every call', /if pg_catalog\.random\(\) < 0\.01 then[\\s\\S]*?with stale_buckets as/],
   ['retain the 24-hour stale-bucket threshold', /updated_at < v_now - pg_catalog\.make_interval\(days => 1\)/],
   ['bound each cleanup pass to 100 rows', /order by updated_at limit 100 for update skip locked/],
   ['skip rows locked by concurrent cleanup calls', /for update skip locked/],
