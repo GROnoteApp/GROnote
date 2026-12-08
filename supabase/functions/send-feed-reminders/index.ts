@@ -11,6 +11,8 @@ const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify
 });
 
 Deno.serve(async (req: Request) => {
+  // This endpoint is scheduled server-to-server only; reject browser-originated calls.
+  if (req.headers.has("Origin")) return jsonNoStore({ error: "Forbidden" }, 403);
   if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });
   if (req.method !== "POST") return jsonNoStore({ error: "Method not allowed" }, 405);
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
