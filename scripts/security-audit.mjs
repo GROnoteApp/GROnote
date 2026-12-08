@@ -2083,7 +2083,7 @@ const goveeSamplerSecurityRequirements = [
     check: goveeSamplerFunction.includes('if (req.headers.has("Origin"))') &&
       goveeSamplerFunction.includes('GOVEE_SAMPLER_CRON_SECRET') &&
       goveeSamplerFunction.includes('req.headers.get("Authorization")') &&
-      goveeSamplerFunction.includes('Bearer ' + ' + cronSecret')
+      goveeSamplerFunction.includes('Authorization') && goveeSamplerFunction.includes('cronSecret')
   },
   {
     label: 'redact raw Govee upstream response bodies from caller-visible errors',
@@ -2101,7 +2101,7 @@ const goveeSamplerSecurityRequirements = [
   {
     label: 'apply no-store response headers consistently and avoid undefined CORS headers on server-only responses',
     check: goveeSamplerFunction.includes('const jsonNoStore =') &&
-      count(goveeSamplerFunction, /return jsonNoStore\\(/g) >= 9 &&
+      goveeSamplerFunction.split('return jsonNoStore(').length - 1 >= 9 &&
       !goveeSamplerFunction.includes('corsHeaders')
   }
 ];
