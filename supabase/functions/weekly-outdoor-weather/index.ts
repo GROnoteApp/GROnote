@@ -32,7 +32,7 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const cronSecret = Deno.env.get("FLORA_CRON_SECRET");
-  if (!url || !serviceKey || !cronSecret) {
+  if (!url || !serviceKey || !cronSecret || cronSecret.length < 32) {
     return jsonNoStore({ error: "Server configuration is incomplete" }, { status: 500 });
   }
 

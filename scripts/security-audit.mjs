@@ -1205,6 +1205,7 @@ const scheduledEndpointRequirements = [
       ['accept POST requests only', 'if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });'],
       ['require its dedicated cron secret', 'auth !== "Bearer " + cronSecret'],
       ['load a dedicated secret from the server environment', 'Deno.env.get("FLORA_CRON_SECRET")'],
+      ['reject missing or weak cron secrets before creating the service client', 'if (!url || !serviceKey || !cronSecret || cronSecret.length < 32)'],
       ['use no browser CORS policy', 'Access-Control-Allow-Origin']
     ]
   }
