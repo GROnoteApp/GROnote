@@ -17,6 +17,14 @@ function escapeHtml(value: string): string {
   })[character] || character);
 }
 
+function safeErrorCode(error: unknown): string {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = String((error as { code?: unknown }).code || "");
+    return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";
+  }
+  return error instanceof Error ? error.name : "unknown";
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   if (origin && origin !== allowedOrigin) {
@@ -85,7 +93,7 @@ Deno.serve(async (req: Request) => {
       p_session_id: sessionId
     });
     if (sessionCheckError) {
-      console.error("Welcome email active-session check failed:", sessionCheckError.message);
+      console.error("Welcome email active-session check failed. Error code:", safeErrorCode(sessionCheckError));
       return Response.json({ error: "Welcome email sending is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
     if (activeSession !== true) {
@@ -101,7 +109,7 @@ Deno.serve(async (req: Request) => {
       p_window_seconds: 3600,
     });
     if (ipRateError) {
-      console.error("Welcome email IP rate-limit check failed:", ipRateError.message);
+      console.error("Welcome email IP rate-limit check failed. Error code:", safeErrorCode(ipRateError));
       return Response.json({ error: "Welcome email sending is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
     if (ipAllowed !== true) {
@@ -114,7 +122,7 @@ Deno.serve(async (req: Request) => {
       p_window_seconds: 3600,
     });
     if (rateError) {
-      console.error("Welcome email rate-limit check failed:", rateError.message);
+      console.error("Welcome email rate-limit check failed. Error code:", safeErrorCode(rateError));
       return Response.json({ error: "Welcome email sending is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
     if (allowed !== true) {
@@ -136,13 +144,12 @@ Deno.serve(async (req: Request) => {
     });
 
     if (!response.ok) {
-      const detail = await response.text();
-      console.error("Resend welcome email failed", response.status, detail);
+      console.error("Resend welcome email failed. HTTP status:", response.status);
       return Response.json({ error: "The welcome email could not be sent." }, { status: 502, headers: corsHeaders });
     }
     return Response.json({ ok: true }, { headers: corsHeaders });
   } catch (error) {
-    console.error("Welcome email handler failed", error);
+    console.error("Welcome email handler failed. Error code/type:", safeErrorCode(error));
     return Response.json({ error: "Unable to send the welcome email." }, { status: 500, headers: corsHeaders });
   }
 });
