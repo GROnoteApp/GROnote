@@ -14,6 +14,14 @@ const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify
 const sanitizeEmailSubject = (value: string) =>
   value.replace(/[\x00-\x1F\x7F]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
 
+function safeErrorCode(error: unknown): string {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = String((error as { code?: unknown }).code || "");
+    return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";
+  }
+  return error instanceof Error ? error.name : "unknown";
+}
+
 Deno.serve(async (req: Request) => {
   // This endpoint is scheduled server-to-server only; reject browser-originated calls.
   if (req.headers.has("Origin")) return jsonNoStore({ error: "Forbidden" }, 403);
@@ -34,7 +42,7 @@ Deno.serve(async (req: Request) => {
     .is("sent_at", null).lte("scheduled_at", new Date().toISOString())
     .order("scheduled_at", { ascending: true }).limit(100);
   if (error) {
-    console.error("Could not load feed reminders", error);
+    console.error("Could not load feed reminders. Error code:", safeErrorCode(error));
     return jsonNoStore({ error: "Could not load reminders" }, 500);
   }
 
@@ -43,7 +51,7 @@ Deno.serve(async (req: Request) => {
     .select("subject_template, html_template, text_template")
     .eq("template_key", "feed_reminder").maybeSingle();
   if (templateError || !emailTemplate) {
-    console.error("Could not load editable feed email template", templateError);
+    console.error("Could not load editable feed email template. Error code:", safeErrorCode(templateError));
     return jsonNoStore({ error: "Feed reminder email template is not configured" }, 500);
   }
   for (const reminder of reminders || []) {
@@ -53,7 +61,7 @@ Deno.serve(async (req: Request) => {
       .select("type, text").eq("id", reminder.log_id).eq("plant_id", reminder.plant_id)
       .eq("user_id", reminder.user_id).maybeSingle();
     if (feedLogError || !feedLog || feedLog.type !== "Feed") {
-      console.error("Skipping reminder without a matching Feed journal entry", reminder.id, feedLogError || "Feed log not found");
+      console.error("Skipping reminder without a matching Feed journal entry. Error code:", feedLogError ? safeErrorCode(feedLogError) : "not_found");
       results.push({ id: reminder.id, sent: false, skipped: true, reason: "Feed journal entry not found" });
       continue;
     }
@@ -61,7 +69,7 @@ Deno.serve(async (req: Request) => {
     const { data: userResult, error: userError } = await supabase.auth.admin.getUserById(reminder.user_id);
     const to = String(userResult?.user?.email || "").trim().toLowerCase();
     if (userError || !to || !to.includes("@")) {
-      console.error("Skipping feed reminder because the account email could not be resolved", reminder.id, userError);
+      console.error("Skipping feed reminder because the account email could not be resolved. Error code:", userError ? safeErrorCode(userError) : "missing_email");
       results.push({ id: reminder.id, sent: false, skipped: true, reason: "Account email unavailable" });
       continue;
     }
@@ -102,7 +110,7 @@ Deno.serve(async (req: Request) => {
       })
     });
     if (!response.ok) {
-      console.error("Resend failed for reminder", reminder.id, response.status, await response.text());
+      console.error("Resend failed for a feed reminder. HTTP status:", response.status);
       results.push({ id: reminder.id, sent: false });
       continue;
     }
@@ -115,14 +123,14 @@ Deno.serve(async (req: Request) => {
         .update({ scheduled_date: nextDate, scheduled_at: nextScheduledAt, sent_at: null })
         .eq("id", reminder.id).is("sent_at", null);
       if (updateError) {
-        console.error("Email sent but recurring reminder could not be rescheduled", reminder.id, updateError);
+        console.error("Email sent but recurring reminder could not be rescheduled. Error code:", safeErrorCode(updateError));
         results.push({ id: reminder.id, sent: true, rescheduled: false });
       } else results.push({ id: reminder.id, sent: true, rescheduled: true, next_date: nextDate });
     } else {
       const { error: updateError } = await supabase.from("feed_reminders")
         .update({ sent_at: new Date().toISOString() }).eq("id", reminder.id).is("sent_at", null);
       if (updateError) {
-        console.error("Email sent but reminder status update failed", reminder.id, updateError);
+        console.error("Email sent but reminder status update failed. Error code:", safeErrorCode(updateError));
         results.push({ id: reminder.id, sent: true, marked: false });
       } else results.push({ id: reminder.id, sent: true });
     }
