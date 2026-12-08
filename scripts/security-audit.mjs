@@ -758,8 +758,6 @@ const exactCspSourceAllowlist = {
   ],
   'connect-src': [
     "'self'",
-    'https://cdnjs.cloudflare.com',
-    'https://cdn.jsdelivr.net',
     'https://symklyxbcztdsmktvhgj.supabase.co',
     'wss://symklyxbcztdsmktvhgj.supabase.co',
     'https://api.open-meteo.com',
