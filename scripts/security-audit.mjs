@@ -1690,6 +1690,37 @@ if (ownerScopeChecks < 12) {
 }
 report('Multi-user plant, journal and location RLS policies checked', multiUserRlsRequirements.length + 2);
 
+const adminDeletionSource = read('supabase/functions/admin-users/index.ts');
+const adminDeletionRequirements = [
+  {
+    label: 'prevent deleting the calling administrator account',
+    check: adminDeletionSource.includes('if (!targetId || targetId === user.id)')
+  },
+  {
+    label: 'prevent deleting another administrator account',
+    check: adminDeletionSource.includes('target.user.app_metadata?.role === "admin"')
+  },
+  {
+    label: 'restrict storage cleanup to the target user folder',
+    check: adminDeletionSource.includes('await walkFolder(targetId);')
+  },
+  {
+    label: 'delete all account-owned application tables by the target user ID',
+    check: ['feed_reminders', 'plant_logs', 'plants', 'user_plant_locations', 'gronote_usernames']
+      .every(table => adminDeletionSource.includes('"' + table + '"')) &&
+      adminDeletionSource.includes('.delete().eq("user_id", targetId)')
+  },
+  {
+    label: 'delete the Auth account only after storage and application data cleanup',
+    check: adminDeletionSource.indexOf('admin.auth.admin.deleteUser(targetId)') >
+      adminDeletionSource.indexOf('for (const table of ["feed_reminders"')
+  }
+];
+for (const requirement of adminDeletionRequirements) {
+  if (!requirement.check) failures.push('Administrator account deletion must ' + requirement.label + '.');
+}
+report('Administrator account deletion ownership and cleanup safeguards checked', adminDeletionRequirements.length);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
