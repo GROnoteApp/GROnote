@@ -478,8 +478,8 @@ if (!app.includes("const control = event.target?.closest?.('#my-plant-library-li
 }
 
 const getHeader = (name) => {
-  const line = headers.split(/\r?\n/).find(value => new RegExp('^\s*' + name + ':', 'i').test(value));
-  return line ? line.replace(new RegExp('^\s*' + name + ':\s*', 'i'), '').trim() : '';
+  const line = headers.split(/\r?\n/).find(value => new RegExp('^\\s*' + name + ':', 'i').test(value));
+  return line ? line.replace(new RegExp('^\\s*' + name + ':\\s*', 'i'), '').trim() : '';
 };
 const requireHeader = (name, expected) => {
   const actual = getHeader(name);
@@ -1574,7 +1574,7 @@ const serviceWorkerCacheBoundaryRules = [
     pattern: /Never cache Supabase API\/auth\/storage responses/
   }
 ];
-const expectedCacheControlGuard = '/(?:^|,)\s*(?:private|no-store)\b/i.test(cacheControl)';
+const expectedCacheControlGuard = '/(?:^|,)\\s*(?:private|no-store)\\b/i.test(cacheControl)';
 if (!serviceWorker.includes(expectedCacheControlGuard)) {
   failures.push('Service worker must correctly recognise Cache-Control private and no-store directives.');
 }
