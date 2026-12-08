@@ -1831,6 +1831,32 @@ for (const endpoint of interactiveCorsRequirements) {
 }
 report('Administrator, feedback and welcome-email CORS origin restrictions checked', interactiveCorsRequirements.length);
 
+const journalPhotoStorageMigration = read('supabase/migrations/20261123000100_rename_journal_photo_policies_gronote.sql');
+const journalPhotoStoragePolicies = [
+  ['select', 'Users can view own GROnote journal photos'],
+  ['insert', 'Users can upload own GROnote journal photos'],
+  ['update', 'Users can update own GROnote journal photos'],
+  ['delete', 'Users can delete own GROnote journal photos']
+];
+for (const [operation, policyName] of journalPhotoStoragePolicies) {
+  if (!journalPhotoStorageMigration.includes('create policy "' + policyName + '"') ||
+      !journalPhotoStorageMigration.includes('on storage.objects for ' + operation + ' to authenticated')) {
+    failures.push('Journal photo storage must retain the authenticated per-user ' + operation + ' policy.');
+  }
+}
+const photoOwnerScopeOccurrences = count(
+  journalPhotoStorageMigration,
+  /\(storage\.foldername\(name\)\)\[1\]\s*=\s*\(select\s+auth\.uid\(\)\)::text/g
+);
+const photoBucketScopeOccurrences = count(
+  journalPhotoStorageMigration,
+  /bucket_id\s*=\s*'journal-photos'/g
+);
+if (photoOwnerScopeOccurrences < 5 || photoBucketScopeOccurrences < 5) {
+  failures.push('Every journal-photo storage operation must be restricted to the journal-photos bucket and the authenticated user folder.');
+}
+report('Journal photo Storage per-user bucket and policy boundaries checked', journalPhotoStoragePolicies.length + 2);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
