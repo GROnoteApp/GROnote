@@ -1917,6 +1917,31 @@ for (const requirement of weeklyOutdoorWeatherOwnershipRequirements) {
 }
 report('Weekly outdoor-weather per-user data boundaries checked', weeklyOutdoorWeatherOwnershipRequirements.length);
 
+const pgNetSchemaMigration = read('supabase/migrations/20261130000600_reinstall_pg_net_in_extensions_schema.sql');
+const pgNetSchemaRequirements = [
+  {
+    label: 'archive existing HTTP response diagnostics in the private schema',
+    expected: 'create table if not exists private.pg_net_http_response_archive as\nselect * from net._http_response;'
+  },
+  {
+    label: 'remove the existing non-relocatable pg_net installation before reinstalling',
+    expected: 'drop extension pg_net;'
+  },
+  {
+    label: 'install pg_net only in the non-exposed extensions schema',
+    expected: 'create extension pg_net with schema extensions;'
+  }
+];
+for (const requirement of pgNetSchemaRequirements) {
+  if (!pgNetSchemaMigration.includes(requirement.expected)) {
+    failures.push('pg_net schema migration must ' + requirement.label + '.');
+  }
+}
+if (/create\s+extension\s+pg_net\s+with\s+schema\s+public/i.test(pgNetSchemaMigration)) {
+  failures.push('pg_net must not be installed in the exposed public schema.');
+}
+report('pg_net extension schema and private response archive checks', pgNetSchemaRequirements.length + 1);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
