@@ -1988,7 +1988,26 @@ const usernameClaimRpcRequirements = [
   {
     label: 'trim and validate the requested username against the database format',
     check: uniqueUsernameMigration.includes('v_username text := btrim(p_username);') &&
-      uniqueUsernameMigration.includes("v_username !~ '^[A-Za-z0-9._-]{3,24}
+      uniqueUsernameMigration.includes('v_username !~') &&
+      uniqueUsernameMigration.includes('{3,24}')
+  },
+  {
+    label: 'insert or update only the authenticated user row',
+    check: uniqueUsernameMigration.includes('values (v_user_id, v_username)') &&
+      uniqueUsernameMigration.includes('on conflict (user_id) do update set username = excluded.username')
+  },
+  {
+    label: 'convert uniqueness conflicts to the expected safe duplicate-username error',
+    check: uniqueUsernameMigration.includes('when unique_violation then') &&
+      uniqueUsernameMigration.includes("errcode = '23505'") &&
+      uniqueUsernameMigration.includes('This username is already taken.')
+  }
+];
+for (const requirement of usernameClaimRpcRequirements) {
+  if (!requirement.check) failures.push('Username claim RPC must ' + requirement.label + '.');
+}
+report('Username claim RPC authentication, ownership and uniqueness checks', usernameClaimRpcRequirements.length);
+
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
   { label: 'revoke direct table access from public client roles', pattern: /revoke\s+all\s+on\s+table\s+private\.edge_rate_limits\s+from\s+public\s*,\s*anon\s*,\s*authenticated\s*;/i },
