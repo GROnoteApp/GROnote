@@ -2076,3 +2076,4 @@ if (failures.length) {
   process.exitCode = 1;
 } else {
   console.log('Security audit passed.');
+}
