@@ -1451,7 +1451,7 @@ const passwordResetPrivacyRequirements = [
 for (const requirement of passwordResetPrivacyRequirements) {
   if (!requirement.check) failures.push('Password reset endpoint must ' + requirement.label + '.');
 }
-report('Password reset redirect and account-enumeration protections checked', passwordResetPrivacyRequirements.length);
+report('Password reset redirect and account-enumeration protections checked');
 
 
 
@@ -3336,7 +3336,7 @@ const usernamePasswordResetSecurityRequirements = [
 for (const requirement of usernamePasswordResetSecurityRequirements) {
   if (!requirement.check) failures.push('Username-password-reset endpoint must ' + requirement.label + '.');
 }
-report('Username password-reset redirect validation, enumeration resistance and rate limits checked', usernamePasswordResetSecurityRequirements.length);
+report('Username password-reset redirect validation, enumeration resistance and rate limits checked');
 
 const usernamePasswordResetLogPrivacyRequirements = [
   {
@@ -3349,7 +3349,7 @@ const usernamePasswordResetLogPrivacyRequirements = [
 for (const requirement of usernamePasswordResetLogPrivacyRequirements) {
   if (!requirement.check) failures.push('Username-password-reset log privacy must ' + requirement.label + '.');
 }
-report('Username password-reset account-lookup and error log privacy safeguards checked', usernamePasswordResetLogPrivacyRequirements.length);
+report('Username password-reset account-lookup and error log privacy safeguards checked');
 
 
 const adminUsersSecuritySource = read('supabase/functions/admin-users/index.ts');
@@ -3590,7 +3590,7 @@ const passwordSetupSecurityRequirements = [
 for (const requirement of passwordSetupSecurityRequirements) {
   if (!requirement.check) failures.push('GROnote password setup must ' + requirement.label + '.');
 }
-report('Password strength, invite/recovery validation and temporary credential safeguards checked', passwordSetupSecurityRequirements.length);
+report('Password strength, invite/recovery validation and temporary credential safeguards checked');
 
 const passwordPolicySelfTests = [
   { value: 'shortA1!', valid: false },
@@ -4101,7 +4101,7 @@ const passwordDataHandlingRequirements = [
 for (const requirement of passwordDataHandlingRequirements) {
   if (!requirement.check) failures.push('Password data handling must ' + requirement.label + '.');
 }
-report('Password persistence, logging and Auth submission safeguards checked', passwordDataHandlingRequirements.length);
+report('Password persistence, logging and Auth submission safeguards checked');
 
 const compromisedPasswordRequirements = [
   {
@@ -4138,7 +4138,7 @@ const compromisedPasswordRequirements = [
 for (const requirement of compromisedPasswordRequirements) {
   if (!requirement.check) failures.push('Compromised-password screening must ' + requirement.label + '.');
 }
-report('Compromised-password k-anonymity screening and CSP safeguards checked', compromisedPasswordRequirements.length);
+report('Compromised-password k-anonymity screening and CSP safeguards checked');
 
 const pwnedPasswordBoundaryTests = [
   { suffix: 'A'.repeat(35), response: 'A'.repeat(35) + ':1\n' + 'B'.repeat(35) + ':0', expected: true },
@@ -4160,7 +4160,7 @@ for (const test of pwnedPasswordBoundaryTests) {
     break;
   }
 }
-report('Pwned Passwords suffix match and zero-count padding boundary self-tests', pwnedPasswordBoundaryTests.length);
+report('Pwned Passwords suffix match and zero-count padding boundary self-tests');
 
 const edgeFunctionResponseHeaderFiles = [
   'supabase/functions/admin-users/index.ts',
