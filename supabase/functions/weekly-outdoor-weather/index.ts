@@ -34,15 +34,15 @@ Deno.serve(async (req: Request) => {
   // This is a server-to-server scheduled endpoint, never a browser endpoint.
   // Reject browser-originated requests and do not advertise permissive CORS.
   if (req.headers.has("Origin")) {
-    return new Response("Forbidden", { status: 403 });
+    return jsonNoStore({ error: "Forbidden" }, 403);
   }
-  if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
+  if (req.method !== "POST") return jsonNoStore({ error: "Method not allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const cronSecret = Deno.env.get("FLORA_CRON_SECRET");
   if (!url || !serviceKey || !cronSecret || cronSecret.length < 32) {
-    return jsonNoStore({ error: "Server configuration is incomplete" }, { status: 500 });
+    return jsonNoStore({ error: "Server configuration is incomplete" }, 500);
   }
 
   // The gateway JWT check stays disabled because pg_cron authenticates with

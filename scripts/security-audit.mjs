@@ -1310,7 +1310,7 @@ const scheduledEndpointRequirements = [
     source: scheduledOutdoorWeatherSource,
     requirements: [
       ['reject browser-originated requests', 'if (req.headers.has("Origin"))'],
-      ['accept POST requests only', 'if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });'],
+      ['accept POST requests only', 'if (req.method !== "POST") return jsonNoStore({ error: "Method not allowed" }, 405);'],
       ['require its dedicated cron secret', 'auth !== "Bearer " + cronSecret'],
       ['load a dedicated secret from the server environment', 'Deno.env.get("FLORA_CRON_SECRET")'],
       ['reject missing or weak cron secrets before creating the service client', 'if (!url || !serviceKey || !cronSecret || cronSecret.length < 32)'],
@@ -4181,6 +4181,35 @@ for (const file of edgeFunctionResponseHeaderFiles) {
   }
 }
 report('Edge Function MIME-sniffing response protections checked', edgeFunctionResponseHeaderFiles.length);
+
+const weeklyOutdoorWeatherResponseSource = read('supabase/functions/weekly-outdoor-weather/index.ts');
+const weeklyOutdoorWeatherResponseRequirements = [
+  {
+    label: 'apply no-store and nosniff response headers to browser-origin rejection',
+    check: weeklyOutdoorWeatherResponseSource.includes('return jsonNoStore({ error: "Forbidden" }, 403);') &&
+      !weeklyOutdoorWeatherResponseSource.includes('new Response("Forbidden"')
+  },
+  {
+    label: 'apply no-store and nosniff response headers to unsupported methods',
+    check: weeklyOutdoorWeatherResponseSource.includes('return jsonNoStore({ error: "Method not allowed" }, 405);') &&
+      !weeklyOutdoorWeatherResponseSource.includes('new Response("Method not allowed"')
+  },
+  {
+    label: 'pass a numeric HTTP status for missing server configuration',
+    check: weeklyOutdoorWeatherResponseSource.includes('return jsonNoStore({ error: "Server configuration is incomplete" }, 500);') &&
+      !weeklyOutdoorWeatherResponseSource.includes('jsonNoStore({ error: "Server configuration is incomplete" }, { status:')
+  },
+  {
+    label: 'retain no-store, pragma and nosniff headers on every scheduled endpoint response',
+    check: weeklyOutdoorWeatherResponseSource.includes('"Cache-Control": "no-store"') &&
+      weeklyOutdoorWeatherResponseSource.includes('"Pragma": "no-cache"') &&
+      weeklyOutdoorWeatherResponseSource.includes('"X-Content-Type-Options": "nosniff"')
+  }
+];
+for (const requirement of weeklyOutdoorWeatherResponseRequirements) {
+  if (!requirement.check) failures.push('Weekly outdoor weather endpoint must ' + requirement.label + '.');
+}
+report('Weekly outdoor weather response and error-path safeguards checked', weeklyOutdoorWeatherResponseRequirements.length);
 
 // Finalization remains below every audit section so all failures affect CI.
 
