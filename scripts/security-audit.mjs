@@ -1657,16 +1657,6 @@ for (const table of sessionGuardTables) {
 }
 report('Verified-email, active-session and MFA restrictive RLS guard checked', activeSessionMfaRequirements.length + sessionGuardTables.length);
 
-const mfaStatusRpcMigration = read('supabase/migrations/20261130001000_expose_service_role_only_mfa_status_rpc.sql');');
-  const policyPattern = new RegExp('create\\\\s+policy\\\\s+"Require active session and enrolled MFA"\\\\s+on\\\\s+' + escapedTable +
-    '\\\\s+as\\\\s+restrictive\\\\s+for\\\\s+all\\\\s+to\\\\s+authenticated\\\\s+using\\\\s*\\\\(private\\\\.gronote_session_security_ok\\\\(\\\\)\\\\)\\\\s+with\\\\s+check\\\\s*\\\\(private\\\\.gronote_session_security_ok\\\\(\\\\)\\\\)\\\\s*;', 'i');
-  if (!activeSessionMfaMigration.includes('alter table ' + table + ' enable row level security;') ||
-      !policyPattern.test(activeSessionMfaMigration)) {
-    failures.push('Active-session and MFA RLS guard must be enabled as a restrictive policy on ' + table + '.');
-  }
-}
-report('Verified-email, active-session and MFA restrictive RLS guard checked', activeSessionMfaRequirements.length + sessionGuardTables.length);
-
 const mfaStatusRpcMigration = read('supabase/migrations/20261130001000_expose_service_role_only_mfa_status_rpc.sql');
 const mfaStatusRpcRequirements = [
   {
