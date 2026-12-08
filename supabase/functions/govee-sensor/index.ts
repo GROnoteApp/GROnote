@@ -146,7 +146,6 @@ Deno.serve(async (req: Request) => {
     if (temperature === null && humidity === null) {
       return respond({
         error: "Govee responded, but no temperature or humidity readings were found.",
-        details: stateResult,
       }, 502);
     }
 
