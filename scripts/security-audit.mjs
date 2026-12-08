@@ -1890,6 +1890,25 @@ if (!fs.existsSync(migrationDirectory) || !fs.statSync(migrationDirectory).isDir
     failures.push('Supabase migrations must contain auditable SECURITY DEFINER function declarations.');
   }
   report('All migration SECURITY DEFINER functions checked for empty search_path and least-privilege grants', checkedSecurityDefinerFunctions);
+
+  const allMigrationSql = migrationFiles
+    .map(file => fs.readFileSync(path.join(migrationDirectory, file), 'utf8'))
+    .join('\n');
+  const createdTables = new Set([...allMigrationSql.matchAll(
+    /^\s*create\s+table\s+(?:if\s+not\s+exists\s+)?(?:(public|private)\.)?([a-z_][a-z0-9_]*)/gim
+  )].map(match => (match[1] || 'public').toLowerCase() + '.' + match[2].toLowerCase()));
+  const rlsEnabledTables = new Set([...allMigrationSql.matchAll(
+    /^\s*alter\s+table\s+(?:only\s+)?(?:(public|private)\.)?([a-z_][a-z0-9_]*)\s+enable\s+row\s+level\s+security\s*;/gim
+  )].map(match => (match[1] || 'public').toLowerCase() + '.' + match[2].toLowerCase()));
+  for (const table of createdTables) {
+    if (!rlsEnabledTables.has(table)) {
+      failures.push('Every new public/private table created by a migration must enable row-level security: ' + table + '.');
+    }
+  }
+  if (!createdTables.size) {
+    failures.push('Supabase migrations must contain auditable public/private table creation statements.');
+  }
+  report('New public/private migration tables checked for RLS', createdTables.size);
 }
 
 const activeSessionMfaMigration = read('supabase/migrations/20261208125744_reconcile_active_session_mfa_rls_guard.sql');
