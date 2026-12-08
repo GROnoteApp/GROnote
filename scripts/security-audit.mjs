@@ -3214,7 +3214,14 @@ report('Supabase auth-generation and account-switch race boundary self-tests', a
 const userContentHtmlRequirements = [
   {
     label: 'escape ampersands, angle brackets, double quotes and apostrophes in HTML text and attributes',
-    check: /function escapeHtml\(value\)\s*\{[\s\S]*?replace\(\/\[&<>\\"'\]\/g, ch => \(\{[\s\S]*?'&': '&amp;'[\s\S]*?'<': '&lt;'[\s\S]*?'>': '&gt;'[\s\S]*?'\\"': '&quot;'[\s\S]*?"'": '&#39;'/.test(app)
+    check: app.includes("function escapeHtml(value)") &&
+      app.includes("replace(/[&<>\\\"']/g, char => ({") &&
+      app.includes("'&': '&amp;'") &&
+      app.includes("'<' : '&lt;'") === false &&
+      app.includes("'<': '&lt;'") &&
+      app.includes("'>': '&gt;'") &&
+      app.includes("'\\\"': '&quot;'") &&
+      app.includes('"\'": \'&#39;\'')
   },
   {
     label: 'escape growth-log user text before adding trusted nutrient-brand formatting markup',
