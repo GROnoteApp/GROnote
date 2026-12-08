@@ -10,6 +10,10 @@ const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify
   },
 });
 
+// Keep user-controlled plant names and editable template text out of email headers.
+const sanitizeEmailSubject = (value: string) =>
+  value.replace(/[\\x00-\\x1F\\x7F]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 200);
+
 Deno.serve(async (req: Request) => {
   // This endpoint is scheduled server-to-server only; reject browser-originated calls.
   if (req.headers.has("Origin")) return jsonNoStore({ error: "Forbidden" }, 403);
@@ -86,7 +90,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         from: "GROnote Feed Reminders <feedback@mail.gronote.co.uk>",
         to: [to],
-        subject: emailTemplate.subject_template.replaceAll("{{plant_name}}", String(reminder.plant_name || "your plant")),
+        subject: sanitizeEmailSubject(emailTemplate.subject_template.replaceAll("{{plant_name}}", String(reminder.plant_name || "your plant"))) || "GROnote feed reminder",
         text: plainText,
         html
       })
