@@ -2111,4 +2111,4 @@ if (failures.length) {
 } else {
   console.log('Security audit passed.');
 }
-}
+
