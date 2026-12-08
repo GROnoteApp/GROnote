@@ -5,6 +5,8 @@ const corsHeadersFor = (origin: string | null) => ({
   ...(origin === allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin, "Vary": "Origin" } : {}),
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Cache-Control": "no-store",
+  "Pragma": "no-cache",
 });
 
 const DEVICE_ID = "D4:13:68:66:A0:3A";
@@ -14,10 +16,13 @@ Deno.serve(async (req: Request) => {
   const requestOrigin = req.headers.get("origin");
   const corsHeaders = corsHeadersFor(requestOrigin);
   if (requestOrigin && requestOrigin !== allowedOrigin) {
-    return new Response("Forbidden", { status: 403 });
+    return new Response("Forbidden", { status: 403, headers: corsHeaders });
   }
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
+  if (req.method !== "POST") {
+    return new Response("Method not allowed", { status: 405, headers: corsHeaders });
   }
 
   const respond = (body: unknown, status = 200) =>
@@ -79,7 +84,6 @@ Deno.serve(async (req: Request) => {
     if (!devicesResponse.ok) {
       return respond({
         error: "Govee could not list your devices.",
-        details: devicesResult,
       }, devicesResponse.status);
     }
 
@@ -120,7 +124,6 @@ Deno.serve(async (req: Request) => {
     if (!stateResponse.ok) {
       return respond({
         error: "Govee could not return the sensor readings.",
-        details: stateResult,
       }, stateResponse.status);
     }
 
@@ -143,7 +146,6 @@ Deno.serve(async (req: Request) => {
     if (temperature === null && humidity === null) {
       return respond({
         error: "Govee responded, but no temperature or humidity readings were found.",
-        details: stateResult,
       }, 502);
     }
 
@@ -155,8 +157,7 @@ Deno.serve(async (req: Request) => {
       updatedAt: new Date().toISOString(),
     });
   } catch (error) {
-    return respond({
-      error: error instanceof Error ? error.message : "Unexpected error connecting to Govee.",
-    }, 500);
+    console.error("Govee sensor handler failed:", error instanceof Error ? error.name : "unknown");
+    return respond({ error: "Unexpected error connecting to Govee." }, 500);
   }
 });

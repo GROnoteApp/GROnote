@@ -1384,6 +1384,15 @@ if (!goveeSensorSource.includes('const allowedOrigin = "https://gronote.pages.de
     goveeSensorSource.includes('"Access-Control-Allow-Origin": "*"')) {
   failures.push('Interactive Govee sensor endpoint must restrict browser CORS to the production GROnote origin.');
 }
+if (!goveeSensorSource.includes('"Cache-Control": "no-store"') ||
+    !goveeSensorSource.includes('"Pragma": "no-cache"') ||
+    !goveeSensorSource.includes('if (req.method !== "POST")') ||
+    !goveeSensorSource.includes('status: 405, headers: corsHeaders') ||
+    goveeSensorSource.includes('details: devicesResult') ||
+    goveeSensorSource.includes('details: stateResult') ||
+    goveeSensorSource.includes('error instanceof Error ? error.message')) {
+  failures.push('Interactive Govee sensor endpoint must use POST-only access, no-store responses and generic upstream error handling.');
+}
 report('Interactive Govee sensor origin restrictions checked', 1);
 const weeklyGoveeSummarySource = read('supabase/functions/weekly-govee-summary/index.ts');
 if (!weeklyGoveeSummarySource.includes('if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });') ||
