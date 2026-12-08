@@ -1276,3 +1276,24 @@ if (failures.length) {
 } else {
   console.log('Security audit passed.');
 }
+
+
+const clientBundleSources = [
+  { file: 'index.html', source: html },
+  ...auditedJavaScriptSources
+];
+const privilegedCredentialPattern = /\b(?:SUPABASE_SERVICE_ROLE_KEY|service_role_key|serviceRoleKey)\b/i;
+const privilegedCredentialPatternTests = [
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'service_role_key',
+  'serviceRoleKey'
+];
+if (!privilegedCredentialPatternTests.every(sample => privilegedCredentialPattern.test(sample))) {
+  failures.push('Privileged Supabase credential audit self-check failed.');
+}
+for (const item of clientBundleSources) {
+  if (privilegedCredentialPattern.test(item.source)) {
+    failures.push('Client-side source must not contain privileged Supabase service-role credential identifiers: ' + item.file);
+  }
+}
+report('Client-side sources checked for privileged Supabase credential identifiers', clientBundleSources.length);
