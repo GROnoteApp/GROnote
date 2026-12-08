@@ -158,16 +158,19 @@ report('PWA icon workflow step-scoped write token checks', pwaIconTokenRequireme
 const npmManifestSource = read('package.json');
 const npmLockSource = read('package-lock.json');
 const pwaIconManifestSource = read('tools/pwa-icon/package.json');
+const pwaIconLockSource = read('tools/pwa-icon/package-lock.json');
 const npmAuditWorkflow = read('.github/workflows/security-audit.yml');
 const npmBuildWorkflow = read('.github/workflows/security-checks.yml');
 const pwaIconWorkflowForNpm = read('.github/workflows/generate-pwa-icon.yml');
 let npmManifest = null;
 let npmLock = null;
 let pwaIconManifest = null;
+let pwaIconLock = null;
 try {
   npmManifest = JSON.parse(npmManifestSource);
   npmLock = JSON.parse(npmLockSource);
   pwaIconManifest = JSON.parse(pwaIconManifestSource);
+  pwaIconLock = JSON.parse(pwaIconLockSource);
 } catch {
   failures.push('The npm manifest and lockfile must both be valid JSON.');
 }
@@ -240,6 +243,42 @@ for (const requirement of npmLockRequirements) {
   if (!requirement.check) failures.push('Npm supply-chain protection must ' + requirement.label + '.');
 }
 report('Npm lockfile, immutable CI install and dependency audit checks', npmLockRequirements.length);
+
+const pwaIconLockedPackages = Object.entries(pwaIconLock?.packages || {}).filter(([name]) => name !== '');
+const pwaIconLockRequirements = [
+  {
+    label: 'use a version 3 lockfile for the PWA icon renderer',
+    check: pwaIconLock?.lockfileVersion === 3
+  },
+  {
+    label: 'pin the root sharp dependency and installed package to the manifest version',
+    check: pwaIconLock?.packages?.['']?.devDependencies?.sharp === pwaIconManifest?.devDependencies?.sharp &&
+      pwaIconLock?.packages?.['node_modules/sharp']?.version === pwaIconManifest?.devDependencies?.sharp
+  },
+  {
+    label: 'resolve every PWA renderer package from the HTTPS npm registry with an integrity hash',
+    check: pwaIconLockedPackages.length > 0 &&
+      pwaIconLockedPackages.every(([, metadata]) =>
+        typeof metadata.resolved === 'string' &&
+        metadata.resolved.startsWith('https://registry.npmjs.org/') &&
+        typeof metadata.integrity === 'string' &&
+        metadata.integrity.length > 20)
+  },
+  {
+    label: 'avoid dependency lifecycle scripts in the PWA renderer lockfile',
+    check: pwaIconLockedPackages.every(([, metadata]) => metadata.hasInstallScript !== true)
+  },
+  {
+    label: 'run a moderate-severity audit of the locked PWA renderer on every security-audit run',
+    check: npmAuditWorkflow.includes('npm audit --prefix tools/pwa-icon --audit-level=moderate')
+  }
+];
+for (const requirement of pwaIconLockRequirements) {
+  if (!requirement.check) failures.push('PWA icon supply-chain protection must ' + requirement.label + '.');
+}
+report('PWA icon renderer lockfile integrity and dependency audit checks', pwaIconLockRequirements.length);
+
+
 
 const html = read('index.html');
 const app = read('app.js');
