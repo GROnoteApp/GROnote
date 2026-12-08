@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
     "Temperature: high " + Math.max(...temps).toFixed(1) + "°C · low " + Math.min(...temps).toFixed(1) + "°C",
     "Humidity: high " + Math.max(...humidities).toFixed(0) + "% · low " + Math.min(...humidities).toFixed(0) + "%",
     "Based on " + readings!.length + " stored sensor readings."
-  ].join("\\n");
+  ].join("\n");
   const records = (plants || []).map((plant: any) => ({
     id: "govee-week-" + week + "-" + plant.id,
     plant_id: plant.id, user_id: plant.user_id, date: now.toISOString(),
