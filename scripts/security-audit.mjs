@@ -3095,6 +3095,62 @@ for (const test of idleTimeoutBoundaryTests) {
 }
 report('Idle-session 30-minute timeout boundary self-tests', idleTimeoutBoundaryTests.length);
 
+const clientMfaAssuranceRequirements = [
+  {
+    label: 'reject missing or unknown MFA assurance levels instead of treating them as no-MFA accounts',
+    check: app.includes("if (!['aal1', 'aal2'].includes(currentLevel) || !['aal1', 'aal2'].includes(nextLevel))") &&
+      app.includes('Authenticator assurance could not be confirmed.')
+  },
+  {
+    label: 'allow an account without an enrolled MFA requirement only when Supabase explicitly reports aal1 as its next level',
+    check: app.includes("if (currentLevel === 'aal2' || nextLevel === 'aal1') return true;")
+  },
+  {
+    label: 'require a verified TOTP factor and a successful challenge before accepting aal2',
+    check: app.includes("find(item => item.status === 'verified')") &&
+      app.includes('supabaseClient.auth.mfa.challenge({ factorId: factor.id })') &&
+      app.includes('supabaseClient.auth.mfa.verify({') &&
+      app.includes("assuranceCheck.data?.currentLevel !== 'aal2'")
+  },
+  {
+    label: 'enforce MFA before opening the authenticated application during explicit sign-in',
+    check: /const mfaOk = await ensureGROnoteMfaVerified\([\s\S]*?if \(!mfaOk\) return;[\s\S]*?currentUser = data\.user;/.test(app)
+  },
+  {
+    label: 'enforce MFA before accepting an online restored session',
+    check: /const mfaOk = await ensureGROnoteMfaVerified\(\);[\s\S]*?if \(!mfaOk\)\s*\{[\s\S]*?session = null;[\s\S]*?currentUser = null;/.test(app)
+  }
+];
+for (const requirement of clientMfaAssuranceRequirements) {
+  if (!requirement.check) failures.push('Client-side MFA enforcement must ' + requirement.label + '.');
+}
+report('Client-side MFA assurance fail-closed and challenge safeguards checked', clientMfaAssuranceRequirements.length);
+
+const mfaAssuranceBoundaryTests = [
+  { data: { currentLevel: 'aal1', nextLevel: 'aal1' }, expected: 'no-additional-factor' },
+  { data: { currentLevel: 'aal1', nextLevel: 'aal2' }, expected: 'require-factor' },
+  { data: { currentLevel: 'aal2', nextLevel: 'aal2' }, expected: 'already-verified' },
+  { data: null, expected: 'reject' },
+  { data: {}, expected: 'reject' },
+  { data: { currentLevel: 'aal1', nextLevel: null }, expected: 'reject' },
+  { data: { currentLevel: 'unknown', nextLevel: 'aal2' }, expected: 'reject' }
+];
+const classifyMfaAssurance = data => {
+  const currentLevel = data?.currentLevel;
+  const nextLevel = data?.nextLevel;
+  if (!['aal1', 'aal2'].includes(currentLevel) || !['aal1', 'aal2'].includes(nextLevel)) return 'reject';
+  if (currentLevel === 'aal2') return 'already-verified';
+  if (nextLevel === 'aal1') return 'no-additional-factor';
+  return 'require-factor';
+};
+for (const test of mfaAssuranceBoundaryTests) {
+  if (classifyMfaAssurance(test.data) !== test.expected) {
+    failures.push('Client-side MFA assurance boundary self-test failed.');
+    break;
+  }
+}
+report('MFA assurance missing, malformed and valid-level boundary self-tests', mfaAssuranceBoundaryTests.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
