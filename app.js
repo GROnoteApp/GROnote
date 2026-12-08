@@ -1892,13 +1892,13 @@
         function isGROnotePasswordHashLeaked(expectedSuffix, rangeResponse) {
             const expected = String(expectedSuffix || '').trim().toUpperCase();
             if (!/^[0-9A-F]{35}$/.test(expected)) throw new Error('Password security check returned invalid data.');
-            for (const line of String(rangeResponse || '').split(/\\r?\\n/)) {
+            for (const line of String(rangeResponse || '').split(/\r?\n/)) {
                 const separator = line.indexOf(':');
                 if (separator < 0) continue;
                 const suffix = line.slice(0, separator).trim().toUpperCase();
                 if (suffix !== expected) continue;
                 const countText = line.slice(separator + 1).trim();
-                if (!/^\\d+$/.test(countText)) throw new Error('Password security check returned invalid data.');
+                if (!/^\d+$/.test(countText)) throw new Error('Password security check returned invalid data.');
                 return Number(countText) > 0;
             }
             return false;
