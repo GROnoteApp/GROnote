@@ -12,7 +12,7 @@ const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify
 
 // Keep user-controlled plant names and editable template text out of email headers.
 const sanitizeEmailSubject = (value: string) =>
-  value.replace(/[\\x00-\\x1F\\x7F]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 200);
+  value.replace(/[\x00-\x1F\x7F]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
 
 Deno.serve(async (req: Request) => {
   // This endpoint is scheduled server-to-server only; reject browser-originated calls.
