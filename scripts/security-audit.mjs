@@ -148,6 +148,57 @@ for (const requirement of pwaIconTokenRequirements) {
 }
 report('PWA icon workflow step-scoped write token checks', pwaIconTokenRequirements.length);
 
+const npmManifestSource = read('package.json');
+const npmLockSource = read('package-lock.json');
+const npmAuditWorkflow = read('.github/workflows/security-audit.yml');
+const npmBuildWorkflow = read('.github/workflows/security-checks.yml');
+const pwaIconWorkflowForNpm = read('.github/workflows/generate-pwa-icon.yml');
+let npmManifest = null;
+let npmLock = null;
+try {
+  npmManifest = JSON.parse(npmManifestSource);
+  npmLock = JSON.parse(npmLockSource);
+} catch {
+  failures.push('The npm manifest and lockfile must both be valid JSON.');
+}
+const npmLockRequirements = [
+  {
+    label: 'use a version 3 npm lockfile',
+    check: npmLock?.lockfileVersion === 3
+  },
+  {
+    label: 'pin the root Tailwind dependency to the exact manifest version',
+    check: npmLock?.packages?.['']?.devDependencies?.tailwindcss === npmManifest?.devDependencies?.tailwindcss
+  },
+  {
+    label: 'pin the installed Tailwind package to the exact manifest version',
+    check: npmLock?.packages?.['node_modules/tailwindcss']?.version === npmManifest?.devDependencies?.tailwindcss
+  },
+  {
+    label: 'use npm ci for the security-audit workflow',
+    check: npmAuditWorkflow.includes('npm ci --ignore-scripts --no-audit --no-fund') &&
+      !npmAuditWorkflow.includes('npm install --package-lock=false')
+  },
+  {
+    label: 'use npm ci for the production build and syntax workflow',
+    check: npmBuildWorkflow.includes('npm ci --ignore-scripts --no-audit --no-fund') &&
+      !npmBuildWorkflow.includes('npm install --package-lock=false')
+  },
+  {
+    label: 'run npm audit against the locked dependency tree at high severity',
+    check: npmAuditWorkflow.includes('npm audit --audit-level=high')
+  },
+  {
+    label: 'keep the PWA icon workflow limited to its explicitly versioned temporary sharp install',
+    check: pwaIconWorkflowForNpm.includes('sharp@0.35.6') &&
+      !pwaIconWorkflowForNpm.includes('Generate the npm dependency lockfile')
+  }
+];
+for (const requirement of npmLockRequirements) {
+  if (!requirement.check) failures.push('Npm supply-chain protection must ' + requirement.label + '.');
+}
+report('Npm lockfile, immutable CI install and dependency audit checks', npmLockRequirements.length);
+
 const html = read('index.html');
 const app = read('app.js');
 const journalEvents = read('scripts/journal-events.js');
