@@ -3285,7 +3285,10 @@ report('User-content HTML-escape attack-string boundary self-tests', htmlEscapeB
 const journalPhotoUrlRequirements = [
   {
     label: 'accept only HTTPS URLs from the configured Supabase project and the current user signed private Storage path',
-    check: /function safeJournalPhotoUrl\(value\)\s*\{[\s\S]*?url\.protocol !== 'https:'[\s\S]*?url\.origin !== projectOrigin[\s\S]*?expectedPathPrefix[\s\S]*?!url\.pathname\.startsWith\(expectedPathPrefix\)[\s\S]*?!url\.searchParams\.get\('token'\)/.test(app)
+    check: app.includes('function safeJournalPhotoUrl(value)') &&
+      app.includes("url.protocol !== 'https:' || url.origin !== projectOrigin") &&
+      app.includes('!url.pathname.startsWith(expectedPathPrefix)') &&
+      app.includes("!url.searchParams.get('token')")
   },
   {
     label: 'restrict offline plant-photo data URLs to base64 JPEG images',
