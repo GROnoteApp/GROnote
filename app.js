@@ -4054,14 +4054,19 @@
             try {
                 const url = new URL(String(value || ''), FLORA_SUPABASE_CONFIG.url);
                 const projectOrigin = new URL(FLORA_SUPABASE_CONFIG.url).origin;
-                if (url.protocol !== 'https:' || url.origin !== projectOrigin ||
-                    !url.pathname.startsWith('/storage/v1/object/')) return '';
+                const userId = currentUser?.id || '';
+                const expectedPathPrefix = userId
+                    ? '/storage/v1/object/sign/' + JOURNAL_PHOTO_BUCKET + '/' + userId + '/'
+                    : '';
+                if (!userId || url.protocol !== 'https:' || url.origin !== projectOrigin ||
+                    url.username || url.password ||
+                    !url.pathname.startsWith(expectedPathPrefix) ||
+                    !url.searchParams.get('token')) return '';
                 return url.href;
             } catch (_) {
                 return '';
             }
         }
-
         function safePlantPhotoUrl(value) {
             const raw = String(value || '').trim();
             // Offline plant photos are cropped by canvas as JPEG data URLs.
