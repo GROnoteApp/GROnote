@@ -1960,8 +1960,9 @@ const weeklyOutdoorWeatherOwnershipRequirements = [
       weeklyOutdoorWeatherOwnershipSource.includes('coords[name]?.latitude != null && coords[name]?.longitude != null')
   },
   {
-    label: 'validate coordinates before requesting archived weather',
-    check: weeklyOutdoorWeatherOwnershipSource.includes('!Number.isFinite(latitude) || !Number.isFinite(longitude)')
+    label: 'validate finite latitude and longitude values against geographic bounds before requesting archived weather',
+    check: weeklyOutdoorWeatherOwnershipSource.includes('!Number.isFinite(latitude) || !Number.isFinite(longitude)') &&
+      weeklyOutdoorWeatherOwnershipSource.includes('latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180')
   },
   {
     label: 'write each generated journal entry to the same plant owner',
@@ -1977,6 +1978,28 @@ for (const requirement of weeklyOutdoorWeatherOwnershipRequirements) {
   if (!requirement.check) failures.push('Weekly outdoor-weather summary must ' + requirement.label + '.');
 }
 report('Weekly outdoor-weather per-user data boundaries checked', weeklyOutdoorWeatherOwnershipRequirements.length);
+
+const outdoorCoordinateBoundaryTests = [
+  { latitude: 0, longitude: 0, valid: true },
+  { latitude: -90, longitude: -180, valid: true },
+  { latitude: 90, longitude: 180, valid: true },
+  { latitude: -90.01, longitude: 0, valid: false },
+  { latitude: 90.01, longitude: 0, valid: false },
+  { latitude: 0, longitude: -180.01, valid: false },
+  { latitude: 0, longitude: 180.01, valid: false },
+  { latitude: Number.NaN, longitude: 0, valid: false },
+  { latitude: 0, longitude: Number.POSITIVE_INFINITY, valid: false }
+];
+for (const test of outdoorCoordinateBoundaryTests) {
+  const valid = Number.isFinite(test.latitude) && Number.isFinite(test.longitude) &&
+    test.latitude >= -90 && test.latitude <= 90 &&
+    test.longitude >= -180 && test.longitude <= 180;
+  if (valid !== test.valid) {
+    failures.push('Weekly outdoor-weather coordinate range self-check failed.');
+    break;
+  }
+}
+report('Weekly outdoor-weather coordinate boundary and invalid-number self-tests', outdoorCoordinateBoundaryTests.length);
 
 const pgNetSchemaMigration = read('supabase/migrations/20261130000600_reinstall_pg_net_in_extensions_schema.sql');
 const pgNetSchemaRequirements = [
