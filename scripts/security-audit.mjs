@@ -1831,6 +1831,33 @@ report('Exact local JavaScript offline cache URLs checked', localScriptRefs.filt
 
 
 
+const migrationDirectory = path.join(root, 'supabase', 'migrations');
+if (!fs.existsSync(migrationDirectory) || !fs.statSync(migrationDirectory).isDirectory()) {
+  failures.push('Supabase migration directory is missing.');
+} else {
+  const migrationFiles = fs.readdirSync(migrationDirectory)
+    .filter(name => name.endsWith('.sql'))
+    .sort();
+  let checkedSecurityDefinerFunctions = 0;
+  for (const file of migrationFiles) {
+    const migrationSource = fs.readFileSync(path.join(migrationDirectory, file), 'utf8');
+    const functionHeaders = [...migrationSource.matchAll(
+      /create\\s+(?:or\\s+replace\\s+)?function\\b[\\s\\S]*?\\bas\\s+(\\$[A-Za-z0-9_]*\\$)/gi
+    )].map(match => match[0]);
+    for (const header of functionHeaders) {
+      if (!/\\bsecurity\\s+definer\\b/i.test(header)) continue;
+      checkedSecurityDefinerFunctions++;
+      if (!/\\bset\\s+search_path\\s*=\\s*['"]{2}/i.test(header)) {
+        failures.push('Every SECURITY DEFINER function must pin an empty search_path: ' + file + '.');
+      }
+    }
+  }
+  if (!checkedSecurityDefinerFunctions) {
+    failures.push('Supabase migrations must contain auditable SECURITY DEFINER function declarations.');
+  }
+  report('All migration SECURITY DEFINER functions checked for empty search_path', checkedSecurityDefinerFunctions);
+}
+
 const activeSessionMfaMigration = read('supabase/migrations/20261208125744_reconcile_active_session_mfa_rls_guard.sql');
 const activeSessionMfaRequirements = [
   {
