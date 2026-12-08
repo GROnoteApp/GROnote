@@ -4182,6 +4182,35 @@ for (const file of edgeFunctionResponseHeaderFiles) {
 }
 report('Edge Function MIME-sniffing response protections checked', edgeFunctionResponseHeaderFiles.length);
 
+const weeklyOutdoorWeatherResponseSource = read('supabase/functions/weekly-outdoor-weather/index.ts');
+const weeklyOutdoorWeatherResponseRequirements = [
+  {
+    label: 'apply no-store and nosniff response headers to browser-origin rejection',
+    check: weeklyOutdoorWeatherResponseSource.includes('return jsonNoStore({ error: "Forbidden" }, 403);') &&
+      !weeklyOutdoorWeatherResponseSource.includes('new Response("Forbidden"')
+  },
+  {
+    label: 'apply no-store and nosniff response headers to unsupported methods',
+    check: weeklyOutdoorWeatherResponseSource.includes('return jsonNoStore({ error: "Method not allowed" }, 405);') &&
+      !weeklyOutdoorWeatherResponseSource.includes('new Response("Method not allowed"')
+  },
+  {
+    label: 'pass a numeric HTTP status for missing server configuration',
+    check: weeklyOutdoorWeatherResponseSource.includes('return jsonNoStore({ error: "Server configuration is incomplete" }, 500);') &&
+      !weeklyOutdoorWeatherResponseSource.includes('jsonNoStore({ error: "Server configuration is incomplete" }, { status:')
+  },
+  {
+    label: 'retain no-store, pragma and nosniff headers on every scheduled endpoint response',
+    check: weeklyOutdoorWeatherResponseSource.includes('"Cache-Control": "no-store"') &&
+      weeklyOutdoorWeatherResponseSource.includes('"Pragma": "no-cache"') &&
+      weeklyOutdoorWeatherResponseSource.includes('"X-Content-Type-Options": "nosniff"')
+  }
+];
+for (const requirement of weeklyOutdoorWeatherResponseRequirements) {
+  if (!requirement.check) failures.push('Weekly outdoor weather endpoint must ' + requirement.label + '.');
+}
+report('Weekly outdoor weather response and error-path safeguards checked', weeklyOutdoorWeatherResponseRequirements.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
