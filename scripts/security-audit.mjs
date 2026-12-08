@@ -902,14 +902,14 @@ for (const requirement of feedReminderIntegrityRequirements) {
 }
 report('Feed reminder ownership, journal-type and email-escaping checks', feedReminderIntegrityRequirements.length);
 
-const feedSubjectControlPattern = /[\\x00-\\x1F\\x7F]/g;
+const feedSubjectControlPattern = /[\x00-\x1F\x7F]/g;
 const feedSubjectSanitizerTests = [
-  { input: "GROnote\\r\\nFeed reminder", expected: "GROnote Feed reminder" },
-  { input: "Plant\\u0000 name\\u007F", expected: "Plant name" },
+  { input: "GROnote\r\nFeed reminder", expected: "GROnote Feed reminder" },
+  { input: "Plant\u0000 name\u007F", expected: "Plant name" },
   { input: "x".repeat(205), expected: "x".repeat(200) }
 ];
 for (const test of feedSubjectSanitizerTests) {
-  const actual = test.input.replace(feedSubjectControlPattern, " ").replace(/\\s+/g, " ").trim().slice(0, 200);
+  const actual = test.input.replace(feedSubjectControlPattern, " ").replace(/\s+/g, " ").trim().slice(0, 200);
   if (actual !== test.expected) {
     failures.push('Feed reminder email-subject sanitization self-check failed.');
     break;
