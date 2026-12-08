@@ -3044,6 +3044,57 @@ for (const test of offlineStorageChoiceTests) {
 }
 report('Offline session Remember me storage-choice boundary self-tests', offlineStorageChoiceTests.length);
 
+const idleSessionSecurityRequirements = [
+  {
+    label: 'enforce the reviewed 30-minute inactivity timeout',
+    check: app.includes('const FLORA_IDLE_TIMEOUT_MS = 30 * 60 * 1000;')
+  },
+  {
+    label: 'scope activity timestamps to the authenticated user id',
+    check: app.includes("'gronote_last_activity_' + currentUser.id")
+  },
+  {
+    label: 'clear the inactivity timer and current-user activity marker when protection stops',
+    check: /function stopGROnoteIdleProtection\(\)\s*\{[\s\S]*?window\.clearTimeout\(floraIdleTimer\)[\s\S]*?floraIdleTimer = null[\s\S]*?localStorage\.removeItem\('gronote_last_activity_' \+ currentUser\.id\)/.test(app)
+  },
+  {
+    label: 'expire idle sessions using local sign-out and clear signed journal-photo URLs',
+    check: /async function expireGROnoteIdleSession\(\)\s*\{[\s\S]*?stopGROnoteIdleProtection\(\)[\s\S]*?clearJournalPhotoUrlCacheForUser\(requestedUserId\)[\s\S]*?requestedClient\.auth\.signOut\(\{ scope: 'local' \}\)/.test(app)
+  },
+  {
+    label: 'avoid clearing a different account after asynchronous idle sign-out',
+    check: app.includes('if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return;')
+  },
+  {
+    label: 'invalidate in-flight session restoration when idle expiry completes',
+    check: app.includes('++floraAuthRestoreGeneration;')
+  },
+  {
+    label: 'recheck shared activity on timer expiry and when a hidden tab becomes visible',
+    check: app.includes('if (Date.now() - readLastActivity() >= FLORA_IDLE_TIMEOUT_MS) void expireGROnoteIdleSession();') &&
+      app.includes("document.addEventListener('visibilitychange'") &&
+      app.includes("document.visibilityState !== 'visible'")
+  }
+];
+for (const requirement of idleSessionSecurityRequirements) {
+  if (!requirement.check) failures.push('GROnote idle-session protection must ' + requirement.label + '.');
+}
+report('Idle-session timeout, account isolation and cleanup safeguards checked', idleSessionSecurityRequirements.length);
+
+const idleTimeoutBoundaryTests = [
+  { elapsed: 0, expired: false },
+  { elapsed: 1799999, expired: false },
+  { elapsed: 1800000, expired: true },
+  { elapsed: 1800001, expired: true }
+];
+for (const test of idleTimeoutBoundaryTests) {
+  if ((test.elapsed >= 30 * 60 * 1000) !== test.expired) {
+    failures.push('GROnote idle-timeout boundary self-test failed.');
+    break;
+  }
+}
+report('Idle-session 30-minute timeout boundary self-tests', idleTimeoutBoundaryTests.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
