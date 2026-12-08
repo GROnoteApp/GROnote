@@ -1873,7 +1873,7 @@ const adminUserListRequirements = [
   {
     label: 'avoid returning raw Auth user objects or sensitive credential fields',
     check: !adminDeletionSource.includes('return reply({ users: allUsers })') &&
-      !adminDeletionSource.includes('allUsers.map(u => ({ ...u')) &&
+      !adminDeletionSource.includes('allUsers.map(u => ({ ...u') &&
       !['encrypted_password:', 'access_token:', 'refresh_token:', 'confirmation_token:', 'recovery_token:']
         .some(field => adminDeletionSource.includes(field))
   }
