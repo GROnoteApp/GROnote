@@ -4211,6 +4211,34 @@ for (const requirement of weeklyOutdoorWeatherResponseRequirements) {
 }
 report('Weekly outdoor weather response and error-path safeguards checked', weeklyOutdoorWeatherResponseRequirements.length);
 
+const usernamePasswordResetSource = read('supabase/functions/username-password-reset/index.ts');
+const usernamePasswordResetConfigurationRequirements = [
+  {
+    label: 'read Supabase URL, anon key and service-role key as optional configuration values',
+    check: usernamePasswordResetSource.includes('const url = Deno.env.get("SUPABASE_URL");') &&
+      usernamePasswordResetSource.includes('const anon = Deno.env.get("SUPABASE_ANON_KEY");') &&
+      usernamePasswordResetSource.includes('const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");') &&
+      !usernamePasswordResetSource.includes('Deno.env.get("SUPABASE_URL")!') &&
+      !usernamePasswordResetSource.includes('Deno.env.get("SUPABASE_ANON_KEY")!')
+  },
+  {
+    label: 'fail closed with a generic no-store 503 response when any required Supabase setting is missing',
+    check: /if \(!url \|\| !anon \|\| !service\) \{[\s\S]*?return reply\(\{ error: "Password reset service is temporarily unavailable\. Please try again later\." \}, 503, requestOrigin\);[\s\S]*?\}/.test(usernamePasswordResetSource) &&
+      usernamePasswordResetSource.includes('"Cache-Control": "no-store"') &&
+      usernamePasswordResetSource.includes('"Pragma": "no-cache"')
+  },
+  {
+    label: 'keep configuration diagnostics server-side without exposing environment details to callers',
+    check: usernamePasswordResetSource.includes('console.error("Password reset configuration is missing required Supabase environment variables.");') &&
+      !usernamePasswordResetSource.includes('return reply({ error: url') &&
+      !usernamePasswordResetSource.includes('return reply({ error: anon')
+  }
+];
+for (const requirement of usernamePasswordResetConfigurationRequirements) {
+  if (!requirement.check) failures.push('Username password reset configuration handling must ' + requirement.label + '.');
+}
+report('Username password reset required-configuration fail-closed safeguards checked', usernamePasswordResetConfigurationRequirements.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
