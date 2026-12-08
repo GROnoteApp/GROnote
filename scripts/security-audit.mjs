@@ -3005,6 +3005,45 @@ for (const test of passwordPolicySelfTests) {
 }
 report('GROnote password-strength policy boundary self-tests', passwordPolicySelfTests.length);
 
+const offlineRememberMeRequirements = [
+  {
+    label: 'select sessionStorage when Remember me is unchecked during offline session recovery',
+    check: app.includes("const offlineSessionStorage = document.getElementById('auth-remember-me')?.checked === false ? window.sessionStorage : window.localStorage;") &&
+      app.includes("const cached = offlineSessionStorage.getItem('sb-symklyxbcztdsmktvhgj-auth-token');")
+  },
+  {
+    label: 'keep the offline token fallback limited to non-invitation flows',
+    check: /if \(!session && !navigator\.onLine && !isFloraInviteFlow\)/.test(app)
+  },
+  {
+    label: 'require a user id, access token and refresh token before restoring an offline session',
+    check: app.includes('parsed?.user?.id && parsed?.access_token && parsed?.refresh_token')
+  },
+  {
+    label: 'keep cloud access and MFA verification online-only after offline restoration',
+    check: app.includes('const mfaOk = await ensureGROnoteMfaVerified();') &&
+      app.includes('if (offlineSessionRestore || !navigator.onLine)')
+  }
+];
+for (const requirement of offlineRememberMeRequirements) {
+  if (!requirement.check) failures.push('Offline session privacy must ' + requirement.label + '.');
+}
+report('Offline session Remember me storage and validation safeguards checked', offlineRememberMeRequirements.length);
+
+const offlineStorageChoiceTests = [
+  { rememberMe: false, expected: 'sessionStorage' },
+  { rememberMe: true, expected: 'localStorage' },
+  { rememberMe: null, expected: 'localStorage' }
+];
+const offlineStorageChoice = rememberMe => rememberMe === false ? 'sessionStorage' : 'localStorage';
+for (const test of offlineStorageChoiceTests) {
+  if (offlineStorageChoice(test.rememberMe) !== test.expected) {
+    failures.push('Offline session Remember me storage-choice self-test failed.');
+    break;
+  }
+}
+report('Offline session Remember me storage-choice boundary self-tests', offlineStorageChoiceTests.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
