@@ -3345,6 +3345,65 @@ for (const test of journalPhotoDataUrlTests) {
 }
 report('Journal photo JPEG data URL allow/deny boundary self-tests', journalPhotoDataUrlTests.length);
 
+const privateJournalPhotoUrlRequirements = [
+  {
+    label: 'require an authenticated current user before accepting a journal photo URL',
+    check: app.includes("const userId = currentUser?.id || '';") &&
+      app.includes("if (!userId || url.protocol !== 'https:'")
+  },
+  {
+    label: 'accept only signed objects in the private journal-photos bucket under the current user folder',
+    check: app.includes("'/storage/v1/object/sign/' + JOURNAL_PHOTO_BUCKET + '/' + userId + '/'") &&
+      app.includes('!url.pathname.startsWith(expectedPathPrefix)')
+  },
+  {
+    label: 'require a signed Storage token and reject URL-embedded credentials',
+    check: app.includes('!url.searchParams.get(\'token\')') &&
+      app.includes('url.username || url.password')
+  },
+  {
+    label: 'retain HTTPS and exact Supabase project-origin checks for private journal photo URLs',
+    check: app.includes("url.protocol !== 'https:' || url.origin !== projectOrigin")
+  },
+  {
+    label: 'keep the private photo URL validator aligned with the configured journal-photos bucket',
+    check: app.includes("const JOURNAL_PHOTO_BUCKET = 'journal-photos';") &&
+      app.includes("'/storage/v1/object/sign/' + JOURNAL_PHOTO_BUCKET + '/' + userId + '/'")
+  }
+];
+for (const requirement of privateJournalPhotoUrlRequirements) {
+  if (!requirement.check) failures.push('Private journal photo URL validation must ' + requirement.label + '.');
+}
+report('Private journal photo signed-URL bucket and account isolation safeguards checked', privateJournalPhotoUrlRequirements.length);
+
+const privatePhotoUrlCases = [
+  { protocol: 'https:', origin: 'https://project.supabase.co', path: '/storage/v1/object/sign/journal-photos/user-a/plant/log/0.jpg', token: 'signed', username: '', password: '', userId: 'user-a', allowed: true },
+  { protocol: 'http:', origin: 'https://project.supabase.co', path: '/storage/v1/object/sign/journal-photos/user-a/plant/log/0.jpg', token: 'signed', username: '', password: '', userId: 'user-a', allowed: false },
+  { protocol: 'https:', origin: 'https://evil.example', path: '/storage/v1/object/sign/journal-photos/user-a/plant/log/0.jpg', token: 'signed', username: '', password: '', userId: 'user-a', allowed: false },
+  { protocol: 'https:', origin: 'https://project.supabase.co', path: '/storage/v1/object/public/journal-photos/user-a/plant/log/0.jpg', token: 'signed', username: '', password: '', userId: 'user-a', allowed: false },
+  { protocol: 'https:', origin: 'https://project.supabase.co', path: '/storage/v1/object/sign/other-bucket/user-a/file.jpg', token: 'signed', username: '', password: '', userId: 'user-a', allowed: false },
+  { protocol: 'https:', origin: 'https://project.supabase.co', path: '/storage/v1/object/sign/journal-photos/user-b/plant/log/0.jpg', token: 'signed', username: '', password: '', userId: 'user-a', allowed: false },
+  { protocol: 'https:', origin: 'https://project.supabase.co', path: '/storage/v1/object/sign/journal-photos/user-a/plant/log/0.jpg', token: '', username: '', password: '', userId: 'user-a', allowed: false },
+  { protocol: 'https:', origin: 'https://project.supabase.co', path: '/storage/v1/object/sign/journal-photos/user-a/plant/log/0.jpg', token: 'signed', username: 'attacker', password: '', userId: 'user-a', allowed: false },
+  { protocol: 'https:', origin: 'https://project.supabase.co', path: '/storage/v1/object/sign/journal-photos/user-a/plant/log/0.jpg', token: 'signed', username: '', password: '', userId: '', allowed: false }
+];
+const privatePhotoUrlAllowed = test => {
+  const prefix = test.userId
+    ? '/storage/v1/object/sign/journal-photos/' + test.userId + '/'
+    : '';
+  return !!test.userId && test.protocol === 'https:' &&
+    test.origin === 'https://project.supabase.co' &&
+    !test.username && !test.password &&
+    test.path.startsWith(prefix) && !!test.token;
+};
+for (const test of privatePhotoUrlCases) {
+  if (privatePhotoUrlAllowed(test) !== test.allowed) {
+    failures.push('Private journal photo signed-URL boundary self-test failed.');
+    break;
+  }
+}
+report('Private journal photo signed-URL allow/deny boundary self-tests', privatePhotoUrlCases.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
