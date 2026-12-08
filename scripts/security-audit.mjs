@@ -121,6 +121,33 @@ for (const requirement of dependabotRequirements) {
 }
 report('Weekly npm and GitHub Actions dependency update safeguards checked', dependabotRequirements.length);
 
+const pwaIconWorkflow = read('.github/workflows/generate-pwa-icon.yml');
+const pwaIconCommitStep = pwaIconWorkflow.split('      - name: Commit generated icon and npm lockfile')[1] || '';
+const pwaIconTokenRequirements = [
+  {
+    label: 'provide the write token only to the final commit step',
+    check: pwaIconCommitStep.includes('GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}') &&
+      !pwaIconWorkflow.includes('persist-credentials: true')
+  },
+  {
+    label: 'mask the encoded token before using it for the Git push',
+    check: pwaIconCommitStep.includes('echo "::add-mask::$TOKEN_B64"')
+  },
+  {
+    label: 'send the token only as a one-command HTTP extra header',
+    check: pwaIconCommitStep.includes('git -c "http.extraheader=AUTHORIZATION: basic $TOKEN_B64" push')
+  },
+  {
+    label: 'avoid persisting the token in Git configuration',
+    check: !pwaIconCommitStep.includes('git config --global') &&
+      !pwaIconCommitStep.includes('git config --local http.')
+  }
+];
+for (const requirement of pwaIconTokenRequirements) {
+  if (!requirement.check) failures.push('PWA icon workflow token handling must ' + requirement.label + '.');
+}
+report('PWA icon workflow step-scoped write token checks', pwaIconTokenRequirements.length);
+
 const html = read('index.html');
 const app = read('app.js');
 const journalEvents = read('scripts/journal-events.js');
