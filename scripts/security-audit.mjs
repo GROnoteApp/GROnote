@@ -889,12 +889,33 @@ const feedReminderIntegrityRequirements = [
       feedReminderSource.includes('.replaceAll("{{plant_name}}", safePlantName)') &&
       feedReminderSource.includes('.replaceAll("{{feed_details}}", safeFeedDetails)') &&
       feedReminderSource.includes('.replaceAll("{{scheduled_date}}", safeDate)')
+  },
+  {
+    label: 'strip control characters from the final email subject and cap its length',
+    check: feedReminderSource.includes(String.raw`value.replace(/[\x00-\x1F\x7F]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);`) &&
+      feedReminderSource.includes('subject: sanitizeEmailSubject(emailTemplate.subject_template.replaceAll("{{plant_name}}", String(reminder.plant_name || "your plant")))') &&
+      feedReminderSource.includes('|| "GROnote feed reminder"')
   }
 ];
 for (const requirement of feedReminderIntegrityRequirements) {
   if (!requirement.check) failures.push('Feed reminder processing must ' + requirement.label + '.');
 }
 report('Feed reminder ownership, journal-type and email-escaping checks', feedReminderIntegrityRequirements.length);
+
+const feedSubjectControlPattern = /[\x00-\x1F\x7F]/g;
+const feedSubjectSanitizerTests = [
+  { input: "GROnote\r\nFeed reminder", expected: "GROnote Feed reminder" },
+  { input: "Plant\u0000 name\u007F", expected: "Plant name" },
+  { input: "x".repeat(205), expected: "x".repeat(200) }
+];
+for (const test of feedSubjectSanitizerTests) {
+  const actual = test.input.replace(feedSubjectControlPattern, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+  if (actual !== test.expected) {
+    failures.push('Feed reminder email-subject sanitization self-check failed.');
+    break;
+  }
+}
+report('Feed reminder email-subject control-character and length boundary checks', feedSubjectSanitizerTests.length);
 
 const welcomeEmailSource = read('supabase/functions/send-welcome-email/index.ts');
 if (!welcomeEmailSource.includes('"Cache-Control": "no-store"') ||
