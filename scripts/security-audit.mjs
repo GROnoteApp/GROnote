@@ -1850,12 +1850,46 @@ if (!fs.existsSync(migrationDirectory) || !fs.statSync(migrationDirectory).isDir
       if (!/\bset\s+search_path\s*=\s*['"]{2}/i.test(header)) {
         failures.push('Every SECURITY DEFINER function must pin an empty search_path: ' + file + '.');
       }
+      const declaration = header.match(/\bfunction\s+([a-z_][a-z0-9_.]*)\s*\(([^)]*)\)/i);
+      if (!declaration) {
+        failures.push('Every SECURITY DEFINER function must have a parseable qualified name and signature: ' + file + '.');
+        continue;
+      }
+      const functionName = declaration[1].toLowerCase();
+      const argumentTypes = declaration[2].trim()
+        ? declaration[2].split(',').map(argument => argument.trim().split(/\s+/).at(-1).toLowerCase()).join(',')
+        : '';
+      const revokeStatements = [...migrationSource.matchAll(
+        /revoke\s+all\s+on\s+function\s+([a-z_][a-z0-9_.]*)\s*\(([^)]*)\)\s+from\s+([^;]+);/gi
+      )];
+      const matchingRevoke = revokeStatements.some(match =>
+        match[1].toLowerCase() === functionName &&
+        match[2].replace(/\s+/g, '').toLowerCase() === argumentTypes &&
+        /\bpublic\b/i.test(match[3]) &&
+        /\banon\b/i.test(match[3])
+      );
+      if (!matchingRevoke) {
+        failures.push('Every SECURITY DEFINER function must revoke execution from PUBLIC and anon: ' + file + ' (' + functionName + ').');
+      }
+      const grantStatements = [...migrationSource.matchAll(
+        /grant\s+execute\s+on\s+function\s+([a-z_][a-z0-9_.]*)\s*\(([^)]*)\)\s+to\s+([^;]+);/gi
+      )];
+      const matchingGrant = grantStatements.some(match => {
+        const roles = match[3].split(',').map(role => role.trim().toLowerCase());
+        return match[1].toLowerCase() === functionName &&
+          match[2].replace(/\s+/g, '').toLowerCase() === argumentTypes &&
+          roles.some(role => role === 'authenticated' || role === 'service_role') &&
+          !roles.includes('public') && !roles.includes('anon');
+      });
+      if (!matchingGrant) {
+        failures.push('Every SECURITY DEFINER function must grant execution only to its intended trusted role: ' + file + ' (' + functionName + ').');
+      }
     }
   }
   if (!checkedSecurityDefinerFunctions) {
     failures.push('Supabase migrations must contain auditable SECURITY DEFINER function declarations.');
   }
-  report('All migration SECURITY DEFINER functions checked for empty search_path', checkedSecurityDefinerFunctions);
+  report('All migration SECURITY DEFINER functions checked for empty search_path and least-privilege grants', checkedSecurityDefinerFunctions);
 }
 
 const activeSessionMfaMigration = read('supabase/migrations/20261208125744_reconcile_active_session_mfa_rls_guard.sql');
