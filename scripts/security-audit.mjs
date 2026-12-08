@@ -2077,6 +2077,32 @@ for (const requirement of goveeSessionRequirements) {
 }
 report('Govee sensor live-session and revocation safeguards checked', goveeSessionRequirements.length);
 
+const goveeRateLimitRequirements = [
+  {
+    label: 'limit the authenticated sensor owner to ten external API requests per minute using a server-derived user key',
+    check: goveeSensorFunction.includes('p_key: `govee-sensor:user:${user.id}`') &&
+      goveeSensorFunction.includes('p_max_attempts: 10') &&
+      goveeSensorFunction.includes('p_window_seconds: 60')
+  },
+  {
+    label: 'fail closed when the database rate-limit check is unavailable',
+    check: goveeSensorFunction.includes('if (sensorRateError)') &&
+      goveeSensorFunction.includes('Govee sensor rate-limit check failed:') &&
+      goveeSensorFunction.includes('}, 503);')
+  },
+  {
+    label: 'reject excess requests with HTTP 429 and a Retry-After header before contacting Govee',
+    check: goveeSensorFunction.includes('if (sensorRateAllowed !== true)') &&
+      goveeSensorFunction.includes('},\n        429,\n        { "Retry-After": "60" },') &&
+      goveeSensorFunction.indexOf('if (sensorRateAllowed !== true)') <
+        goveeSensorFunction.indexOf('https://openapi.api.govee.com')
+  }
+];
+for (const requirement of goveeRateLimitRequirements) {
+  if (!requirement.check) failures.push('Govee sensor rate limiting must ' + requirement.label + '.');
+}
+report('Govee live-sensor per-account rate-limit and fail-closed safeguards checked', goveeRateLimitRequirements.length);
+
 const goveeSamplerFunction = read('supabase/functions/govee-sensor-sampler/index.ts');
 const goveeSamplerSecurityRequirements = [
   {
