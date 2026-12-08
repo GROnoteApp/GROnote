@@ -2093,7 +2093,7 @@ const adminSessionRequirements = [
   {
     label: 'fail closed with a service-unavailable response if the live-session check cannot be completed',
     check: adminUsersFunction.includes('if (sessionCheckError)') &&
-      adminUsersFunction.includes('Administrator active-session check failed:')
+      adminUsersFunction.includes('Administrator active-session check failed. Error code:')
   }
 ];
 for (const requirement of adminSessionRequirements) {
@@ -2231,7 +2231,7 @@ const emailSideEffectSessionRequirements = [
   {
     label: 'fail closed when the welcome email session validation service is unavailable',
     check: welcomeEmailFunction.includes('if (sessionCheckError)') &&
-      welcomeEmailFunction.includes('Welcome email active-session check failed:')
+      welcomeEmailFunction.includes('Welcome email active-session check failed. Error code:')
   }
 ];
 for (const requirement of emailSideEffectSessionRequirements) {
