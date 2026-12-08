@@ -433,7 +433,7 @@
             const weatherToggle = document.getElementById('setting-location-header-weather');
             if (weatherToggle) weatherToggle.checked = locationHeaderWeatherVisible;
             try {
-                await waitForFloraStartup(initSupabaseClient(), 15000);
+                await waitForFloraStartup(initSupabaseClient(), 30000);
             } catch (authStartupError) {
                 console.error('GROnote account service startup timed out or failed:', authStartupError);
                 // A slow cloud restore must not discard a session that has already
@@ -707,47 +707,55 @@
             }
         }
 
-        // If the primary deferred CDN script is unavailable, retry the pinned SDK from
-        // Supabase's documented alternate CDN before declaring sign-in unavailable.
+        // Prefer the same-origin Cloudflare Pages SDK route so mobile browsers do
+        // not need direct access to a third-party script CDN.
         async function ensureSupabaseSdk() {
             if (window.supabase && typeof window.supabase.createClient === 'function') return true;
 
-            // Try the second UMD CDN first, then a separately hosted ESM bundle.
-            // Some mobile networks or privacy filters block one CDN but not another.
+            const loadScript = (src, timeoutMs = 10000) => new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = src;
+                script.async = true;
+                script.crossOrigin = 'anonymous';
+                const timeoutId = window.setTimeout(() => {
+                    script.onload = null;
+                    script.onerror = null;
+                    script.remove();
+                    reject(new Error('Supabase SDK script timed out'));
+                }, timeoutMs);
+                script.onload = () => {
+                    window.clearTimeout(timeoutId);
+                    if (window.supabase && typeof window.supabase.createClient === 'function') resolve();
+                    else reject(new Error('Supabase SDK script did not expose createClient'));
+                };
+                script.onerror = () => {
+                    window.clearTimeout(timeoutId);
+                    script.remove();
+                    reject(new Error('Supabase SDK script failed to load'));
+                };
+                document.head.appendChild(script);
+            });
+
             try {
-                await new Promise((resolve, reject) => {
-                    const script = document.createElement('script');
-                    script.src = 'https://unpkg.com/@supabase/supabase-js@2.120.0';
-                    script.async = true;
-                    script.crossOrigin = 'anonymous';
-                    const timeoutId = window.setTimeout(() => {
-                        script.onload = null;
-                        script.onerror = null;
-                        script.remove();
-                        reject(new Error('Supabase SDK fallback timed out'));
-                    }, 12000);
-                    script.onload = () => {
-                        window.clearTimeout(timeoutId);
-                        if (window.supabase && typeof window.supabase.createClient === 'function') resolve();
-                        else reject(new Error('Supabase SDK fallback did not expose createClient'));
-                    };
-                    script.onerror = () => {
-                        window.clearTimeout(timeoutId);
-                        reject(new Error('Supabase SDK fallback failed to load'));
-                    };
-                    document.head.appendChild(script);
-                });
+                await loadScript('./vendor/supabase-sdk?v=2.120.0');
                 return true;
-            } catch (unpkgError) {
+            } catch (sameOriginError) {
+                // Keep independent CDN fallbacks for resilience if the first-party
+                // Pages Function or its upstream package source is temporarily down.
                 try {
-                    const sdk = await import('https://esm.sh/@supabase/supabase-js@2.120.0?bundle');
-                    if (sdk && typeof sdk.createClient === 'function') {
-                        window.supabase = Object.assign({}, window.supabase || {}, { createClient: sdk.createClient });
-                        return true;
+                    await loadScript('https://unpkg.com/@supabase/supabase-js@2.120.0', 10000);
+                    return true;
+                } catch (unpkgError) {
+                    try {
+                        const sdk = await import('https://esm.sh/@supabase/supabase-js@2.120.0?bundle');
+                        if (sdk && typeof sdk.createClient === 'function') {
+                            window.supabase = Object.assign({}, window.supabase || {}, { createClient: sdk.createClient });
+                            return true;
+                        }
+                        throw new Error('Supabase ESM bundle did not expose createClient');
+                    } catch (esmError) {
+                        throw new Error('Supabase SDK unavailable from the first-party route and approved browser CDNs');
                     }
-                    throw new Error('Supabase ESM bundle did not expose createClient');
-                } catch (esmError) {
-                    throw new Error('Supabase SDK unavailable from the approved browser CDNs');
                 }
             }
         }
