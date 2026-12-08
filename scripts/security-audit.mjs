@@ -2400,7 +2400,7 @@ const pdfExportSecurityRequirements = [
   {
     label: 'HTML-escape user-controlled journal location and equipment labels',
     check: pdfExportSource.includes("detail('Location', esc(plantLocation))") &&
-      pdfExportSource.includes("map(name => esc(name))") &&
+      pdfExportSource.includes("map(item => esc(item.name))") &&
       pdfExportSource.includes("esc(locationDescription).replace(/\\n/g, '<br>')")
   },
   {
