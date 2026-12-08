@@ -1657,6 +1657,39 @@ for (const requirement of serverOnlyPublicDenyRequirements) {
 }
 report('Server-only public table deny policies checked', serverOnlyPublicDenyRequirements.length);
 
+const multiUserRlsMigration = read('supabase/migrations/20261116000100_multi_user_rls.sql');
+const multiUserRlsRequirements = [
+  'create policy "Users can read own plants" on public.plants',
+  'create policy "Users can insert own plants" on public.plants',
+  'create policy "Users can update own plants" on public.plants',
+  'create policy "Users can delete own plants" on public.plants',
+  'create policy "Users can read own plant logs" on public.plant_logs',
+  'create policy "Users can insert own plant logs" on public.plant_logs',
+  'create policy "Users can update own plant logs" on public.plant_logs',
+  'create policy "Users can delete own plant logs" on public.plant_logs',
+  'create policy "Users can read own plant locations" on public.user_plant_locations',
+  'create policy "Users can insert own plant locations" on public.user_plant_locations',
+  'create policy "Users can update own plant locations" on public.user_plant_locations',
+  'create policy "Users can delete own plant locations" on public.user_plant_locations'
+];
+for (const policy of multiUserRlsRequirements) {
+  if (!multiUserRlsMigration.includes(policy)) {
+    failures.push('Multi-user RLS migration must retain the policy: ' + policy + '.');
+  }
+}
+const parentPlantOwnershipChecks = count(
+  multiUserRlsMigration,
+  /p\.id\s*=\s*plant_logs\.plant_id\s+and\s+p\.user_id\s*=\s*\(select\s+auth\.uid\(\)\)/g
+);
+if (parentPlantOwnershipChecks < 5) {
+  failures.push('Every plant-log operation must verify ownership of its parent plant.');
+}
+const ownerScopeChecks = count(multiUserRlsMigration, /\(select\s+auth\.uid\(\)\)\s*=\s*user_id/g);
+if (ownerScopeChecks < 12) {
+  failures.push('Plant, journal and location policies must scope rows to the authenticated user ID.');
+}
+report('Multi-user plant, journal and location RLS policies checked', multiUserRlsRequirements.length + 2);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
