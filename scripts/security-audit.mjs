@@ -2422,9 +2422,10 @@ const pdfHtmlEscapeSelfTests = [
   { input: '<script>alert("x")</script>', expected: '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;' },
   { input: "O'Reilly & Sons", expected: 'O&#39;Reilly &amp; Sons' }
 ];
-const pdfHtmlEscape = value => String(value == null ? '' : value).replace(/[&<>\"']/g, character => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;'
-}[character]));
+const pdfHtmlEscape = value => {
+  const replacements = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value == null ? '' : value).replace(/[&<>"']/g, character => replacements[character]);
+};
 for (const test of pdfHtmlEscapeSelfTests) {
   if (pdfHtmlEscape(test.input) !== test.expected) {
     failures.push('Plant journal PDF HTML-escape self-check failed.');
