@@ -92,6 +92,22 @@ Deno.serve(async (req: Request) => {
   if (mfaRequired === true && tokenClaims?.aal !== "aal2") {
     return reply({ error: "Complete authenticator verification before using administrator tools" }, 403);
   }
+
+  // A valid JWT can remain cryptographically valid until exp after sign-out.
+  // Require its signed session_id to still exist in Auth before any service-role action.
+  const sessionId = typeof tokenClaims?.session_id === "string" ? tokenClaims.session_id : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
+    return reply({ error: "Invalid session" }, 401);
+  }
+  const { data: activeSession, error: sessionCheckError } = await admin.rpc("gronote_admin_session_is_active", {
+    p_user_id: user.id,
+    p_session_id: sessionId
+  });
+  if (sessionCheckError) {
+    console.error("Administrator active-session check failed:", sessionCheckError.message);
+    return reply({ error: "Administrator security check is temporarily unavailable" }, 503);
+  }
+  if (activeSession !== true) return reply({ error: "Invalid or expired session. Please sign in again." }, 401);
   try {
     // Rate-limit all administrator operations by the trusted client IP before
     // applying the per-administrator account limit.
