@@ -1183,6 +1183,8 @@ report('Outdoor weather response no-store headers checked', 1);
 
 const scheduledFeedReminderSource = read('supabase/functions/send-feed-reminders/index.ts');
 const scheduledOutdoorWeatherSource = read('supabase/functions/weekly-outdoor-weather/index.ts');
+const scheduledGoveeSummarySource = read('supabase/functions/weekly-govee-summary/index.ts');
+const scheduledGoveeSamplerSource = read('supabase/functions/govee-sensor-sampler/index.ts');
 const scheduledEndpointRequirements = [
   {
     file: 'send-feed-reminders',
@@ -1207,6 +1209,28 @@ const scheduledEndpointRequirements = [
       ['load a dedicated secret from the server environment', 'Deno.env.get("FLORA_CRON_SECRET")'],
       ['reject missing or weak cron secrets before creating the service client', 'if (!url || !serviceKey || !cronSecret || cronSecret.length < 32)'],
       ['use no browser CORS policy', 'Access-Control-Allow-Origin']
+    ]
+  },
+  {
+    file: 'weekly-govee-summary',
+    source: scheduledGoveeSummarySource,
+    requirements: [
+      ['reject browser-originated requests', 'if (req.headers.has("Origin"))'],
+      ['accept POST requests only', 'if (req.method !== "POST")'],
+      ['load its dedicated server-side cron secret', 'Deno.env.get("GOVEE_SUMMARY_CRON_SECRET")'],
+      ['reject missing or weak cron secrets before creating the service client', 'if (!url || !serviceKey || !cronSecret || cronSecret.length < 32)'],
+      ['require the dedicated bearer secret', 'Bearer ${cronSecret}']
+    ]
+  },
+  {
+    file: 'govee-sensor-sampler',
+    source: scheduledGoveeSamplerSource,
+    requirements: [
+      ['reject browser-originated requests', 'if (req.headers.has("Origin"))'],
+      ['accept POST requests only', 'if (req.method !== "POST")'],
+      ['load its dedicated server-side cron secret', 'Deno.env.get("GOVEE_SAMPLER_CRON_SECRET")'],
+      ['reject missing or weak cron secrets before creating the service client', 'cronSecret.length < 32'],
+      ['require the dedicated bearer secret', 'Bearer ${cronSecret}']
     ]
   }
 ];
@@ -1240,7 +1264,7 @@ const feedReminderClientInit = scheduledFeedReminderSource.indexOf('createClient
 if (feedReminderConfigGuard < 0 || feedReminderClientInit <= feedReminderConfigGuard) {
   failures.push('Feed reminder cron endpoint must validate the Supabase URL and service credentials before client initialization.');
 }
-report('Scheduled feed-reminder and outdoor-weather endpoint access controls checked', 12);
+report('Scheduled feed-reminder, outdoor-weather and Govee endpoint access controls checked', 22);
 
 const usernameLoginEnumerationSource = read('supabase/functions/username-login/index.ts');
 const usernameLookupPosition = usernameLoginEnumerationSource.indexOf('.from("gronote_usernames")');
