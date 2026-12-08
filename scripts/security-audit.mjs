@@ -1271,15 +1271,15 @@ const rateLimiterCleanupMigration = read('supabase/migrations/20261207000100_cle
 const rateLimiterCleanupRequirements = [
   {
     label: 'schedule daily cleanup of expired private rate-limit buckets',
-    pattern: /cron\\.schedule\\(\\s*'cleanup-expired-edge-rate-limits'\\s*,\\s*'15 4 \\* \\* \\*'/i
+    pattern: /cron\.schedule\(\s*'cleanup-expired-edge-rate-limits'\s*,\s*'15 4 \* \* \*'/i
   },
   {
     label: 'remove only rate-limit buckets inactive for at least 48 hours',
-    pattern: /delete\\s+from\\s+private\\.edge_rate_limits\\s+where\\s+updated_at\\s*<\\s*pg_catalog\\.now\\(\\)\\s*-\\s*interval\\s+'2 days'/i
+    pattern: /delete\s+from\s+private\.edge_rate_limits\s+where\s+updated_at\s*<\s*pg_catalog\.now\(\)\s*-\s*interval\s+'2 days'/i
   },
   {
     label: 'replace the named cleanup schedule safely when the migration is rerun',
-    pattern: /cron\\.unschedule\\('cleanup-expired-edge-rate-limits'\\)/i
+    pattern: /cron\.unschedule\('cleanup-expired-edge-rate-limits'\)/i
   }
 ];
 for (const requirement of rateLimiterCleanupRequirements) {
@@ -1288,7 +1288,6 @@ for (const requirement of rateLimiterCleanupRequirements) {
   }
 }
 report('Rate-limit retention and scheduled cleanup checks', rateLimiterCleanupRequirements.length);
-
 
 const clientBundleSources = [
   { file: 'index.html', source: html },
