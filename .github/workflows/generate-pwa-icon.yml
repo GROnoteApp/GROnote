@@ -10,8 +10,7 @@ on:
       - '.github/workflows/generate-pwa-icon.yml'
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: gronote-pwa-icon-${{ github.ref }}
@@ -19,6 +18,8 @@ concurrency:
 
 jobs:
   render-icon:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

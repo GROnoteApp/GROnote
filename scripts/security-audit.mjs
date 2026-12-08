@@ -58,19 +58,27 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
     if (/^\s*pull_request_target\s*:/m.test(source)) {
       failures.push('GitHub Actions workflows must not use the privileged pull_request_target trigger: ' + file);
     }
-    if (!/^permissions:\s*\n/m.test(source)) {
+    if (!/^permissions:\s*(?:\n|\{\s*\}\s*$)/m.test(source)) {
       failures.push('GitHub Actions workflow must declare explicit token permissions: ' + file);
     }
-    const permissionBlock = source.match(/^permissions:\s*\n((?:[ \t]+[^\n]*\n)*)/m);
-    const permissionEntries = permissionBlock
-      ? [...permissionBlock[1].matchAll(/^\s{2}([A-Za-z0-9_-]+):\s*(read|write|none)\s*$/gm)]
-        .map(match => [match[1], match[2]])
-      : [];
-    const expectedContentsPermission = file === 'generate-pwa-icon.yml' ? 'write' : 'read';
-    if (permissionEntries.length !== 1 ||
-        permissionEntries[0][0] !== 'contents' ||
-        permissionEntries[0][1] !== expectedContentsPermission) {
-      failures.push('GitHub Actions workflow must grant only contents: ' + expectedContentsPermission + ' permission: ' + file);
+    if (file === 'generate-pwa-icon.yml') {
+      // The workflow itself gets no token scopes. Only the icon-rendering job
+      // receives contents: write because it commits the generated PNG.
+      if (!/^permissions:\s*\{\s*\}\s*$/m.test(source) ||
+          !/^  render-icon:\n    permissions:\n      contents:\s*write\s*$/m.test(source)) {
+        failures.push('PWA icon write access must be scoped only to the render-icon job.');
+      }
+    } else {
+      const permissionBlock = source.match(/^permissions:\s*\n((?:[ \t]+[^\n]*\n)*)/m);
+      const permissionEntries = permissionBlock
+        ? [...permissionBlock[1].matchAll(/^\s{2}([A-Za-z0-9_-]+):\s*(read|write|none)\s*$/gm)]
+          .map(match => [match[1], match[2]])
+        : [];
+      if (permissionEntries.length !== 1 ||
+          permissionEntries[0][0] !== 'contents' ||
+          permissionEntries[0][1] !== 'read') {
+        failures.push('GitHub Actions workflow must grant only contents: read permission: ' + file);
+      }
     }
     if (file === 'generate-pwa-icon.yml' && /^\s+pull_request(?:_target)?:/m.test(source)) {
       failures.push('The write-enabled PWA icon workflow must not run for pull requests.');
