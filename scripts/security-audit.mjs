@@ -161,6 +161,8 @@ try {
 } catch {
   failures.push('The npm manifest and lockfile must both be valid JSON.');
 }
+const lockedNpmPackages = Object.entries(npmLock?.packages || {}).filter(([name]) => name !== '');
+const npmPackagesWithInstallScripts = lockedNpmPackages.filter(([, metadata]) => metadata.hasInstallScript === true);
 const npmLockRequirements = [
   {
     label: 'use a version 3 npm lockfile',
@@ -185,8 +187,24 @@ const npmLockRequirements = [
       !npmBuildWorkflow.includes('npm install --package-lock=false')
   },
   {
-    label: 'run npm audit against the locked dependency tree at high severity',
+    label: 'run npm audit against the locked dependency tree at moderate severity',
     check: npmAuditWorkflow.includes('npm audit --audit-level=moderate')
+  },
+  {
+    label: 'resolve every locked package from the HTTPS npm registry with an integrity hash',
+    check: lockedNpmPackages.length > 0 &&
+      lockedNpmPackages.every(([, metadata]) =>
+        typeof metadata.resolved === 'string' &&
+        metadata.resolved.startsWith('https://registry.npmjs.org/') &&
+        typeof metadata.integrity === 'string' &&
+        metadata.integrity.length > 20)
+  },
+  {
+    label: 'keep lifecycle-script packages limited to the reviewed optional fsevents dependency while CI disables scripts',
+    check: npmPackagesWithInstallScripts.every(([name, metadata]) =>
+      name === 'node_modules/fsevents' && metadata.optional === true) &&
+      npmAuditWorkflow.includes('npm ci --ignore-scripts') &&
+      npmBuildWorkflow.includes('npm ci --ignore-scripts')
   },
   {
     label: 'keep the PWA icon workflow limited to its explicitly versioned temporary sharp install',
