@@ -1787,6 +1787,9 @@ for (const endpoint of cronGatewayCredentialRequirements) {
       !endpoint.source.includes('Bearer \${cronSecret}')) {
     failures.push('JWT-exempt Supabase function must verify its dedicated cron bearer secret: ' + endpoint.name + '.');
   }
+  if (!endpoint.source.includes('if (req.headers.has("Origin"))')) {
+    failures.push('JWT-exempt scheduled Supabase function must reject browser-originated requests: ' + endpoint.name + '.');
+  }
 }
 report('Supabase gateway JWT exemptions and dedicated cron credentials checked', cronGatewayCredentialRequirements.length + 1);
 
