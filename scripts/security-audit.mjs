@@ -877,7 +877,7 @@ const feedReminderIntegrityRequirements = [
   },
   {
     label: 'resolve the recipient from the reminder owner account in Supabase Auth',
-    check: feedReminderSource.includes('admin.auth.admin.getUserById(reminder.user_id)') &&
+    check: feedReminderSource.includes('supabase.auth.admin.getUserById(reminder.user_id)') &&
       feedReminderSource.includes('const to = String(userResult?.user?.email || "")') &&
       !/to\s*:\s*\[\s*reminder\.notification_email\s*\]/.test(feedReminderSource)
   },
