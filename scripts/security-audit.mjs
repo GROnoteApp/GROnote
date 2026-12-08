@@ -679,6 +679,38 @@ for (const test of feedbackContentLengthTests) {
 }
 report('Feedback Content-Length validation cases checked', feedbackContentLengthTests.length);
 
+const feedbackPrivilegeSource = read('supabase/functions/send-app-feedback/index.ts');
+const feedbackAuthPosition = feedbackPrivilegeSource.indexOf('authClient.auth.getUser(token)');
+const feedbackRateLimitPosition = feedbackPrivilegeSource.indexOf('adminClient.rpc("consume_edge_rate_limit"');
+const feedbackBodyReadPosition = feedbackPrivilegeSource.indexOf('const requestReader = req.body?.getReader()');
+const feedbackPrivilegeRequirements = [
+  {
+    label: 'require a bearer session and verify it with Supabase Auth',
+    check: feedbackPrivilegeSource.includes('authorization.startsWith("Bearer ")') &&
+      feedbackAuthPosition >= 0
+  },
+  {
+    label: 'apply a per-user rate limit using the verified user ID',
+    check: feedbackRateLimitPosition >= 0 &&
+      feedbackPrivilegeSource.includes('p_key: "feedback-user:" + user.id')
+  },
+  {
+    label: 'perform authentication and rate limiting before reading the request body',
+    check: feedbackAuthPosition >= 0 &&
+      feedbackRateLimitPosition > feedbackAuthPosition &&
+      feedbackBodyReadPosition > feedbackRateLimitPosition
+  },
+  {
+    label: 'fail closed when rate-limit evaluation fails or denies the submission',
+    check: feedbackPrivilegeSource.includes('if (rateError)') &&
+      feedbackPrivilegeSource.includes('if (allowed !== true)')
+  }
+];
+for (const requirement of feedbackPrivilegeRequirements) {
+  if (!requirement.check) failures.push('Feedback endpoint must ' + requirement.label + '.');
+}
+report('Feedback authentication and pre-body rate-limit controls checked', feedbackPrivilegeRequirements.length);
+
 const smallBodyLimitFiles = [
   'supabase/functions/username-login/index.ts',
   'supabase/functions/username-password-reset/index.ts'
