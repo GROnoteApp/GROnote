@@ -42,7 +42,7 @@ jobs:
       - name: Render a genuine 192 x 192 PNG from the existing GROnote artwork
         run: |
           node -e "require('./tools/pwa-icon/node_modules/sharp')('gronote-app-icon-192.svg').resize(192, 192, { fit: 'fill' }).png().toFile('gronote-app-icon-192.png').then(() => console.log('Created 192 x 192 PNG'))"
-      - name: Commit generated icon and npm lockfile
+      - name: Commit generated icon
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
