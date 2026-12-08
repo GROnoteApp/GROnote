@@ -86,6 +86,11 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
           !/^  render-icon:\n    if:\s*github\.ref == ['"]refs\/heads\/main['"]\s*\n    permissions:\n      contents:\s*write\s*$/m.test(source)) {
         failures.push('PWA icon write access must be scoped to the render-icon job on main only.');
       }
+      if (!fs.existsSync(path.join(root, 'tools/pwa-icon/package-lock.json')) ||
+          !source.includes('npm ci --ignore-scripts --no-audit --no-fund --prefix tools/pwa-icon') ||
+          source.includes('npm install --package-lock-only')) {
+        failures.push('PWA icon workflow must install only from its committed lockfile and must not regenerate dependencies dynamically.');
+      }
     } else {
       const permissionBlock = source.match(/^permissions:\s*\n((?:[ \t]+[^\n]*\n)*)/m);
       const permissionEntries = permissionBlock
@@ -147,7 +152,7 @@ for (const requirement of dependabotRequirements) {
 report('Weekly npm and GitHub Actions dependency update safeguards checked', dependabotRequirements.length);
 
 const pwaIconWorkflow = read('.github/workflows/generate-pwa-icon.yml');
-const pwaIconCommitStep = pwaIconWorkflow.split('      - name: Commit generated icon and npm lockfile')[1] || '';
+const pwaIconCommitStep = pwaIconWorkflow.split('      - name: Commit generated icon')[1] || '';
 const pwaIconTokenRequirements = [
   {
     label: 'provide the write token only to the final commit step',
@@ -247,14 +252,17 @@ const npmLockRequirements = [
       pwaIconWorkflowForNpm.includes("require('./tools/pwa-icon/node_modules/sharp')")
   },
   {
-    label: 'generate the renderer lockfile only when it is missing and audit it before use',
-    check: pwaIconWorkflowForNpm.includes("!hashFiles('tools/pwa-icon/package-lock.json')") &&
+    label: 'require the committed renderer lockfile, install with npm ci and audit it before use without dynamic regeneration',
+    check: fs.existsSync(path.join(root, 'tools/pwa-icon/package-lock.json')) &&
+      pwaIconWorkflowForNpm.includes('npm ci --ignore-scripts --no-audit --no-fund --prefix tools/pwa-icon') &&
+      !pwaIconWorkflowForNpm.includes('npm install --package-lock-only') &&
       pwaIconWorkflowForNpm.includes('npm audit --prefix tools/pwa-icon --audit-level=moderate') &&
       npmAuditWorkflow.includes('npm audit --prefix tools/pwa-icon --audit-level=moderate')
   },
   {
-    label: 'commit the PWA icon renderer lockfile with the generated icon',
-    check: pwaIconWorkflowForNpm.includes('git add -- gronote-app-icon-192.png tools/pwa-icon/package-lock.json')
+    label: 'keep the committed renderer lockfile out of the privileged icon workflow commit',
+    check: pwaIconWorkflowForNpm.includes('git add -- gronote-app-icon-192.png') &&
+      !pwaIconWorkflowForNpm.includes('git add -- gronote-app-icon-192.png tools/pwa-icon/package-lock.json')
   }
 ];
 for (const requirement of npmLockRequirements) {
