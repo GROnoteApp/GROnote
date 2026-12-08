@@ -3340,9 +3340,10 @@ report('Username password-reset redirect validation, enumeration resistance and 
 
 const usernamePasswordResetLogPrivacyRequirements = [
   {
-    label: 'log only a validated database error code or generic error name',
-    check: usernamePasswordResetSecuritySource.includes('function safeErrorCode(error: unknown): string') &&
-      usernamePasswordResetSecuritySource.includes('safeErrorCode(error)') &&
+    label: 'log only a fixed generic message without exception, error-code or provider details',
+    check: usernamePasswordResetSecuritySource.includes('console.error("Username password reset request failed.");') &&
+      !usernamePasswordResetSecuritySource.includes('safeErrorCode') &&
+      !usernamePasswordResetSecuritySource.includes('console.error("Username password reset request failed.",') &&
       !usernamePasswordResetSecuritySource.includes('console.error("Username password reset failed:", error)')
   }
 ];
