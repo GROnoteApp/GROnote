@@ -13,7 +13,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
   const url = Deno.env.get("SUPABASE_URL"), serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const cronSecret = Deno.env.get("GOVEE_SUMMARY_CRON_SECRET");
-  if (!url || !serviceKey || !cronSecret) return Response.json({ error: "Server configuration is incomplete" }, { status: 500 });
+  if (!url || !serviceKey || !cronSecret || cronSecret.length < 32) return Response.json({ error: "Server configuration is incomplete" }, { status: 500 });
   // Gateway JWT verification is disabled; the dedicated cron secret is the only accepted request credential.
   // The service-role key is used only for privileged database access.
   if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) return Response.json({ error: "Unauthorized" }, { status: 401 });

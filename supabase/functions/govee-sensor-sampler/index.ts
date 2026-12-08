@@ -12,7 +12,7 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const cronSecret = Deno.env.get("GOVEE_SAMPLER_CRON_SECRET");
   const apiKey = Deno.env.get("GOVEE_API_KEY");
-  if (!url || !serviceKey || !cronSecret || !apiKey) {
+  if (!url || !serviceKey || !cronSecret || cronSecret.length < 32 || !apiKey) {
     return Response.json({ error: "Server configuration is incomplete" }, { status: 500 });
   }
 
