@@ -2112,7 +2112,7 @@ const goveeSessionRequirements = [
   {
     label: 'fail closed when the Govee live-session validation service is unavailable',
     check: goveeSensorFunction.includes('if (sessionCheckError)') &&
-      goveeSensorFunction.includes('Govee active-session check failed:')
+      goveeSensorFunction.includes('Govee active-session check failed. Error code:')
   }
 ];
 for (const requirement of goveeSessionRequirements) {
@@ -2130,7 +2130,7 @@ const goveeRateLimitRequirements = [
   {
     label: 'fail closed when the database rate-limit check is unavailable',
     check: goveeSensorFunction.includes('if (sensorRateError)') &&
-      goveeSensorFunction.includes('Govee sensor rate-limit check failed:') &&
+      goveeSensorFunction.includes('Govee sensor rate-limit check failed. Error code:') &&
       goveeSensorFunction.includes('}, 503);')
   },
   {
@@ -2145,6 +2145,26 @@ for (const requirement of goveeRateLimitRequirements) {
   if (!requirement.check) failures.push('Govee sensor rate limiting must ' + requirement.label + '.');
 }
 report('Govee live-sensor per-account rate-limit and fail-closed safeguards checked', goveeRateLimitRequirements.length);
+
+const goveeSensorLogPrivacyRequirements = [
+  {
+    label: 'log only validated database error codes or generic error names',
+    check: goveeSensorFunction.includes('function safeErrorCode(error: unknown): string') &&
+      goveeSensorFunction.includes('safeErrorCode(sessionCheckError)') &&
+      goveeSensorFunction.includes('safeErrorCode(sensorRateError)') &&
+      goveeSensorFunction.includes('safeErrorCode(error)')
+  },
+  {
+    label: 'avoid logging raw session-validation, rate-limit or upstream exception messages',
+    check: !goveeSensorFunction.includes('sessionCheckError.message') &&
+      !goveeSensorFunction.includes('sensorRateError.message') &&
+      !goveeSensorFunction.includes('console.error("Govee sensor handler failed:", error)')
+  }
+];
+for (const requirement of goveeSensorLogPrivacyRequirements) {
+  if (!requirement.check) failures.push('Govee sensor log privacy must ' + requirement.label + '.');
+}
+report('Govee live-sensor operational log privacy safeguards checked', goveeSensorLogPrivacyRequirements.length);
 
 const goveeSamplerFunction = read('supabase/functions/govee-sensor-sampler/index.ts');
 const goveeSamplerSecurityRequirements = [
