@@ -3459,6 +3459,45 @@ for (const test of rememberMeStorageTests) {
 }
 report('Remember me persistent and tab-only storage boundary self-tests', rememberMeStorageTests.length);
 
+const passwordDataHandlingRequirements = [
+  {
+    label: 'never persist password or passphrase values through localStorage or sessionStorage',
+    check: !/(?:localStorage|sessionStorage)\.setItem\([^\n;]*(?:password|passwd|passphrase)/i.test(app)
+  },
+  {
+    label: 'never write password variables or confirmations to browser console output',
+    check: !/console\.(?:log|info|debug|warn|error)\([^\n;]*,\s*(?:password|newPassword|confirmation)\s*[,)]/i.test(app) &&
+      !/console\.(?:log|info|debug|warn|error)\([^\n;]*\{\s*(?:password|newPassword|confirmation)\s*[,}]/i.test(app)
+  },
+  {
+    label: 'keep passwords out of persisted application settings objects',
+    check: !/(?:appSettings|floraSettings)\.[A-Za-z0-9_]*(?:password|passwd|passphrase)[A-Za-z0-9_]*\s*=/.test(app)
+  },
+  {
+    label: 'submit password changes directly to Supabase Auth without writing the value to browser storage',
+    check: /async function handleSupabaseChangePassword\(\)[\s\S]*?supabaseClient\.auth\.updateUser\(\{ password: newPassword \}\)/.test(app)
+  },
+  {
+    label: 'submit password recovery through Supabase Auth and use the verified recovery session to update the password',
+    check: app.includes('supabaseClient.auth.resetPasswordForEmail(email, { redirectTo })') &&
+      app.includes('supabaseClient.auth.updateUser({ password })')
+  },
+  {
+    label: 'send email-login passwords only to Supabase Auth and username-login passwords only to the username-login function',
+    check: app.includes('supabaseClient.auth.signInWithPassword({ email, password })') &&
+      app.includes("supabaseClient.functions.invoke('username-login', {") &&
+      app.includes('body: { username: email, password }')
+  },
+  {
+    label: 'clear the password field on sign-out when Remember me is disabled',
+    check: app.includes("if (!rememberMe) passwordInput.value = '';")
+  }
+];
+for (const requirement of passwordDataHandlingRequirements) {
+  if (!requirement.check) failures.push('Password data handling must ' + requirement.label + '.');
+}
+report('Password persistence, logging and Auth submission safeguards checked', passwordDataHandlingRequirements.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
