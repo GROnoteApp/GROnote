@@ -1218,6 +1218,28 @@ for (const requirement of welcomeEmailPrivilegeRequirements) {
 }
 report('Welcome email authenticated-recipient, rate-limit and idempotency checks', welcomeEmailPrivilegeRequirements.length);
 
+const welcomeEmailLogPrivacyRequirements = [
+  {
+    label: 'log only validated database error codes or generic error names',
+    check: welcomeEmailSource.includes('function safeErrorCode(error: unknown): string') &&
+      welcomeEmailSource.includes('return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";') &&
+      welcomeEmailSource.includes('return error instanceof Error ? error.name : "unknown";')
+  },
+  {
+    label: 'avoid logging recipient data or raw Resend response bodies',
+    check: !welcomeEmailSource.includes('await response.text()') &&
+      welcomeEmailSource.includes('HTTP status:", response.status') &&
+      welcomeEmailSource.includes('safeErrorCode(sessionCheckError)') &&
+      welcomeEmailSource.includes('safeErrorCode(ipRateError)') &&
+      welcomeEmailSource.includes('safeErrorCode(rateError)') &&
+      welcomeEmailSource.includes('safeErrorCode(error)')
+  }
+];
+for (const requirement of welcomeEmailLogPrivacyRequirements) {
+  if (!requirement.check) failures.push('Welcome email log privacy must ' + requirement.label + '.');
+}
+report('Welcome email recipient and provider-error log privacy safeguards checked', welcomeEmailLogPrivacyRequirements.length);
+
 const outdoorWeatherSource = read('supabase/functions/weekly-outdoor-weather/index.ts');
 if (!outdoorWeatherSource.includes('const jsonNoStore =') ||
     !outdoorWeatherSource.includes('"Cache-Control": "no-store"') ||
@@ -2071,7 +2093,7 @@ const adminSessionRequirements = [
   {
     label: 'fail closed with a service-unavailable response if the live-session check cannot be completed',
     check: adminUsersFunction.includes('if (sessionCheckError)') &&
-      adminUsersFunction.includes('Administrator active-session check failed:')
+      adminUsersFunction.includes('Administrator active-session check failed. Error code:')
   }
 ];
 for (const requirement of adminSessionRequirements) {
@@ -2209,7 +2231,7 @@ const emailSideEffectSessionRequirements = [
   {
     label: 'fail closed when the welcome email session validation service is unavailable',
     check: welcomeEmailFunction.includes('if (sessionCheckError)') &&
-      welcomeEmailFunction.includes('Welcome email active-session check failed:')
+      welcomeEmailFunction.includes('Welcome email active-session check failed. Error code:')
   }
 ];
 for (const requirement of emailSideEffectSessionRequirements) {
@@ -3302,6 +3324,29 @@ for (const requirement of adminUsersSecurityRequirements) {
   if (!requirement.check) failures.push('Administrator endpoint must ' + requirement.label + '.');
 }
 report('Administrator endpoint authentication, MFA, trusted-IP and account rate-limit safeguards checked', adminUsersSecurityRequirements.length);
+
+const adminUsersLogPrivacyRequirements = [
+  {
+    label: 'log only validated database error codes or generic error names',
+    check: adminUsersSecuritySource.includes('function safeErrorCode(error: unknown): string') &&
+      adminUsersSecuritySource.includes('return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";') &&
+      adminUsersSecuritySource.includes('return error instanceof Error ? error.name : "unknown";')
+  },
+  {
+    label: 'avoid logging raw database, storage, auth or account-operation errors',
+    check: adminUsersSecuritySource.includes('safeErrorCode(sessionCheckError)') &&
+      adminUsersSecuritySource.includes('safeErrorCode(ipRateError)') &&
+      adminUsersSecuritySource.includes('safeErrorCode(rateError)') &&
+      adminUsersSecuritySource.includes('safeErrorCode(error)') &&
+      !adminUsersSecuritySource.includes('sessionCheckError.message') &&
+      !adminUsersSecuritySource.includes('ipRateError.message') &&
+      !adminUsersSecuritySource.includes('rateError.message')
+  }
+];
+for (const requirement of adminUsersLogPrivacyRequirements) {
+  if (!requirement.check) failures.push('Administrator log privacy must ' + requirement.label + '.');
+}
+report('Administrator account-operation and database-error log privacy safeguards checked', adminUsersLogPrivacyRequirements.length);
 
 
 const pdfEscapeHelperStart = app.indexOf('function escapePDFHTML(');

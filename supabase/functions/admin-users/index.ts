@@ -13,6 +13,14 @@ const cors = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+function safeErrorCode(error: unknown): string {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = String((error as { code?: unknown }).code || "");
+    return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";
+  }
+  return error instanceof Error ? error.name : "unknown";
+}
+
 async function readLimitedRequestBody(req: Request, maxBytes: number): Promise<{ rawBody: string; error?: never; status?: never } | { rawBody?: never; error: string; status: number }> {
   const contentLengthHeader = req.headers.get("content-length");
   if (contentLengthHeader && !/^\d+$/.test(contentLengthHeader)) {
@@ -104,7 +112,7 @@ Deno.serve(async (req: Request) => {
     p_session_id: sessionId
   });
   if (sessionCheckError) {
-    console.error("Administrator active-session check failed:", sessionCheckError.message);
+    console.error("Administrator active-session check failed. Error code:", safeErrorCode(sessionCheckError));
     return reply({ error: "Administrator security check is temporarily unavailable" }, 503);
   }
   if (activeSession !== true) return reply({ error: "Invalid or expired session. Please sign in again." }, 401);
@@ -119,7 +127,7 @@ Deno.serve(async (req: Request) => {
       p_window_seconds: 900
     });
     if (ipRateError) {
-      console.error("Admin IP rate-limit check failed:", ipRateError.message);
+      console.error("Admin IP rate-limit check failed. Error code:", safeErrorCode(ipRateError));
       return reply({ error: "Administrator service is temporarily unavailable" }, 503);
     }
     if (ipAllowed !== true) return reply({ error: "Too many administrator requests from this network. Please wait and try again." }, 429);
@@ -131,7 +139,7 @@ Deno.serve(async (req: Request) => {
       p_window_seconds: 900
     });
     if (rateError) {
-      console.error("Admin rate-limit check failed:", rateError.message);
+      console.error("Admin rate-limit check failed. Error code:", safeErrorCode(rateError));
       return reply({ error: "Administrator service is temporarily unavailable" }, 503);
     }
     if (allowed !== true) return reply({ error: "Too many administrator requests. Please wait and try again." }, 429);
@@ -291,7 +299,7 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "Unknown action" }, 400);
   } catch (error) {
     // Keep provider, database, and storage details in server logs only.
-    console.error("Administrator operation failed:", error);
+    console.error("Administrator operation failed. Error code/type:", safeErrorCode(error));
     return reply({ error: "The administrator request could not be completed. Please try again later." }, 500);
   }
 });
