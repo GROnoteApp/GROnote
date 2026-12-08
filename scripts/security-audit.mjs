@@ -2470,12 +2470,12 @@ report('Plant journal PDF HTML-escape attack-string self-tests', pdfHtmlEscapeSe
 
 const passwordSetupHelperStart = app.indexOf('function getFloraInvitePasswordRules(password)');
 const passwordSetupHelperEnd = app.indexOf('function isGROnotePasswordStrong(password)', passwordSetupHelperStart);
-const passwordSetupHandlerStart = app.indexOf('async function handleFloraInvitePasswordSetup');
-const passwordSetupHandlerEnd = app.indexOf('function ', passwordSetupHandlerStart + 20);
+const passwordSetupHandlerStart = app.indexOf('async function completeFloraInviteRegistration()');
+const passwordSetupHandlerEnd = app.indexOf('async function leaveFloraInviteScreen', passwordSetupHandlerStart);
 const signupHandlerStart = app.indexOf('async function handleSupabaseSignUp()');
 const signupHandlerEnd = app.indexOf('async function ', signupHandlerStart + 20);
-const passwordChangeHandlerStart = app.indexOf('async function changeGROnotePassword');
-const passwordChangeHandlerEnd = app.indexOf('function ', passwordChangeHandlerStart + 20);
+const passwordChangeHandlerStart = app.indexOf('async function handleSupabaseChangePassword()');
+const passwordChangeHandlerEnd = app.indexOf('async function handleSupabasePasswordReset', passwordChangeHandlerStart);
 const passwordSetupHelper = passwordSetupHelperStart >= 0 && passwordSetupHelperEnd > passwordSetupHelperStart
   ? app.slice(passwordSetupHelperStart, passwordSetupHelperEnd)
   : '';
