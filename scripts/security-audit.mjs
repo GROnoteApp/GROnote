@@ -1586,6 +1586,51 @@ for (const requirement of defaultPublicPrivilegeRequirements) {
 }
 report('Public-schema future object default privilege restrictions checked', defaultPublicPrivilegeRequirements.length);
 
+const publicDataHardeningMigration = read('supabase/migrations/20261130000100_harden_public_data_access.sql');
+const usernameClaimScopeMigration = read('supabase/migrations/20261130000300_make_username_claim_rpc_invoker_scoped.sql');
+const publicDataPrivilegeRequirements = [
+  {
+    label: 'revoke browser-role grants on private username, sensor and email-template tables',
+    source: publicDataHardeningMigration,
+    expected: 'revoke all on table public.gronote_usernames, public.govee_sensor_readings,\n  public.feed_email_templates from anon, authenticated;'
+  },
+  {
+    label: 'revoke browser-role access to public sequences',
+    source: publicDataHardeningMigration,
+    expected: 'revoke all on all sequences in schema public from anon, authenticated;'
+  },
+  {
+    label: 'pin updated-at trigger function search paths to empty',
+    source: publicDataHardeningMigration,
+    expected: "alter function public.set_updated_at() set search_path = '';"
+  },
+  {
+    label: 'run username claiming with caller privileges',
+    source: usernameClaimScopeMigration,
+    expected: 'alter function public.gronote_claim_username(text) security invoker;'
+  },
+  {
+    label: 'scope username read policies to the authenticated owner',
+    source: usernameClaimScopeMigration,
+    expected: 'using ((select auth.uid()) = user_id);'
+  },
+  {
+    label: 'scope username insert and update policies with owner checks',
+    source: usernameClaimScopeMigration,
+    expected: 'with check ((select auth.uid()) = user_id);'
+  }
+];
+for (const requirement of publicDataPrivilegeRequirements) {
+  if (!requirement.source.includes(requirement.expected)) {
+    failures.push('Public data hardening migrations must ' + requirement.label + '.');
+  }
+}
+if (!publicDataHardeningMigration.includes('revoke all on function public.trg_set_updated_at() from public, anon, authenticated;') ||
+    !publicDataHardeningMigration.includes('alter function public.trg_set_updated_at() set search_path = \'\';')) {
+  failures.push('Public trigger helper functions must have revoked browser execution and an empty search path.');
+}
+report('Public application data and username RPC privilege boundaries checked', publicDataPrivilegeRequirements.length + 1);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
