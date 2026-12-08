@@ -1721,6 +1721,43 @@ for (const requirement of adminDeletionRequirements) {
 }
 report('Administrator account deletion ownership and cleanup safeguards checked', adminDeletionRequirements.length);
 
+const supabaseFunctionConfig = read('supabase/config.toml');
+const jwtExemptFunctionSections = [...supabaseFunctionConfig.matchAll(/^\[functions\.([a-z0-9-]+)\]\s*\nverify_jwt\s*=\s*false\s*$/gmi)]
+  .map(match => match[1]).sort();
+const expectedJwtExemptFunctions = [
+  'govee-sensor-sampler',
+  'send-feed-reminders',
+  'weekly-govee-summary'
+].sort();
+if (JSON.stringify(jwtExemptFunctionSections) !== JSON.stringify(expectedJwtExemptFunctions)) {
+  failures.push('Supabase JWT verification may be disabled only for the reviewed scheduled endpoints with dedicated cron secrets.');
+}
+const cronGatewayCredentialRequirements = [
+  {
+    name: 'send-feed-reminders',
+    source: read('supabase/functions/send-feed-reminders/index.ts'),
+    secret: 'FEED_REMINDERS_CRON_SECRET'
+  },
+  {
+    name: 'weekly-govee-summary',
+    source: read('supabase/functions/weekly-govee-summary/index.ts'),
+    secret: 'GOVEE_SUMMARY_CRON_SECRET'
+  },
+  {
+    name: 'govee-sensor-sampler',
+    source: read('supabase/functions/govee-sensor-sampler/index.ts'),
+    secret: 'GOVEE_SAMPLER_CRON_SECRET'
+  }
+];
+for (const endpoint of cronGatewayCredentialRequirements) {
+  if (!endpoint.source.includes('Deno.env.get("' + endpoint.secret + '")') ||
+      !endpoint.source.includes('req.headers.get("Authorization")') ||
+      !endpoint.source.includes('Bearer \${cronSecret}')) {
+    failures.push('JWT-exempt Supabase function must verify its dedicated cron bearer secret: ' + endpoint.name + '.');
+  }
+}
+report('Supabase gateway JWT exemptions and dedicated cron credentials checked', cronGatewayCredentialRequirements.length + 1);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
