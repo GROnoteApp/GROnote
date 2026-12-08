@@ -1,4 +1,14 @@
 const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0';
+const MAX_SDK_BYTES = 2 * 1024 * 1024;
+
+const unavailableResponse = () => new Response('Supabase SDK temporarily unavailable', {
+  status: 502,
+  headers: {
+    'Cache-Control': 'no-store',
+    'Content-Type': 'text/plain; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff'
+  }
+});
 
 const responseHeaders = {
   'Cache-Control': 'public, max-age=86400, s-maxage=604800, immutable',
@@ -31,28 +41,52 @@ export async function onRequest({ request }) {
         finalUrl.origin !== 'https://cdn.jsdelivr.net' ||
         !finalUrl.pathname.startsWith(allowedPathPrefix) ||
         !contentType.toLowerCase().includes('javascript')) {
-      return new Response('Supabase SDK temporarily unavailable', {
-        status: 502,
-        headers: {
-          'Cache-Control': 'no-store',
-          'Content-Type': 'text/plain; charset=utf-8',
-          'X-Content-Type-Options': 'nosniff'
-        }
-      });
+      return unavailableResponse();
     }
 
-    return new Response(upstream.body, {
+    // Reject an oversized declared body before reading it, then enforce the same
+    // limit while streaming in case the upstream omits or misstates Content-Length.
+    const contentLengthHeader = upstream.headers.get('Content-Length');
+    if (contentLengthHeader !== null) {
+      const contentLength = Number(contentLengthHeader);
+      if (!Number.isSafeInteger(contentLength) || contentLength < 0 || contentLength > MAX_SDK_BYTES) {
+        return unavailableResponse();
+      }
+    }
+
+    const reader = upstream.body?.getReader();
+    if (!reader) return unavailableResponse();
+
+    const chunks = [];
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_SDK_BYTES) {
+          try { await reader.cancel(); } catch { /* The response is already being discarded. */ }
+          return unavailableResponse();
+        }
+        chunks.push(value);
+      }
+    } catch {
+      try { await reader.cancel(); } catch { /* The response is already being discarded. */ }
+      return unavailableResponse();
+    }
+
+    const sdkBytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      sdkBytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+
+    return new Response(sdkBytes, {
       status: 200,
       headers: responseHeaders
     });
   } catch {
-    return new Response('Supabase SDK temporarily unavailable', {
-      status: 502,
-      headers: {
-        'Cache-Control': 'no-store',
-        'Content-Type': 'text/plain; charset=utf-8',
-        'X-Content-Type-Options': 'nosniff'
-      }
-    });
+    return unavailableResponse();
   }
 }
