@@ -345,7 +345,7 @@
         if (!appSettings.rememberScannerPreference) appSettings.scannerPreference = 'nfc';
         setFloraAccountItem('flora_settings', JSON.stringify(appSettings));
 
-        let plantLocations = JSON.parse(getFloraAccountItem('flora_plant_locations') || 'null') || [];
+        let plantLocations = [...new Set((JSON.parse(getFloraAccountItem('flora_plant_locations') || 'null') || []).map(location => String(location || '').trim()).filter(Boolean))];
         const DEFAULT_LOCATION_TYPES = { 'Grow Tent': 'indoor', 'Front Garden': 'outdoor', 'Back Garden': 'outdoor', 'Greenhouse': 'indoor', 'Windowsill': 'indoor' };
         let locationTypes = JSON.parse(getFloraAccountItem('flora_plant_location_types') || 'null') || { ...DEFAULT_LOCATION_TYPES };
         let locationDetails = JSON.parse(getFloraAccountItem('flora_plant_location_details') || '{}') || {};
@@ -4417,7 +4417,7 @@
                 const tabClass = 'location-filter-tab inline-flex flex-shrink-0 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors';
                 locationTabs.innerHTML = [
                     { value: '', label: 'All' },
-                    ...plantLocations.map(location => ({ value: location, label: location }))
+                    ...plantLocations.map(location => String(location || '').trim()).filter(Boolean).map(location => ({ value: location, label: location }))
                 ].map(item => {
                     const active = item.value === activeLocation;
                     return '<button type="button" class="' + tabClass + (active ? ' is-active' : '') +
@@ -5763,8 +5763,8 @@
                                 <button type="button" data-location-details-toggle data-location="${escapeHtml(location)}" aria-label="${locationDetailsVisibility[location] === true ? 'Hide' : 'Show'} location details for ${escapeHtml(location)}" aria-pressed="${locationDetailsVisibility[location] === true ? 'true' : 'false'}" title="${locationDetailsVisibility[location] === true ? 'Hide location details' : 'Show location details'}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 dark:text-slate-300"><i class="fa-solid ${locationDetailsVisibility[location] === true ? 'fa-eye' : 'fa-eye-slash'}" aria-hidden="true"></i></button>
 
                                 <div class="location-view-toggle inline-flex items-center gap-0.5 rounded-xl p-0.5" role="group" aria-label="${escapeHtml(location)} plant view">
-                                    <button type="button" data-location-plant-view="grid" data-location="${escapeHtml(location)}" aria-label="Grid view for ${escapeHtml(location)}" aria-pressed="${activeGrid ? 'true' : 'false'}" title="Grid view" class="location-view-button ${activeGrid ? 'is-active' : ''}"><i class="fa-solid fa-grip" aria-hidden="true"></i></button>
-                                    <button type="button" data-location-plant-view="list" data-location="${escapeHtml(location)}" aria-label="List view for ${escapeHtml(location)}" aria-pressed="${!activeGrid ? 'true' : 'false'}" title="List view" class="location-view-button ${!activeGrid ? 'is-active' : ''}"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
+                                    <button type="button" data-location-plant-view="grid" data-location="${escapeHtml(location)}" aria-label="Grid view for ${escapeHtml(location)}" aria-pressed="${activeGrid ? 'true' : 'false'}" title="Grid view" class="location-view-button ${activeGrid ? 'is-active' : ''}"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><rect x="1" y="1" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="1" width="5.5" height="5.5" rx="1"/><rect x="1" y="9.5" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="9.5" width="5.5" height="5.5" rx="1"/></svg></button>
+                                    <button type="button" data-location-plant-view="list" data-location="${escapeHtml(location)}" aria-label="List view for ${escapeHtml(location)}" aria-pressed="${!activeGrid ? 'true' : 'false'}" title="List view" class="location-view-button ${!activeGrid ? 'is-active' : ''}"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 3h8M6 8h8M6 13h8"/><circle cx="2.5" cy="3" r=".7" fill="currentColor" stroke="none"/><circle cx="2.5" cy="8" r=".7" fill="currentColor" stroke="none"/><circle cx="2.5" cy="13" r=".7" fill="currentColor" stroke="none"/></svg></button>
                                 </div>
 </div>
                         </div>
