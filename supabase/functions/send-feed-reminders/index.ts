@@ -13,7 +13,6 @@ const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify
 Deno.serve(async (req: Request) => {
   // This endpoint is scheduled server-to-server only; reject browser-originated calls.
   if (req.headers.has("Origin")) return jsonNoStore({ error: "Forbidden" }, 403);
-  if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });
   if (req.method !== "POST") return jsonNoStore({ error: "Method not allowed" }, 405);
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -21,7 +20,7 @@ Deno.serve(async (req: Request) => {
   const resendKey = Deno.env.get("RESEND_API_KEY") || "";
   // Gateway JWT verification is disabled; only the dedicated cron secret is accepted.
   // The service-role key below is used exclusively for server-side database access.
-  if (!serviceKey || !cronSecret) return jsonNoStore({ error: "Server configuration is incomplete" }, 503);
+  if (!supabaseUrl || !serviceKey || !cronSecret) return jsonNoStore({ error: "Server configuration is incomplete" }, 503);
   if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) return jsonNoStore({ error: "Unauthorized" }, 401);
   if (!resendKey) return jsonNoStore({ error: "Email delivery is not configured" }, 503);
 
