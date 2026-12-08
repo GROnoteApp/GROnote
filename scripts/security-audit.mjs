@@ -97,6 +97,7 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
 const dependencyUpdateConfig = read('.github/dependabot.yml');
 const githubActionsDependabotSection = dependencyUpdateConfig.split('- package-ecosystem: github-actions')[1]?.split('- package-ecosystem: npm')[0] || '';
 const npmDependabotSection = dependencyUpdateConfig.split('- package-ecosystem: npm')[1] || '';
+const pwaIconDependabotSection = dependencyUpdateConfig.split('- package-ecosystem: npm\n    directory: /tools/pwa-icon')[1] || '';
 const dependabotRequirements = [
   {
     label: 'enable scheduled GitHub Actions dependency updates targeting main',
@@ -114,6 +115,12 @@ const dependabotRequirements = [
     label: 'schedule dependency updates in the configured Europe/London timezone',
     check: githubActionsDependabotSection.includes('timezone: Europe/London') &&
       npmDependabotSection.includes('timezone: Europe/London')
+  },
+  {
+    label: 'enable weekly Dependabot updates for the isolated PWA icon renderer',
+    check: pwaIconDependabotSection.includes('target-branch: main') &&
+      pwaIconDependabotSection.includes('interval: weekly') &&
+      pwaIconDependabotSection.includes('timezone: Europe/London')
   }
 ];
 for (const requirement of dependabotRequirements) {
@@ -150,14 +157,17 @@ report('PWA icon workflow step-scoped write token checks', pwaIconTokenRequireme
 
 const npmManifestSource = read('package.json');
 const npmLockSource = read('package-lock.json');
+const pwaIconManifestSource = read('tools/pwa-icon/package.json');
 const npmAuditWorkflow = read('.github/workflows/security-audit.yml');
 const npmBuildWorkflow = read('.github/workflows/security-checks.yml');
 const pwaIconWorkflowForNpm = read('.github/workflows/generate-pwa-icon.yml');
 let npmManifest = null;
 let npmLock = null;
+let pwaIconManifest = null;
 try {
   npmManifest = JSON.parse(npmManifestSource);
   npmLock = JSON.parse(npmLockSource);
+  pwaIconManifest = JSON.parse(pwaIconManifestSource);
 } catch {
   failures.push('The npm manifest and lockfile must both be valid JSON.');
 }
@@ -207,9 +217,23 @@ const npmLockRequirements = [
       npmBuildWorkflow.includes('npm ci --ignore-scripts')
   },
   {
-    label: 'keep the PWA icon workflow limited to its explicitly versioned temporary sharp install',
-    check: pwaIconWorkflowForNpm.includes('sharp@0.35.6') &&
-      !pwaIconWorkflowForNpm.includes('Generate the npm dependency lockfile')
+    label: 'pin the PWA icon renderer to the reviewed sharp version',
+    check: pwaIconManifest?.devDependencies?.sharp === '0.35.6'
+  },
+  {
+    label: 'install the PWA icon renderer from its dedicated lockfile',
+    check: pwaIconWorkflowForNpm.includes('npm ci --ignore-scripts --no-audit --no-fund --prefix tools/pwa-icon') &&
+      pwaIconWorkflowForNpm.includes("require('./tools/pwa-icon/node_modules/sharp')")
+  },
+  {
+    label: 'generate the renderer lockfile only when it is missing and audit it before use',
+    check: pwaIconWorkflowForNpm.includes("!hashFiles('tools/pwa-icon/package-lock.json')") &&
+      pwaIconWorkflowForNpm.includes('npm audit --prefix tools/pwa-icon --audit-level=moderate') &&
+      npmAuditWorkflow.includes('npm audit --prefix tools/pwa-icon --audit-level=moderate')
+  },
+  {
+    label: 'commit the PWA icon renderer lockfile with the generated icon',
+    check: pwaIconWorkflowForNpm.includes('git add -- gronote-app-icon-192.png tools/pwa-icon/package-lock.json')
   }
 ];
 for (const requirement of npmLockRequirements) {

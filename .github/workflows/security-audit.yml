@@ -35,6 +35,10 @@ jobs:
       - name: Audit pinned npm dependency tree
         run: npm audit --audit-level=moderate
 
+      - name: Audit locked PWA icon renderer dependencies
+        if: ${{ hashFiles('tools/pwa-icon/package-lock.json') != '' }}
+        run: npm audit --prefix tools/pwa-icon --audit-level=moderate
+
       - name: Run static security audit
         run: npm run security:audit
 
