@@ -80,11 +80,12 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
       failures.push('GitHub Actions workflow must declare explicit token permissions: ' + file);
     }
     if (file === 'generate-pwa-icon.yml') {
-      // The workflow itself gets no token scopes. Only the icon-rendering job
-      // receives contents: write because it commits the generated PNG.
+      // Rendering and package installation stay read-only; only the tiny
+      // artifact-download/commit job receives repository write permission.
       if (!/^permissions:\s*\{\s*\}\s*$/m.test(source) ||
-          !/^  render-icon:\n    if:\s*github\.ref == ['"]refs\/heads\/main['"]\s*\n    permissions:\n      contents:\s*write\s*$/m.test(source)) {
-        failures.push('PWA icon write access must be scoped to the render-icon job on main only.');
+          !/^  render-icon:\n    if:\s*github\.ref == ['"]refs\/heads\/main['"]\s*\n    permissions:\n      contents:\s*read\s*$/m.test(source) ||
+          !/^  commit-icon:\n    needs:\s*render-icon\s*\n    if:\s*github\.ref == ['"]refs\/heads\/main['"]\s*\n    permissions:\n      contents:\s*write\s*$/m.test(source)) {
+        failures.push('PWA icon rendering must be read-only and write access must be isolated to the final commit job.');
       }
       if (!fs.existsSync(path.join(root, 'tools/pwa-icon/package-lock.json')) ||
           !source.includes('npm ci --ignore-scripts --no-audit --no-fund --prefix tools/pwa-icon') ||
@@ -152,8 +153,23 @@ for (const requirement of dependabotRequirements) {
 report('Weekly npm and GitHub Actions dependency update safeguards checked', dependabotRequirements.length);
 
 const pwaIconWorkflow = read('.github/workflows/generate-pwa-icon.yml');
+const pwaIconRenderJob = pwaIconWorkflow.split('  commit-icon:')[0] || '';
+const pwaIconCommitJob = pwaIconWorkflow.split('  commit-icon:')[1] || '';
 const pwaIconCommitStep = pwaIconWorkflow.split('      - name: Commit generated icon')[1] || '';
 const pwaIconTokenRequirements = [
+  {
+    label: 'keep package installation and icon rendering in a read-only job',
+    check: pwaIconRenderJob.includes('contents: read') &&
+      !pwaIconRenderJob.includes('contents: write') &&
+      !pwaIconRenderJob.includes('GH_TOKEN')
+  },
+  {
+    label: 'transfer only the generated icon to the isolated write-enabled commit job using pinned artifact actions',
+    check: pwaIconCommitJob.includes('needs: render-icon') &&
+      pwaIconWorkflow.includes('actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9') &&
+      pwaIconWorkflow.includes('actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333') &&
+      pwaIconWorkflow.includes('name: gronote-generated-icon')
+  },
   {
     label: 'provide the write token only to the final commit step',
     check: pwaIconCommitStep.includes('GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}') &&
