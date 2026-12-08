@@ -3904,7 +3904,8 @@ const compromisedPasswordRequirements = [
   {
     label: 'keep the Pwned Passwords API in both matching CSP connect-src policies',
     check: headers.includes('https://api.pwnedpasswords.com') &&
-      html.includes('https://api.pwnedpasswords.com')
+      html.includes('https://api.pwnedpasswords.com') &&
+      html.includes('Your password itself is never sent.')
   }
 ];
 for (const requirement of compromisedPasswordRequirements) {
