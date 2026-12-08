@@ -3289,7 +3289,7 @@ const journalPhotoUrlRequirements = [
   },
   {
     label: 'restrict offline plant-photo data URLs to base64 JPEG images',
-    check: app.includes("if (/^data\\/image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(raw)) return raw;")
+    check: app.includes("if (/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(raw)) return raw;")
   },
   {
     label: 'reject non-JPEG or malformed data URLs before decoding photo bytes',
