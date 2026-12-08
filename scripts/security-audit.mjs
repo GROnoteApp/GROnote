@@ -1984,6 +1984,39 @@ for (const table of sessionGuardTables) {
 }
 report('Verified-email, active-session and MFA restrictive RLS guard checked', activeSessionMfaRequirements.length + sessionGuardTables.length);
 
+const sessionExpiryMigration = read('supabase/migrations/20261208190000_enforce_session_not_after_rls.sql');
+const sessionExpiryRequirements = [
+  {
+    label: 'enforce the auth.sessions.not_after timestamp as part of the active-session RLS check',
+    check: sessionExpiryMigration.includes('s.not_after is null or s.not_after > now()')
+  },
+  {
+    label: 'preserve verified-email, session ownership and MFA requirements',
+    check: sessionExpiryMigration.includes('u.email_confirmed_at is not null') &&
+      sessionExpiryMigration.includes('s.id = v_session_id') &&
+      sessionExpiryMigration.includes('s.user_id = v_user_id') &&
+      sessionExpiryMigration.includes("f.status = 'verified'") &&
+      sessionExpiryMigration.includes("coalesce(v_claims ->> 'aal', 'aal1') <> 'aal2'")
+  },
+  {
+    label: 'keep the session guard stable, security-definer and isolated with an empty search path',
+    check: sessionExpiryMigration.includes('stable') &&
+      sessionExpiryMigration.includes('security definer') &&
+      sessionExpiryMigration.includes("set search_path = ''")
+  },
+  {
+    label: 'retain fail-closed malformed session handling and least-privilege execution grants',
+    check: sessionExpiryMigration.includes('when invalid_text_representation then\n      return false;') &&
+      sessionExpiryMigration.includes('revoke all on function private.gronote_session_security_ok() from public, anon, service_role;') &&
+      sessionExpiryMigration.includes('grant execute on function private.gronote_session_security_ok() to authenticated;')
+  }
+];
+for (const requirement of sessionExpiryRequirements) {
+  if (!requirement.check) failures.push('Auth session-expiry RLS protection must ' + requirement.label + '.');
+}
+report('Supabase Auth session not_after expiry enforcement checked', sessionExpiryRequirements.length);
+
+
 const storageSessionGuardSource = read('supabase/storage-policies/require-active-session-mfa.sql');
 if (!storageSessionGuardSource.includes('drop policy if exists "Require active session and enrolled MFA" on storage.objects;') ||
     !storageSessionGuardSource.includes('create policy "Require active session and enrolled MFA" on storage.objects') ||
