@@ -748,7 +748,8 @@ const exactCspSourceAllowlist = {
     'wss://symklyxbcztdsmktvhgj.supabase.co',
     'https://api.open-meteo.com',
     'https://api.postcodes.io',
-    'https://api.github.com'
+    'https://api.github.com',
+    'https://api.pwnedpasswords.com'
   ]
 };
 for (const [directive, allowedSources] of Object.entries(exactCspSourceAllowlist)) {
@@ -3875,6 +3876,63 @@ for (const requirement of passwordDataHandlingRequirements) {
 }
 report('Password persistence, logging and Auth submission safeguards checked', passwordDataHandlingRequirements.length);
 
+const compromisedPasswordRequirements = [
+  {
+    label: 'hash proposed passwords locally and send only the first five SHA-1 characters to the free Pwned Passwords range API',
+    check: app.includes("window.crypto.subtle.digest('SHA-1'") &&
+      app.includes("https://api.pwnedpasswords.com/range/' + hash.slice(0, 5)") &&
+      !app.includes('api.pwnedpasswords.com/range/' + hash)
+  },
+  {
+    label: 'use padded k-anonymity requests without credentials, referrers or cache reuse',
+    check: app.includes("headers: { 'Add-Padding': 'true' }") &&
+      app.includes("credentials: 'omit'") &&
+      app.includes("referrerPolicy: 'no-referrer'") &&
+      app.includes("cache: 'no-store'")
+  },
+  {
+    label: 'match the full hash suffix locally and treat positive prevalence counts as compromised',
+    check: app.includes('function isGROnotePasswordHashLeaked(expectedSuffix, rangeResponse)') &&
+      app.includes('return Number(countText) > 0;')
+  },
+  {
+    label: 'screen invitation, password reset and password-change submissions before calling Supabase Auth',
+    check: app.includes('await checkGROnotePasswordNotLeaked(password)') &&
+      app.includes('await checkGROnotePasswordNotLeaked(newPassword)') &&
+      count(app, /await checkGROnotePasswordNotLeaked\\(/g) >= 3
+  },
+  {
+    label: 'keep the Pwned Passwords API in both matching CSP connect-src policies',
+    check: headers.includes('https://api.pwnedpasswords.com') &&
+      html.includes('https://api.pwnedpasswords.com')
+  }
+];
+for (const requirement of compromisedPasswordRequirements) {
+  if (!requirement.check) failures.push('Compromised-password screening must ' + requirement.label + '.');
+}
+report('Compromised-password k-anonymity screening and CSP safeguards checked', compromisedPasswordRequirements.length);
+
+const pwnedPasswordBoundaryTests = [
+  { suffix: 'A'.repeat(35), response: 'A'.repeat(35) + ':1\\r\\n' + 'B'.repeat(35) + ':0', expected: true },
+  { suffix: 'A'.repeat(35), response: 'A'.repeat(35) + ':0\\r\\n' + 'B'.repeat(35) + ':2', expected: false },
+  { suffix: 'C'.repeat(35), response: 'A'.repeat(35) + ':8\\r\\n' + 'B'.repeat(35) + ':0', expected: false },
+  { suffix: 'a'.repeat(35), response: 'A'.repeat(35) + ':4', expected: true }
+];
+const auditPwnedPasswordMatch = (expectedSuffix, rangeResponse) => {
+  const expected = String(expectedSuffix || '').trim().toUpperCase();
+  return String(rangeResponse || '').split(/\\r?\\n/).some(line => {
+    const separator = line.indexOf(':');
+    return separator >= 0 && line.slice(0, separator).trim().toUpperCase() === expected &&
+      Number(line.slice(separator + 1).trim()) > 0;
+  });
+};
+for (const test of pwnedPasswordBoundaryTests) {
+  if (auditPwnedPasswordMatch(test.suffix, test.response) !== test.expected) {
+    failures.push('Pwned Passwords hash-suffix and padded-count boundary self-test failed.');
+    break;
+  }
+}
+report('Pwned Passwords suffix match and zero-count padding boundary self-tests', pwnedPasswordBoundaryTests.length);
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
