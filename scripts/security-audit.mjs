@@ -4035,6 +4035,32 @@ for (const test of privatePhotoUrlCases) {
 }
 report('Private journal photo signed-URL allow/deny boundary self-tests', privatePhotoUrlCases.length);
 
+const loginAvailabilityRequirements = [
+  {
+    label: 'keep the Login button enabled after a temporary Supabase initialisation failure',
+    check: app.includes("const canAttemptLogin = ready || label === 'Login';") &&
+      app.includes("setFloraLoginButtonState(false, 'Login');") &&
+      !app.includes("setFloraLoginButtonState(false, 'Sign-in unavailable');")
+  },
+  {
+    label: 'validate empty login fields before attempting an authentication request',
+    check: /if \(!email \|\| !password\) \{[\s\S]*?Please enter your email address and password\.[\s\S]*?if \(floraExplicitLoginInProgress\) return;[\s\S]*?if \(!supabaseClient\)/.test(app)
+  },
+  {
+    label: 'retry Supabase initialisation when the gardener submits the login form after startup failure',
+    check: app.includes('await waitForFloraStartup(initSupabaseClient(), 30000);') &&
+      app.includes('GROnote could not connect to the sign-in service. Please check your internet connection and try again.')
+  },
+  {
+    label: 'restore an enabled Login button after the initial startup timeout',
+    check: app.includes("if (!currentUser) setFloraLoginButtonState(!!supabaseClient, 'Login');")
+  }
+];
+for (const requirement of loginAvailabilityRequirements) {
+  if (!requirement.check) failures.push('Mobile login availability must ' + requirement.label + '.');
+}
+report('Mobile login readiness, retry and empty-field validation safeguards checked', loginAvailabilityRequirements.length);
+
 const authStorageChoiceRequirements = [
   {
     label: 'restore the Remember me preference from tab-scoped sessionStorage before creating the Supabase client',
