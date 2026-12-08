@@ -2157,15 +2157,7 @@ for (const requirement of welcomeEmailSecurityRequirements) {
 }
 report('Welcome-email identity, rate-limit, escaping and idempotency safeguards checked', welcomeEmailSecurityRequirements.length);
 
-for (const warning of warnings) console.warn('WARNING: ' + warning);
-if (failures.length) {
-  console.error('Security audit failures:');
-  for (const failure of failures) console.error('- ' + failure);
-  console.error('Security audit failed with ' + failures.length + ' issue(s).');
-  process.exitCode = 1;
-} else {
-  console.log('Security audit passed.');
-}
+
 
 
 
@@ -2280,3 +2272,85 @@ for (const requirement of usernamePasswordResetSecurityRequirements) {
   if (!requirement.check) failures.push('Username-password-reset endpoint must ' + requirement.label + '.');
 }
 report('Username password-reset redirect validation, enumeration resistance and rate limits checked', usernamePasswordResetSecurityRequirements.length);
+
+const adminUsersSecuritySource = read('supabase/functions/admin-users/index.ts');
+const adminUsersSecurityRequirements = [
+  {
+    label: 'restrict browser origins to the production GROnote application',
+    check: adminUsersSecuritySource.includes('const allowedOrigin = "https://gronote.pages.dev";') &&
+      adminUsersSecuritySource.includes('requestOrigin !== allowedOrigin')
+  },
+  {
+    label: 'verify the caller session with Supabase Auth before trusting administrator metadata',
+    check: adminUsersSecuritySource.includes('caller.auth.getUser(token)') &&
+      adminUsersSecuritySource.includes('if (authError || !user)') &&
+      adminUsersSecuritySource.includes('user.app_metadata?.role !== "admin"')
+  },
+  {
+    label: 'require verified MFA AAL2 when the administrator account has MFA enabled',
+    check: adminUsersSecuritySource.includes('gronote_user_has_verified_mfa') &&
+      adminUsersSecuritySource.includes('mfaLookupError') &&
+      adminUsersSecuritySource.includes('tokenClaims?.aal !== "aal2"')
+  },
+  {
+    label: 'apply a fail-closed rate limit scoped to the verified administrator account',
+    check: adminUsersSecuritySource.includes('"admin-api-user:" + user.id') &&
+      adminUsersSecuritySource.includes('p_max_attempts: 60') &&
+      adminUsersSecuritySource.includes('p_window_seconds: 900') &&
+      adminUsersSecuritySource.includes('if (rateError)') &&
+      adminUsersSecuritySource.includes('if (allowed !== true)')
+  },
+  {
+    label: 'bound and validate request bodies before dispatching administrator actions',
+    check: adminUsersSecuritySource.includes('readLimitedRequestBody(req, 16384)') &&
+      adminUsersSecuritySource.includes('requestBytes > maxBytes') &&
+      adminUsersSecuritySource.includes('JSON.parse(rawBody)')
+  },
+  {
+    label: 'prevent administrators from deleting their own account or another administrator',
+    check: adminUsersSecuritySource.includes('targetId === user.id') &&
+      adminUsersSecuritySource.includes('target.user.app_metadata?.role === "admin"')
+  },
+  {
+    label: 'remove account-owned storage files through the Storage API rather than direct storage table access',
+    check: adminUsersSecuritySource.includes('admin.storage.from(bucket)') &&
+      adminUsersSecuritySource.includes('await storage.remove(batch)') &&
+      !adminUsersSecuritySource.includes('.from("storage.objects")')
+  },
+  {
+    label: 'delete dependent account data before deleting the Auth identity',
+    check: adminUsersSecuritySource.includes('for (const table of ["feed_reminders", "plant_logs", "plants", "user_plant_locations", "gronote_usernames"])') &&
+      adminUsersSecuritySource.indexOf('for (const table of ["feed_reminders"') < adminUsersSecuritySource.indexOf('admin.auth.admin.deleteUser(targetId)')
+  },
+  {
+    label: 'validate administrator invitation redirects against the requesting application origin',
+    check: adminUsersSecuritySource.includes('target.origin !== appOrigin') &&
+      adminUsersSecuritySource.includes('target.searchParams.get("invite") !== "1"')
+  },
+  {
+    label: 'avoid returning raw provider, database or storage errors to the administrator client',
+    check: adminUsersSecuritySource.includes('The administrator request could not be completed. Please try again later.') &&
+      !adminUsersSecuritySource.includes('return reply({ error: error.message')
+  }
+];
+for (const requirement of adminUsersSecurityRequirements) {
+  if (!requirement.check) failures.push('Administrator endpoint must ' + requirement.label + '.');
+}
+report('Administrator endpoint authentication, MFA, rate-limit and destructive-action safeguards checked', adminUsersSecurityRequirements.length);
+
+// Keep the final failure gate at the end of this file: every audit section above
+// must contribute to the same failures array before the process exit code is set.
+const auditFinalization = "for (const warning of warnings) console.warn('WARNING: ' + warning);\nif (failures.length) {\n  console.error('Security audit failures:');\n  for (const failure of failures) console.error('- ' + failure);\n  console.error('Security audit failed with ' + failures.length + ' issue(s).');\n  process.exitCode = 1;\n} else {\n  console.log('Security audit passed.');\n}";
+if (!source.trimEnd().endsWith(auditFinalization)) {
+  failures.push('Security audit finalization must remain the final executable audit block.');
+}
+
+for (const warning of warnings) console.warn('WARNING: ' + warning);
+if (failures.length) {
+  console.error('Security audit failures:');
+  for (const failure of failures) console.error('- ' + failure);
+  console.error('Security audit failed with ' + failures.length + ' issue(s).');
+  process.exitCode = 1;
+} else {
+  console.log('Security audit passed.');
+}
