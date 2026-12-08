@@ -64,14 +64,14 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
     if (file === 'generate-pwa-icon.yml') {
       // The workflow itself gets no token scopes. Only the icon-rendering job
       // receives contents: write because it commits the generated PNG.
-      if (!/^permissions:\\s*\\{\\s*\\}\\s*$/m.test(source) ||
-          !/^  render-icon:\\n    permissions:\\n      contents:\\s*write\\s*$/m.test(source)) {
+      if (!/^permissions:\s*\{\s*\}\s*$/m.test(source) ||
+          !/^  render-icon:\n    permissions:\n      contents:\s*write\s*$/m.test(source)) {
         failures.push('PWA icon write access must be scoped only to the render-icon job.');
       }
     } else {
-      const permissionBlock = source.match(/^permissions:\\s*\\n((?:[ \\t]+[^\\n]*\\n)*)/m);
+      const permissionBlock = source.match(/^permissions:\s*\n((?:[ \t]+[^\n]*\n)*)/m);
       const permissionEntries = permissionBlock
-        ? [...permissionBlock[1].matchAll(/^\\s{2}([A-Za-z0-9_-]+):\\s*(read|write|none)\\s*$/gm)]
+        ? [...permissionBlock[1].matchAll(/^\s{2}([A-Za-z0-9_-]+):\s*(read|write|none)\s*$/gm)]
           .map(match => [match[1], match[2]])
         : [];
       if (permissionEntries.length !== 1 ||
