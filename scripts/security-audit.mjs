@@ -3151,6 +3151,66 @@ for (const test of mfaAssuranceBoundaryTests) {
 }
 report('MFA assurance missing, malformed and valid-level boundary self-tests', mfaAssuranceBoundaryTests.length);
 
+const authStateRaceRequirements = [
+  {
+    label: 'defer asynchronous auth-state work until Supabase releases its internal auth lock',
+    check: /supabaseClient\.auth\.onAuthStateChange\(\(event, session\) => \{[\s\S]*?setTimeout\(\(\) => \{[\s\S]*?\}\, 0\)/.test(app)
+  },
+  {
+    label: 'ignore queued INITIAL_SESSION events after authoritative startup restoration',
+    check: app.includes("if (event === 'INITIAL_SESSION') return;")
+  },
+  {
+    label: 'avoid overlapping the explicit login flow with duplicate SIGNED_IN auth-state processing',
+    check: app.includes('if (floraExplicitLoginInProgress && session?.user) return;')
+  },
+  {
+    label: 'invalidate previous async auth work and capture the incoming user id for each event',
+    check: app.includes('const restoreGeneration = ++floraAuthRestoreGeneration;') &&
+      app.includes('const restoringUserId = session?.user?.id || null;')
+  },
+  {
+    label: 'reject unverified email sessions before MFA checks and account activation',
+    check: /if \(!isGROnoteEmailVerified\(session\.user\)\)\s*\{\s*await supabaseClient\.auth\.signOut\(\{ scope: 'local' \}\);\s*return;\s*\}[\s\S]*?const mfaOk = await ensureGROnoteMfaVerified\(\);[\s\S]*?currentUser = session\.user;/.test(app)
+  },
+  {
+    label: 'guard foreground and background cloud results against stale auth generations and changed users',
+    check: count(app, /restoreGeneration !== floraAuthRestoreGeneration \|\| currentUser\?\.id !== restoringUserId/g) >= 2
+  },
+  {
+    label: 'clear the previous account state, realtime channel and visible plant list on signed-out events',
+    check: /stopGROnoteIdleProtection\(\);\s*currentUser = null;\s*resetFloraAccountStateForSignedOut\(\);[\s\S]*?supabaseClient\.removeChannel\(plantLocationsRealtimeChannel\)[\s\S]*?plants = \[\];[\s\S]*?renderPlants\(\);\s*updateAuthUI\(false\)/.test(app)
+  },
+  {
+    label: 'keep invitation auth-state events isolated from normal gardener data loading',
+    check: /if \(isFloraInviteFlow\) \{[\s\S]*?showFloraInviteSessionState\(session\);\s*return;\s*\}[\s\S]*?if \(session && session\.user\)/.test(app)
+  },
+  {
+    label: 'catch deferred auth-state processing errors without leaving rejected promises unhandled',
+    check: app.includes("})().catch(error => console.error('GROnote auth-state processing failed:', error));")
+  }
+];
+for (const requirement of authStateRaceRequirements) {
+  if (!requirement.check) failures.push('Supabase auth-state race protection must ' + requirement.label + '.');
+}
+report('Supabase auth-state concurrency, user isolation and sign-out safeguards checked', authStateRaceRequirements.length);
+
+const authGenerationBoundaryTests = [
+  { activeGeneration: 4, resultGeneration: 4, activeUser: 'user-a', resultUser: 'user-a', current: true },
+  { activeGeneration: 5, resultGeneration: 4, activeUser: 'user-a', resultUser: 'user-a', current: false },
+  { activeGeneration: 4, resultGeneration: 4, activeUser: 'user-b', resultUser: 'user-a', current: false },
+  { activeGeneration: 6, resultGeneration: 6, activeUser: null, resultUser: null, current: true }
+];
+const authResultIsCurrent = test =>
+  test.activeGeneration === test.resultGeneration && test.activeUser === test.resultUser;
+for (const test of authGenerationBoundaryTests) {
+  if (authResultIsCurrent(test) !== test.current) {
+    failures.push('Supabase auth-generation boundary self-test failed.');
+    break;
+  }
+}
+report('Supabase auth-generation and account-switch race boundary self-tests', authGenerationBoundaryTests.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
