@@ -1889,6 +1889,9 @@
         function isGROnotePasswordStrong(password) {
             return Object.values(getFloraInvitePasswordRules(String(password || ''))).every(Boolean);
         }
+        // Supabase's native leaked-password protection is plan-gated. This free-tier
+        // defense-in-depth check uses HIBP k-anonymity: only a five-character hash
+        // prefix leaves the browser; the password and full hash stay local.
         function isGROnotePasswordHashLeaked(expectedSuffix, rangeResponse) {
             const expected = String(expectedSuffix || '').trim().toUpperCase();
             if (!/^[0-9A-F]{35}$/.test(expected)) throw new Error('Password security check returned invalid data.');
