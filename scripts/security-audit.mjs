@@ -86,6 +86,11 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
           !/^  render-icon:\n    if:\s*github\.ref == ['"]refs\/heads\/main['"]\s*\n    permissions:\n      contents:\s*write\s*$/m.test(source)) {
         failures.push('PWA icon write access must be scoped to the render-icon job on main only.');
       }
+      if (!fs.existsSync(path.join(root, 'tools/pwa-icon/package-lock.json')) ||
+          !source.includes('npm ci --ignore-scripts --no-audit --no-fund --prefix tools/pwa-icon') ||
+          source.includes('npm install --package-lock-only')) {
+        failures.push('PWA icon workflow must install only from its committed lockfile and must not regenerate dependencies dynamically.');
+      }
     } else {
       const permissionBlock = source.match(/^permissions:\s*\n((?:[ \t]+[^\n]*\n)*)/m);
       const permissionEntries = permissionBlock
