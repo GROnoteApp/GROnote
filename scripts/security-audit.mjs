@@ -3881,7 +3881,7 @@ const compromisedPasswordRequirements = [
     label: 'hash proposed passwords locally and send only the first five SHA-1 characters to the free Pwned Passwords range API',
     check: app.includes("window.crypto.subtle.digest('SHA-1'") &&
       app.includes("https://api.pwnedpasswords.com/range/' + hash.slice(0, 5)") &&
-      !app.includes('api.pwnedpasswords.com/range/' + hash)
+      !app.includes("range/' + hash)")
   },
   {
     label: 'use padded k-anonymity requests without credentials, referrers or cache reuse',
@@ -3899,7 +3899,7 @@ const compromisedPasswordRequirements = [
     label: 'screen invitation, password reset and password-change submissions before calling Supabase Auth',
     check: app.includes('await checkGROnotePasswordNotLeaked(password)') &&
       app.includes('await checkGROnotePasswordNotLeaked(newPassword)') &&
-      count(app, /await checkGROnotePasswordNotLeaked\\(/g) >= 3
+      app.split('await checkGROnotePasswordNotLeaked(').length - 1 >= 3
   },
   {
     label: 'keep the Pwned Passwords API in both matching CSP connect-src policies',
@@ -3913,14 +3913,14 @@ for (const requirement of compromisedPasswordRequirements) {
 report('Compromised-password k-anonymity screening and CSP safeguards checked', compromisedPasswordRequirements.length);
 
 const pwnedPasswordBoundaryTests = [
-  { suffix: 'A'.repeat(35), response: 'A'.repeat(35) + ':1\\r\\n' + 'B'.repeat(35) + ':0', expected: true },
-  { suffix: 'A'.repeat(35), response: 'A'.repeat(35) + ':0\\r\\n' + 'B'.repeat(35) + ':2', expected: false },
-  { suffix: 'C'.repeat(35), response: 'A'.repeat(35) + ':8\\r\\n' + 'B'.repeat(35) + ':0', expected: false },
+  { suffix: 'A'.repeat(35), response: 'A'.repeat(35) + ':1\n' + 'B'.repeat(35) + ':0', expected: true },
+  { suffix: 'A'.repeat(35), response: 'A'.repeat(35) + ':0\n' + 'B'.repeat(35) + ':2', expected: false },
+  { suffix: 'C'.repeat(35), response: 'A'.repeat(35) + ':8\n' + 'B'.repeat(35) + ':0', expected: false },
   { suffix: 'a'.repeat(35), response: 'A'.repeat(35) + ':4', expected: true }
 ];
 const auditPwnedPasswordMatch = (expectedSuffix, rangeResponse) => {
   const expected = String(expectedSuffix || '').trim().toUpperCase();
-  return String(rangeResponse || '').split(/\\r?\\n/).some(line => {
+  return String(rangeResponse || '').split('\n').some(line => {
     const separator = line.indexOf(':');
     return separator >= 0 && line.slice(0, separator).trim().toUpperCase() === expected &&
       Number(line.slice(separator + 1).trim()) > 0;
