@@ -648,9 +648,21 @@ if (!hsts) {
   failures.push('Strict-Transport-Security must set max-age to at least 31536000 seconds.');
 }
 const permissionsPolicy = getHeader('Permissions-Policy');
-for (const requiredPolicy of ['camera=(self)', 'geolocation=(self)', 'microphone=()']) {
-  if (!permissionsPolicy.split(',').some(value => value.trim().toLowerCase() === requiredPolicy)) {
+const configuredPermissions = permissionsPolicy.split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
+for (const requiredPolicy of ['camera=(self)', 'geolocation=(self)', 'microphone=()', 'clipboard-read=()', 'clipboard-write=(self)']) {
+  if (!configuredPermissions.includes(requiredPolicy)) {
     failures.push('Permissions-Policy must explicitly include ' + requiredPolicy + '.');
+  }
+}
+const disabledBrowserCapabilities = [
+  'accelerometer=()', 'ambient-light-sensor=()', 'autoplay=()', 'battery=()', 'bluetooth=()',
+  'browsing-topics=()', 'display-capture=()', 'encrypted-media=()', 'gamepad=()', 'gyroscope=()',
+  'hid=()', 'idle-detection=()', 'magnetometer=()', 'midi=()', 'payment=()',
+  'screen-wake-lock=()', 'serial=()', 'speaker-selection=()', 'usb=()', 'xr-spatial-tracking=()'
+];
+for (const disabledCapability of disabledBrowserCapabilities) {
+  if (!configuredPermissions.includes(disabledCapability)) {
+    failures.push('Permissions-Policy must disable unused browser capability ' + disabledCapability + '.');
   }
 }
 
