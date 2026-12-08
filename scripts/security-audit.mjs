@@ -94,6 +94,33 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
   report('GitHub Actions dependencies pinned', checkedWorkflowActions);
 }
 
+const dependencyUpdateConfig = read('.github/dependabot.yml');
+const githubActionsDependabotSection = dependencyUpdateConfig.split('- package-ecosystem: github-actions')[1]?.split('- package-ecosystem: npm')[0] || '';
+const npmDependabotSection = dependencyUpdateConfig.split('- package-ecosystem: npm')[1] || '';
+const dependabotRequirements = [
+  {
+    label: 'enable scheduled GitHub Actions dependency updates targeting main',
+    check: githubActionsDependabotSection.includes('target-branch: main') &&
+      githubActionsDependabotSection.includes('interval: weekly') &&
+      githubActionsDependabotSection.includes('open-pull-requests-limit: 5')
+  },
+  {
+    label: 'enable scheduled npm dependency updates targeting main',
+    check: npmDependabotSection.includes('target-branch: main') &&
+      npmDependabotSection.includes('interval: weekly') &&
+      npmDependabotSection.includes('open-pull-requests-limit: 5')
+  },
+  {
+    label: 'schedule dependency updates in the configured Europe/London timezone',
+    check: githubActionsDependabotSection.includes('timezone: Europe/London') &&
+      npmDependabotSection.includes('timezone: Europe/London')
+  }
+];
+for (const requirement of dependabotRequirements) {
+  if (!requirement.check) failures.push('Dependabot must ' + requirement.label + '.');
+}
+report('Weekly npm and GitHub Actions dependency update safeguards checked', dependabotRequirements.length);
+
 const html = read('index.html');
 const app = read('app.js');
 const journalEvents = read('scripts/journal-events.js');
