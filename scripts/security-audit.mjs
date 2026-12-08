@@ -809,6 +809,40 @@ if (!welcomeEmailSource.includes('"Cache-Control": "no-store"') ||
 }
 report('Welcome email response no-store headers checked', 1);
 
+const welcomeEmailPrivilegeRequirements = [
+  {
+    label: 'verify the bearer session against the Supabase Auth user endpoint',
+    check: welcomeEmailSource.includes('/auth/v1/user') &&
+      welcomeEmailSource.includes('Authorization: authorization')
+  },
+  {
+    label: 'derive the recipient email from the verified account rather than request data',
+    check: welcomeEmailSource.includes('const email = typeof user.email === "string" ? user.email : "";') &&
+      !welcomeEmailSource.includes('body.email')
+  },
+  {
+    label: 'apply a per-account rate limit before sending email',
+    check: welcomeEmailSource.includes('adminClient.rpc("consume_edge_rate_limit"') &&
+      welcomeEmailSource.indexOf('adminClient.rpc("consume_edge_rate_limit"') <
+      welcomeEmailSource.indexOf('fetch("https://api.resend.com/emails"')
+  },
+  {
+    label: 'fail closed when rate-limit evaluation fails or rejects the request',
+    check: welcomeEmailSource.includes('if (rateError)') &&
+      welcomeEmailSource.includes('if (allowed !== true)')
+  },
+  {
+    label: 'use a stable idempotency key to prevent duplicate welcome emails',
+    check: welcomeEmailSource.includes('welcome-email/\${user.id}')
+  }
+];
+for (const requirement of welcomeEmailPrivilegeRequirements) {
+  if (!requirement.check) {
+    failures.push('Welcome email endpoint must ' + requirement.label + '.');
+  }
+}
+report('Welcome email authenticated-recipient, rate-limit and idempotency checks', welcomeEmailPrivilegeRequirements.length);
+
 const outdoorWeatherSource = read('supabase/functions/weekly-outdoor-weather/index.ts');
 if (!outdoorWeatherSource.includes('const jsonNoStore =') ||
     !outdoorWeatherSource.includes('"Cache-Control": "no-store"') ||
