@@ -3407,6 +3407,58 @@ for (const test of privatePhotoUrlCases) {
 }
 report('Private journal photo signed-URL allow/deny boundary self-tests', privatePhotoUrlCases.length);
 
+const authStorageChoiceRequirements = [
+  {
+    label: 'restore the Remember me preference from tab-scoped sessionStorage before creating the Supabase client',
+    check: /const rememberMeInput = document\.getElementById\('auth-remember-me'\);[\s\S]*?const savedRememberChoice = window\.sessionStorage\.getItem\('flora_remember_me'\);[\s\S]*?rememberMeInput\.checked = savedRememberChoice !== 'false';[\s\S]*?window\.supabase\.createClient/.test(app)
+  },
+  {
+    label: 'persist changes to the Remember me preference only in sessionStorage',
+    check: app.includes("window.sessionStorage.setItem('flora_remember_me', rememberMeInput.checked ? 'true' : 'false')")
+  },
+  {
+    label: 'read Supabase sessions from sessionStorage when Remember me is unchecked',
+    check: app.includes("getItem: (key) => (rememberMeInput?.checked === false ? window.sessionStorage : window.localStorage).getItem(key)")
+  },
+  {
+    label: 'write Supabase sessions to the same storage selected for reads',
+    check: app.includes("setItem: (key, value) => (rememberMeInput?.checked === false ? window.sessionStorage : window.localStorage).setItem(key, value)")
+  },
+  {
+    label: 'remove the session key from both storage areas on sign-out or token removal',
+    check: /removeItem: \(key\) => \{\s*window\.localStorage\.removeItem\(key\);\s*window\.sessionStorage\.removeItem\(key\);/.test(app)
+  },
+  {
+    label: 'isolate invitation and recovery flows with a separate Supabase auth storage key',
+    check: app.includes("storageKey: 'flora-invite-auth-token'") &&
+      app.includes('{ auth: { storage: floraLoginStorage } }')
+  },
+  {
+    label: 'use the same Remember me-selected storage for offline session recovery',
+    check: app.includes("const offlineSessionStorage = document.getElementById('auth-remember-me')?.checked === false ? window.sessionStorage : window.localStorage;") &&
+      app.includes("offlineSessionStorage.getItem('sb-symklyxbcztdsmktvhgj-auth-token')")
+  }
+];
+for (const requirement of authStorageChoiceRequirements) {
+  if (!requirement.check) failures.push('Remember me session persistence must ' + requirement.label + '.');
+}
+report('Remember me session storage selection and cleanup safeguards checked', authStorageChoiceRequirements.length);
+
+const rememberMeStorageTests = [
+  { rememberMe: false, read: 'sessionStorage', write: 'sessionStorage' },
+  { rememberMe: true, read: 'localStorage', write: 'localStorage' },
+  { rememberMe: null, read: 'localStorage', write: 'localStorage' }
+];
+const selectedAuthStorage = rememberMe => rememberMe === false ? 'sessionStorage' : 'localStorage';
+for (const test of rememberMeStorageTests) {
+  if (selectedAuthStorage(test.rememberMe) !== test.read ||
+      selectedAuthStorage(test.rememberMe) !== test.write) {
+    failures.push('Remember me storage selection boundary self-test failed.');
+    break;
+  }
+}
+report('Remember me persistent and tab-only storage boundary self-tests', rememberMeStorageTests.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
