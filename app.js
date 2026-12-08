@@ -707,13 +707,50 @@
             }
         }
 
+        // If the primary deferred CDN script is unavailable, retry the pinned SDK from
+        // Supabase's documented alternate CDN before declaring sign-in unavailable.
+        async function ensureSupabaseSdk() {
+            if (window.supabase && typeof window.supabase.createClient === 'function') return true;
+            await new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://unpkg.com/@supabase/supabase-js@2.120.0';
+                script.async = true;
+                script.crossOrigin = 'anonymous';
+                const timeoutId = window.setTimeout(() => {
+                    script.onload = null;
+                    script.onerror = null;
+                    script.remove();
+                    reject(new Error('Supabase SDK fallback timed out'));
+                }, 12000);
+                script.onload = () => {
+                    window.clearTimeout(timeoutId);
+                    if (window.supabase && typeof window.supabase.createClient === 'function') resolve();
+                    else reject(new Error('Supabase SDK fallback did not expose createClient'));
+                };
+                script.onerror = () => {
+                    window.clearTimeout(timeoutId);
+                    reject(new Error('Supabase SDK fallback failed to load'));
+                };
+                document.head.appendChild(script);
+            });
+            return true;
+        }
+
         // Initialize Supabase Client using the shared app configuration.
         // Visitors do not need to enter or save project credentials themselves.
         async function initSupabaseClient() {
             const url = FLORA_SUPABASE_CONFIG.url || appSettings.supabaseUrl || '';
             const key = FLORA_SUPABASE_CONFIG.publishableKey || appSettings.supabaseKey || '';
 
-            if (url && key && window.supabase) {
+            if (url && key && (!window.supabase || typeof window.supabase.createClient !== 'function')) {
+                try {
+                    await ensureSupabaseSdk();
+                } catch (sdkLoadError) {
+                    console.error('GROnote could not load the Supabase SDK from the primary or fallback CDN:', sdkLoadError);
+                }
+            }
+
+            if (url && key && window.supabase && typeof window.supabase.createClient === 'function') {
                 try {
                     // Use a separate auth storage namespace for invitation/recovery links.
                     // This prevents an already signed-in administrator session on this browser from

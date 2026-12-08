@@ -765,7 +765,7 @@ requireCspSource('object-src', "'none'");
 requireCspSource('base-uri', "'self'");
 requireCspSource('form-action', "'self'");
 requireCspSource('script-src', "'self'");
-const allowedScriptSources = ["'self'", 'https://cdn.jsdelivr.net'];
+const allowedScriptSources = ["'self'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'];
 const exactCspSourceAllowlist = {
   'style-src': ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
   'font-src': ["'self'", 'data:', 'https://cdnjs.cloudflare.com'],
@@ -799,7 +799,7 @@ for (const [directive, allowedSources] of Object.entries(exactCspSourceAllowlist
 const configuredScriptSources = cspDirectives.get('script-src') || [];
 if (configuredScriptSources.length !== allowedScriptSources.length ||
     !allowedScriptSources.every(source => configuredScriptSources.includes(source))) {
-  failures.push("CSP script-src must contain only 'self' and the approved jsDelivr origin.");
+  failures.push("CSP script-src must contain only 'self' and the two pinned Supabase CDN origins.");
 }
 
 requireCspSource('frame-src', "'none'");
@@ -1607,7 +1607,8 @@ const expectedServiceWorkerCdnUrls = [
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-solid-900.woff2',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-regular-400.woff2',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-brands-400.woff2',
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0'
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0',
+  'https://unpkg.com/@supabase/supabase-js@2.120.0'
 ];
 if (!appShellBlock) failures.push('Service worker APP_SHELL resource list could not be audited.');
 if (!cacheAllowlistBlock) failures.push('Service worker exact CDN cache allowlist could not be audited.');
@@ -1615,7 +1616,7 @@ const sameStringSet = (actual, expected) =>
   actual.length === expected.length && new Set(actual).size === actual.length &&
   expected.every(value => actual.includes(value));
 if (!sameStringSet(appShellExternalUrls, expectedServiceWorkerCdnUrls)) {
-  failures.push('Service worker APP_SHELL must contain only the five reviewed, exact external CDN asset URLs.');
+  failures.push('Service worker APP_SHELL must contain only the six reviewed, exact external CDN asset URLs.');
 }
 if (!sameStringSet(serviceWorkerCdnAllowlist, expectedServiceWorkerCdnUrls)) {
   failures.push('Service worker CDN cache allowlist must exactly match the reviewed APP_SHELL CDN assets.');
