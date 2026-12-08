@@ -1758,6 +1758,47 @@ for (const endpoint of cronGatewayCredentialRequirements) {
 }
 report('Supabase gateway JWT exemptions and dedicated cron credentials checked', cronGatewayCredentialRequirements.length + 1);
 
+const interactiveCorsRequirements = [
+  {
+    name: 'admin-users',
+    source: read('supabase/functions/admin-users/index.ts'),
+    checks: [
+      'const allowedOrigin = "https://gronote.pages.dev";',
+      'if (requestOrigin && requestOrigin !== allowedOrigin)',
+      '"Access-Control-Allow-Origin": allowedOrigin',
+      '"Vary": "Origin"'
+    ]
+  },
+  {
+    name: 'send-app-feedback',
+    source: read('supabase/functions/send-app-feedback/index.ts'),
+    checks: [
+      'const allowedOrigin = "https://gronote.pages.dev";',
+      'const corsHeadersFor = (origin: string | null) => ({',
+      'if (requestOrigin && requestOrigin !== allowedOrigin)',
+      '"Access-Control-Allow-Origin": allowedOrigin',
+      '"Vary": "Origin"'
+    ]
+  },
+  {
+    name: 'send-welcome-email',
+    source: read('supabase/functions/send-welcome-email/index.ts'),
+    checks: [
+      'const allowedOrigin = "https://gronote.pages.dev";',
+      'if (origin && origin !== allowedOrigin)',
+      '"Access-Control-Allow-Origin": allowedOrigin',
+      '"Vary": "Origin"'
+    ]
+  }
+];
+for (const endpoint of interactiveCorsRequirements) {
+  if (endpoint.checks.some(check => !endpoint.source.includes(check)) ||
+      endpoint.source.includes('"Access-Control-Allow-Origin": "*"')) {
+    failures.push('Interactive Edge Function must restrict browser CORS to the production GROnote origin: ' + endpoint.name + '.');
+  }
+}
+report('Administrator, feedback and welcome-email CORS origin restrictions checked', interactiveCorsRequirements.length);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
