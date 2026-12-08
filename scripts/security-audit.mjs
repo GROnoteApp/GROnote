@@ -2226,7 +2226,7 @@ const emailSideEffectSessionRequirements = [
   {
     label: 'fail closed when the feedback session validation service is unavailable',
     check: feedbackFunction.includes('if (sessionCheckError)') &&
-      feedbackFunction.includes('Feedback active-session check failed:')
+      feedbackFunction.includes('Feedback active-session check failed. Error code:')
   },
   {
     label: 'fail closed when the welcome email session validation service is unavailable',
