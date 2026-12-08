@@ -43,11 +43,11 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
   let checkedWorkflowActions = 0;
   for (const file of workflowFiles) {
     const source = fs.readFileSync(path.join(workflowDirectory, file), 'utf8');
-    const jobsSectionStart = source.indexOf('\njobs:\\n');
+    const jobsSectionStart = source.indexOf('\njobs:\n');
     if (jobsSectionStart < 0) {
       failures.push('GitHub Actions workflow must declare jobs: ' + file);
     } else {
-      const jobsSource = source.slice(jobsSectionStart + '\njobs:\\n'.length);
+      const jobsSource = source.slice(jobsSectionStart + '\njobs:\n'.length);
       const jobStarts = [...jobsSource.matchAll(/^  ([A-Za-z0-9_-]+):\s*$/gm)];
       if (!jobStarts.length) failures.push('GitHub Actions workflow must define at least one job: ' + file);
       for (let jobIndex = 0; jobIndex < jobStarts.length; jobIndex++) {
