@@ -1310,7 +1310,7 @@ const scheduledEndpointRequirements = [
     source: scheduledOutdoorWeatherSource,
     requirements: [
       ['reject browser-originated requests', 'if (req.headers.has("Origin"))'],
-      ['accept POST requests only', 'if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });'],
+      ['accept POST requests only', 'if (req.method !== "POST") return jsonNoStore({ error: "Method not allowed" }, 405);'],
       ['require its dedicated cron secret', 'auth !== "Bearer " + cronSecret'],
       ['load a dedicated secret from the server environment', 'Deno.env.get("FLORA_CRON_SECRET")'],
       ['reject missing or weak cron secrets before creating the service client', 'if (!url || !serviceKey || !cronSecret || cronSecret.length < 32)'],
