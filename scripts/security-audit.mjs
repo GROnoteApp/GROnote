@@ -855,7 +855,7 @@ const edgeFunctionDependencyFiles = [
   'supabase/functions/weekly-govee-summary/index.ts'
 ];
 const isPinnedEdgeSupabaseVersion = (version) =>
-  /^\d+\.\d+\.\d+$/.test(version) && version === (supabaseVersion?.[1] || '');
+  /^\d+\.\d+\.\d+$/.test(version) && version === supabaseVersion;
 for (const file of edgeFunctionDependencyFiles) {
   const fullPath = path.join(root, file);
   if (!fs.existsSync(fullPath)) {
@@ -1727,6 +1727,12 @@ const resolveLocalScriptReference = (ref) => {
     return { error: 'invalid local path' };
   }
   const normalized = relative.replace(/^\.\//, '').replace(/^\//, '');
+  // The SDK URL is a Pages Function route, not a static file. Resolve it to
+  // the exact function source so the normal local-reference audit still checks it.
+  if (normalized === 'vendor/supabase-sdk') {
+    const functionPath = 'functions/vendor/supabase-sdk.js';
+    return { relative: functionPath, resolved: path.join(root, functionPath) };
+  }
   const resolved = path.resolve(root, normalized);
   const relativeToRoot = path.relative(root, resolved);
   if (!relativeToRoot || relativeToRoot === '..' ||
