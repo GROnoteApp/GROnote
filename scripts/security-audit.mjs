@@ -1883,6 +1883,40 @@ for (const requirement of adminUserListRequirements) {
 }
 report('Administrator user-list data minimization checks', adminUserListRequirements.length);
 
+const weeklyOutdoorWeatherOwnershipSource = read('supabase/functions/weekly-outdoor-weather/index.ts');
+const weeklyOutdoorWeatherOwnershipRequirements = [
+  {
+    label: 'load user-owned growing locations with their owner IDs',
+    check: weeklyOutdoorWeatherOwnershipSource.includes('.from("user_plant_locations").select("user_id, locations")')
+  },
+  {
+    label: 'load plants separately for each location owner',
+    check: weeklyOutdoorWeatherOwnershipSource.includes('.from("plants").select("id, name, location").eq("user_id", row.user_id)')
+  },
+  {
+    label: 'include only outdoor locations with stored coordinates',
+    check: weeklyOutdoorWeatherOwnershipSource.includes('types[name] === "outdoor"') &&
+      weeklyOutdoorWeatherOwnershipSource.includes('coords[name]?.latitude != null && coords[name]?.longitude != null')
+  },
+  {
+    label: 'validate coordinates before requesting archived weather',
+    check: weeklyOutdoorWeatherOwnershipSource.includes('Number.isFinite(latitude) || !Number.isFinite(longitude)')
+  },
+  {
+    label: 'write each generated journal entry to the same plant owner',
+    check: weeklyOutdoorWeatherOwnershipSource.includes('plant_id: plant.id, user_id: row.user_id')
+  },
+  {
+    label: 'use the fixed Open-Meteo archive endpoint and stable upsert IDs',
+    check: weeklyOutdoorWeatherOwnershipSource.includes('new URL("https://archive-api.open-meteo.com/v1/archive")') &&
+      weeklyOutdoorWeatherOwnershipSource.includes('upsert(records, { onConflict: "id" })')
+  }
+];
+for (const requirement of weeklyOutdoorWeatherOwnershipRequirements) {
+  if (!requirement.check) failures.push('Weekly outdoor-weather summary must ' + requirement.label + '.');
+}
+report('Weekly outdoor-weather per-user data boundaries checked', weeklyOutdoorWeatherOwnershipRequirements.length);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
