@@ -2032,6 +2032,36 @@ if (photoOwnerScopeOccurrences < 5 || photoBucketScopeOccurrences < 5) {
 }
 report('Journal photo Storage per-user bucket and policy boundaries checked', journalPhotoStoragePolicies.length + 2);
 
+const journalPhotoBucketSetup = read('supabase-journal-photo-sync.sql');
+const journalPhotoBucketRequirements = [
+  {
+    label: 'create or update the journal-photos bucket as private',
+    check: journalPhotoBucketSetup.includes("'journal-photos',\n  'journal-photos',\n  false,") &&
+      journalPhotoBucketSetup.includes('set public = false,')
+  },
+  {
+    label: 'limit each uploaded journal photo to 10 MiB',
+    check: journalPhotoBucketSetup.includes('10485760') &&
+      journalPhotoBucketSetup.includes('file_size_limit = 10485760')
+  },
+  {
+    label: 'allow only JPEG uploads in the journal photo bucket',
+    check: journalPhotoBucketSetup.includes("array['image/jpeg']") &&
+      journalPhotoBucketSetup.includes("allowed_mime_types = array['image/jpeg']")
+  },
+  {
+    label: 'avoid making the journal photo bucket public or allowing wildcard MIME types',
+    check: !/public\s*=\s*true/i.test(journalPhotoBucketSetup) &&
+      !journalPhotoBucketSetup.includes("array['*/*']")
+  }
+];
+for (const requirement of journalPhotoBucketRequirements) {
+  if (!requirement.check) failures.push('Journal photo bucket configuration must ' + requirement.label + '.');
+}
+report('Private journal-photo bucket size and MIME restrictions checked', journalPhotoBucketRequirements.length);
+
+
+
 const adminUserListRequirements = [
   {
     label: 'map Auth user records to an explicit response allowlist',
