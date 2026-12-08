@@ -711,6 +711,37 @@ for (const requirement of feedbackPrivilegeRequirements) {
 }
 report('Feedback authentication and pre-body rate-limit controls checked', feedbackPrivilegeRequirements.length);
 
+const feedbackScreenshotRequirements = [
+  {
+    label: 'allow only PNG, JPEG and WebP screenshot content types',
+    check: feedbackPrivilegeSource.includes('new Set(["image/png", "image/jpeg", "image/webp"])')
+  },
+  {
+    label: 'enforce the five-megabyte decoded screenshot limit',
+    check: feedbackPrivilegeSource.includes('const maxScreenshotBytes = 5 * 1024 * 1024') &&
+      feedbackPrivilegeSource.includes('if (decodedBytes > maxScreenshotBytes)')
+  },
+  {
+    label: 'validate base64 data and decode it before attachment creation',
+    check: feedbackPrivilegeSource.includes('/^[A-Za-z0-9+/]+={0,2}$/') &&
+      feedbackPrivilegeSource.includes('decoded = atob(content)')
+  },
+  {
+    label: 'match the declared image type against the actual file signature',
+    check: feedbackPrivilegeSource.includes('signature.slice(0, 8).join(",") === "137,80,78,71,13,10,26,10"') &&
+      feedbackPrivilegeSource.includes('signature[0] === 255 && signature[1] === 216 && signature[2] === 255') &&
+      feedbackPrivilegeSource.includes('signature.slice(8, 12).join(",") === "87,69,66,80"')
+  },
+  {
+    label: 'sanitize screenshot filenames before sending attachments',
+    check: feedbackPrivilegeSource.includes('rawFilename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120)')
+  }
+];
+for (const requirement of feedbackScreenshotRequirements) {
+  if (!requirement.check) failures.push('Feedback screenshot handling must ' + requirement.label + '.');
+}
+report('Feedback screenshot type, size, signature and filename validation checks', feedbackScreenshotRequirements.length);
+
 const smallBodyLimitFiles = [
   'supabase/functions/username-login/index.ts',
   'supabase/functions/username-password-reset/index.ts'
