@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gronote-shell-v145';
+const CACHE_NAME = 'gronote-shell-v146';
 const APP_SHELL = [
     './',
     './index.html',
@@ -120,6 +120,22 @@ const isSafePublicLibraryResponse = (response, requestedUrl) => {
     }
 };
 
+const isApprovedAppShellRequest = (candidate) => {
+    try {
+        const candidateUrl = new URL(candidate.url);
+        if (candidateUrl.origin !== self.location.origin) return false;
+        if (candidate.mode === 'navigate') {
+            return !candidateUrl.search && (candidateUrl.pathname === '/' || candidateUrl.pathname === '/index.html');
+        }
+        return APP_SHELL.some(resource => {
+            const approvedUrl = new URL(resource, self.location.href);
+            return approvedUrl.origin === self.location.origin && approvedUrl.href === candidateUrl.href;
+        });
+    } catch {
+        return false;
+    }
+};
+
 self.addEventListener('fetch', event => {
     const request = event.request;
     if (request.method !== 'GET') return;
@@ -144,6 +160,9 @@ self.addEventListener('fetch', event => {
     // they may contain account-specific data and are not part of the offline app shell.
     // Only navigations and browser-loaded static assets are eligible for shell caching.
     if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;
+
+    // Only cache exact same-origin app-shell resources; never cache query-bearing navigations.
+    if (isAppOrigin && !isApprovedAppShellRequest(request)) return;
 
     // Always prefer the network for the app shell and same-origin files so a normal
     // refresh receives the latest deployed HTML, JavaScript and CSS. Use cache only offline.
