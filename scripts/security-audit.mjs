@@ -914,6 +914,12 @@ const feedReminderIntegrityRequirements = [
     check: feedReminderSource.includes(String.raw`value.replace(/[\x00-\x1F\x7F]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);`) &&
       feedReminderSource.includes('subject: sanitizeEmailSubject(emailTemplate.subject_template.replaceAll("{{plant_name}}", String(reminder.plant_name || "your plant")))') &&
       feedReminderSource.includes('|| "GROnote feed reminder"')
+  },
+  {
+    label: 'use a stable reminder-and-scheduled-occurrence idempotency key for email retries',
+    check: feedReminderSource.includes('"Idempotency-Key": `feed-reminder/${reminder.id}/${reminder.scheduled_at}`') &&
+      feedReminderSource.includes('method: "POST"') &&
+      feedReminderSource.includes('headers: {')
   }
 ];
 for (const requirement of feedReminderIntegrityRequirements) {

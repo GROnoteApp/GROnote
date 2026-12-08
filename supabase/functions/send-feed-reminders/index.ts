@@ -86,7 +86,13 @@ Deno.serve(async (req: Request) => {
 
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+        // The scheduled timestamp distinguishes recurring occurrences while
+        // keeping retries of the same reminder delivery idempotent.
+        "Idempotency-Key": `feed-reminder/${reminder.id}/${reminder.scheduled_at}`,
+      },
       body: JSON.stringify({
         from: "GROnote Feed Reminders <feedback@mail.gronote.co.uk>",
         to: [to],
