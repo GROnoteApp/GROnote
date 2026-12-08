@@ -1585,6 +1585,70 @@ report('Exact local JavaScript offline cache URLs checked', localScriptRefs.filt
 
 
 
+const activeSessionMfaMigration = read('supabase/migrations/20261208123600_reconcile_active_session_mfa_rls_guard.sql');
+const activeSessionMfaRequirements = [
+  {
+    label: 'define the session guard as a stable security-definer function with an empty search path',
+    check: /create\\s+or\\s+replace\\s+function\\s+private\\.gronote_session_security_ok\\s*\\(\\s*\\)\\s+returns\\s+boolean\\s+language\\s+plpgsql\\s+stable\\s+security\\s+definer\\s+set\\s+search_path\\s*=\\s*''/i.test(activeSessionMfaMigration)
+  },
+  {
+    label: 'derive the user identity from the verified JWT using auth.uid()',
+    check: activeSessionMfaMigration.includes('v_user_id := auth.uid();') &&
+      activeSessionMfaMigration.includes('v_claims := auth.jwt();') &&
+      activeSessionMfaMigration.includes('if v_user_id is null then')
+  },
+  {
+    label: 'require the account email to be verified before allowing data access',
+    check: activeSessionMfaMigration.includes('u.email_confirmed_at is not null')
+  },
+  {
+    label: 'require a JWT session ID that belongs to the authenticated user and still exists',
+    check: activeSessionMfaMigration.includes("v_session_id := nullif(v_claims ->> 'session_id', '')::uuid;") &&
+      activeSessionMfaMigration.includes('from auth.sessions s') &&
+      activeSessionMfaMigration.includes('s.id = v_session_id') &&
+      activeSessionMfaMigration.includes('s.user_id = v_user_id')
+  },
+  {
+    label: 'require AAL2 whenever the user has a verified MFA factor',
+    check: activeSessionMfaMigration.includes("f.status = 'verified'") &&
+      activeSessionMfaMigration.includes("coalesce(v_claims ->> 'aal', 'aal1') <> 'aal2'")
+  },
+  {
+    label: 'keep the private schema and guard function unavailable to anon and public',
+    check: activeSessionMfaMigration.includes('revoke all on schema private from public, anon;') &&
+      activeSessionMfaMigration.includes('revoke all on function private.gronote_session_security_ok() from public, anon, service_role;') &&
+      activeSessionMfaMigration.includes('grant usage on schema private to authenticated;') &&
+      activeSessionMfaMigration.includes('grant execute on function private.gronote_session_security_ok() to authenticated;')
+  },
+  {
+    label: 'avoid relying on user-editable user_metadata for authorization',
+    check: !/raw_user_meta_data|user_metadata/i.test(activeSessionMfaMigration)
+  }
+];
+for (const requirement of activeSessionMfaRequirements) {
+  if (!requirement.check) failures.push('Active-session and MFA database guard must ' + requirement.label + '.');
+}
+const sessionGuardTables = [
+  'public.plants',
+  'public.plant_logs',
+  'public.feed_reminders',
+  'public.user_plant_locations',
+  'public.gronote_usernames',
+  'public.govee_sensor_readings',
+  'public.feed_email_templates',
+  'storage.objects'
+];
+for (const table of sessionGuardTables) {
+  const escapedTable = table.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\const mfaStatusRpcMigration = read('supabase/migrations/20261130001000_expose_service_role_only_mfa_status_rpc.sql');');
+  const policyPattern = new RegExp('create\\\\s+policy\\\\s+"Require active session and enrolled MFA"\\\\s+on\\\\s+' + escapedTable +
+    '\\\\s+as\\\\s+restrictive\\\\s+for\\\\s+all\\\\s+to\\\\s+authenticated\\\\s+using\\\\s*\\\\(private\\\\.gronote_session_security_ok\\\\(\\\\)\\\\)\\\\s+with\\\\s+check\\\\s*\\\\(private\\\\.gronote_session_security_ok\\\\(\\\\)\\\\)\\\\s*;', 'i');
+  if (!activeSessionMfaMigration.includes('alter table ' + table + ' enable row level security;') ||
+      !policyPattern.test(activeSessionMfaMigration)) {
+    failures.push('Active-session and MFA RLS guard must be enabled as a restrictive policy on ' + table + '.');
+  }
+}
+report('Verified-email, active-session and MFA restrictive RLS guard checked', activeSessionMfaRequirements.length + sessionGuardTables.length);
+
 const mfaStatusRpcMigration = read('supabase/migrations/20261130001000_expose_service_role_only_mfa_status_rpc.sql');
 const mfaStatusRpcRequirements = [
   {
