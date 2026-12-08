@@ -5,6 +5,7 @@ const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify
   status,
   headers: {
     "Content-Type": "application/json",
+    "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-store",
     "Pragma": "no-cache",
   },
