@@ -43,6 +43,24 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
   let checkedWorkflowActions = 0;
   for (const file of workflowFiles) {
     const source = fs.readFileSync(path.join(workflowDirectory, file), 'utf8');
+    const jobsMarker = source.indexOf('jobs:');
+    if (jobsMarker < 0) {
+      failures.push('GitHub Actions workflow must declare jobs: ' + file);
+    } else {
+      const jobsSource = source.slice(jobsMarker + 'jobs:'.length);
+      const jobStarts = [...jobsSource.matchAll(/^  ([A-Za-z0-9_-]+):[ \t]*$/gm)];
+      if (!jobStarts.length) failures.push('GitHub Actions workflow must define at least one job: ' + file);
+      for (let jobIndex = 0; jobIndex < jobStarts.length; jobIndex++) {
+        const jobStart = jobStarts[jobIndex].index;
+        const jobEnd = jobIndex + 1 < jobStarts.length ? jobStarts[jobIndex + 1].index : jobsSource.length;
+        const jobBlock = jobsSource.slice(jobStart, jobEnd);
+        const timeout = jobBlock.match(/^    timeout-minutes:[ \t]*([0-9]+)[ \t]*$/m);
+        const timeoutMinutes = timeout ? Number(timeout[1]) : 0;
+        if (!Number.isInteger(timeoutMinutes) || timeoutMinutes < 1 || timeoutMinutes > 30) {
+          failures.push('GitHub Actions job must set timeout-minutes between 1 and 30: ' + file + ' (' + jobStarts[jobIndex][1] + ').');
+        }
+      }
+    }
     const actionReferences = [...source.matchAll(/^\s*uses:\s*([^\s#]+)\s*$/gm)]
       .map(match => match[1]);
     const checkoutSteps = [...source.matchAll(/^\s*-\s*uses:\s*([^\s#]*actions\/checkout[^\s#]*)\s*$/gm)];
