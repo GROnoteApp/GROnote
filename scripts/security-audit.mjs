@@ -1889,7 +1889,7 @@ if (!fs.existsSync(migrationDirectory) || !fs.statSync(migrationDirectory).isDir
   if (!checkedSecurityDefinerFunctions) {
     failures.push('Supabase migrations must contain auditable SECURITY DEFINER function declarations.');
   }
-  report('All migration SECURITY DEFINER functions checked for empty search_path', checkedSecurityDefinerFunctions);
+  report('All migration SECURITY DEFINER functions checked for empty search_path and least-privilege grants', checkedSecurityDefinerFunctions);
 }
 
 const activeSessionMfaMigration = read('supabase/migrations/20261208125744_reconcile_active_session_mfa_rls_guard.sql');
