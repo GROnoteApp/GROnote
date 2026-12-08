@@ -3211,6 +3211,77 @@ for (const test of authGenerationBoundaryTests) {
 }
 report('Supabase auth-generation and account-switch race boundary self-tests', authGenerationBoundaryTests.length);
 
+const userContentHtmlRequirements = [
+  {
+    label: 'escape ampersands, angle brackets, double quotes and apostrophes in HTML text and attributes',
+    check: app.includes("function escapeHtml(value)") &&
+      app.includes("replace(/[&<>") &&
+      app.includes("'&': '&amp;'") &&
+      app.includes("'<': '&lt;'") &&
+      app.includes("'>': '&gt;'") &&
+      app.includes('&quot;') &&
+      app.includes('&#39;')
+  },
+  {
+    label: 'escape growth-log user text before adding trusted nutrient-brand formatting markup',
+    check: /function formatGrowthLogText\(text, type\)\s*\{[\s\S]*?let formatted = escapeHtml\(sourceText\);[\s\S]*?formatted = formatted\.split\(escapedBrand \+ ':'\)\.join\('<strong>'/.test(app)
+  },
+  {
+    label: 'escape plant names, varieties, notes, growing medium and setup labels in plant-card HTML',
+    check: app.includes('escapeHtml(p.name)') &&
+      app.includes("escapeHtml(p.variety || 'Standard Variety')") &&
+      app.includes("escapeHtml(p.notes || 'No notes added.')") &&
+      app.includes("escapeHtml(p.medium || 'Not specified')") &&
+      app.includes('escapeHtml(setupLabel)')
+  },
+  {
+    label: 'escape user-controlled growth-log stage, type, date, ids and reminder label in journal HTML',
+    check: app.includes("escapeHtml(String(log.growthStage || '').trim() || 'Other updates')") &&
+      app.includes("escapeHtml(log.type || 'Growth')") &&
+      app.includes("escapeHtml(log.date ? String(log.date).split(/[T ]/)[0] : 'Date not set')") &&
+      app.includes('escapeHtml(String(p.id))') &&
+      app.includes("escapeHtml(log.id || '')") &&
+      app.includes("escapeHtml(reminderLabel)")
+  },
+  {
+    label: 'escape administrator email, username and user identifiers before rendering account rows',
+    check: app.includes('const email = escapeFloraAdminText(user.email ||') &&
+      app.includes('const username = escapeFloraAdminText(user.username ||') &&
+      app.includes("const safeUserId = escapeFloraAdminText(user.id || '')") &&
+      app.includes("const safeUserEmail = escapeFloraAdminText(user.email || '')")
+  },
+  {
+    label: 'escape growing-location names in option values, labels and data attributes',
+    check: app.includes("'<option value=\"' + escapeHtml(location) + '\">' + escapeHtml(location) + '</option>'") &&
+      app.includes("'\" data-location-filter=\"' + escapeHtml(item.value) + '\">' +")
+  },
+  {
+    label: 'escape Govee connection error details before inserting them into HTML',
+    check: app.includes("escapeHtml(detail) + '</p>'")
+  }
+];
+for (const requirement of userContentHtmlRequirements) {
+  if (!requirement.check) failures.push('User-generated HTML rendering must ' + requirement.label + '.');
+}
+report('User-generated content HTML escaping and rendering safeguards checked', userContentHtmlRequirements.length);
+
+const htmlEscapeBoundaryTests = [
+  { value: '<script>alert(1)</script>', expected: '&lt;script&gt;alert(1)&lt;/script&gt;' },
+  { value: 'A & B', expected: 'A &amp; B' },
+  { value: '"quoted"', expected: '&quot;quoted&quot;' },
+  { value: "'quoted'", expected: '&#39;quoted&#39;' },
+  { value: '<img src=x onerror=alert(1)>', expected: '&lt;img src=x onerror=alert(1)&gt;' }
+];
+const auditEscapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+for (const test of htmlEscapeBoundaryTests) {
+  if (auditEscapeHtml(test.value) !== test.expected) {
+    failures.push('User-content HTML-escape boundary self-test failed.');
+    break;
+  }
+}
+report('User-content HTML-escape attack-string boundary self-tests', htmlEscapeBoundaryTests.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
