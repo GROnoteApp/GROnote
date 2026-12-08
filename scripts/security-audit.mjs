@@ -1183,11 +1183,6 @@ report('Outdoor weather response no-store headers checked', 1);
 
 const scheduledFeedReminderSource = read('supabase/functions/send-feed-reminders/index.ts');
 const scheduledOutdoorWeatherSource = read('supabase/functions/weekly-outdoor-weather/index.ts');
-const supabaseFunctionConfig = read('supabase/config.toml');
-if (!supabaseFunctionConfig.includes('[functions.weekly-outdoor-weather]\nverify_jwt = false')) {
-  failures.push('Weekly outdoor weather must disable gateway JWT verification so its dedicated cron bearer secret can authenticate scheduled requests.');
-}
-report('Outdoor weather cron gateway configuration checked', 1);
 const scheduledEndpointRequirements = [
   {
     file: 'send-feed-reminders',
@@ -2161,7 +2156,8 @@ const jwtExemptFunctionSections = [...supabaseFunctionConfig.matchAll(/^\[functi
 const expectedJwtExemptFunctions = [
   'govee-sensor-sampler',
   'send-feed-reminders',
-  'weekly-govee-summary'
+  'weekly-govee-summary',
+  'weekly-outdoor-weather'
 ].sort();
 if (JSON.stringify(jwtExemptFunctionSections) !== JSON.stringify(expectedJwtExemptFunctions)) {
   failures.push('Supabase JWT verification may be disabled only for the reviewed scheduled endpoints with dedicated cron secrets.');
