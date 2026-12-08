@@ -820,15 +820,28 @@ const localScriptRefs = [
 for (const match of serviceWorker.matchAll(/\bimportScripts\s*\(([^)]*)\)/g)) {
   for (const source of match[1].matchAll(/["']([^"']+)["']/g)) localScriptRefs.push(source[1]);
 }
-const supabaseScriptMatch = html.match(/<script\b[^>]*\bsrc\s*=\s*["'](https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"']+)["'][^>]*>/i);
-const supabaseScriptUrl = supabaseScriptMatch?.[1] || '';
-const supabaseVersion = supabaseScriptUrl.match(/@supabase\/supabase-js@(\d+\.\d+\.\d+)(?:\/|$)/);
+const supabaseScriptMatch = html.match(/<script\b[^>]*\bsrc\s*=\s*["'](?:\.\/)?vendor\/supabase-sdk\?v=(\d+\.\d+\.\d+)["'][^>]*>/i);
+const supabaseVersion = supabaseScriptMatch?.[1] || '';
+const supabaseScriptUrl = supabaseVersion ? './vendor/supabase-sdk?v=' + supabaseVersion : '';
 if (!supabaseVersion) {
-  failures.push('Supabase JavaScript CDN dependency must use an exact semantic version, not a floating version range.');
+  failures.push('Browser Supabase SDK must load from the pinned same-origin Pages Function route.');
 } else if (!serviceWorker.includes(supabaseScriptUrl)) {
-  failures.push('Service worker must cache the exact same pinned Supabase JavaScript CDN URL as index.html.');
+  failures.push('Service worker must cache the exact same pinned same-origin Supabase SDK route as index.html.');
 }
-report('Supabase JavaScript CDN version', supabaseVersion?.[1] || 'not pinned');
+const supabaseSdkRouteSource = read('functions/vendor/supabase-sdk.js');
+const supabaseSdkRouteRequirements = [
+  ['fetch only the exact pinned Supabase package URL', supabaseSdkRouteSource.includes("const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0';")],
+  ['accept GET requests only', supabaseSdkRouteSource.includes("if (request.method !== 'GET')")],
+  ['reject redirects outside the exact jsDelivr package version', supabaseSdkRouteSource.includes("finalUrl.origin !== 'https://cdn.jsdelivr.net'") && supabaseSdkRouteSource.includes("'/npm/@supabase/supabase-js@2.120.0/'")],
+  ['require an upstream JavaScript response', supabaseSdkRouteSource.includes('!upstream.ok') && supabaseSdkRouteSource.includes("contentType.toLowerCase().includes('javascript')")],
+  ['avoid caching upstream failures', supabaseSdkRouteSource.includes("'Cache-Control': 'no-store'")],
+  ['cache the immutable pinned SDK response', supabaseSdkRouteSource.includes('max-age=86400') && supabaseSdkRouteSource.includes('immutable')]
+];
+for (const [label, passed] of supabaseSdkRouteRequirements) {
+  if (!passed) failures.push('Same-origin Supabase SDK route must ' + label + '.');
+}
+report('Same-origin Supabase SDK route safeguards checked', supabaseSdkRouteRequirements.length);
+report('Supabase JavaScript SDK version', supabaseVersion || 'not pinned');
 const edgeFunctionDependencyFiles = [
   'supabase/functions/admin-users/index.ts',
   'supabase/functions/send-app-feedback/index.ts',
