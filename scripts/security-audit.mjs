@@ -2008,6 +2008,7 @@ for (const requirement of usernameClaimRpcRequirements) {
 }
 report('Username claim RPC authentication, ownership and uniqueness checks', usernameClaimRpcRequirements.length);
 
+const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
   { label: 'revoke direct table access from public client roles', pattern: /revoke\s+all\s+on\s+table\s+private\.edge_rate_limits\s+from\s+public\s*,\s*anon\s*,\s*authenticated\s*;/i },
