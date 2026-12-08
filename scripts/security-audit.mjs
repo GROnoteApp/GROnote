@@ -1894,6 +1894,44 @@ if (ownerScopeChecks < 12) {
 }
 report('Multi-user plant, journal and location RLS policies checked', multiUserRlsRequirements.length + 2);
 
+const feedReminderRlsInitPlanMigration = read('supabase/migrations/20261208131000_optimize_feed_reminder_rls_initplan.sql');
+const feedReminderRlsInitPlanRequirements = [
+  {
+    label: 'keep the create policy restricted to the authenticated owner using a statement-scoped auth.uid() call',
+    check: feedReminderRlsInitPlanMigration.includes('create policy "Users can create their own feed reminders"') &&
+      feedReminderRlsInitPlanMigration.includes('for insert to authenticated') &&
+      feedReminderRlsInitPlanMigration.includes('with check ((select auth.uid()) = user_id)')
+  },
+  {
+    label: 'keep the delete policy restricted to the authenticated owner using a statement-scoped auth.uid() call',
+    check: feedReminderRlsInitPlanMigration.includes('create policy "Users can delete their own feed reminders"') &&
+      feedReminderRlsInitPlanMigration.includes('for delete to authenticated') &&
+      feedReminderRlsInitPlanMigration.includes('using ((select auth.uid()) = user_id)')
+  },
+  {
+    label: 'keep both update USING and WITH CHECK owner predicates',
+    check: feedReminderRlsInitPlanMigration.includes('create policy "Users can update their own feed reminders"') &&
+      feedReminderRlsInitPlanMigration.includes('for update to authenticated') &&
+      feedReminderRlsInitPlanMigration.includes('using ((select auth.uid()) = user_id)') &&
+      feedReminderRlsInitPlanMigration.includes('with check ((select auth.uid()) = user_id)')
+  },
+  {
+    label: 'keep the select policy restricted to the authenticated owner using a statement-scoped auth.uid() call',
+    check: feedReminderRlsInitPlanMigration.includes('create policy "Users can view their own feed reminders"') &&
+      feedReminderRlsInitPlanMigration.includes('for select to authenticated') &&
+      feedReminderRlsInitPlanMigration.includes('using ((select auth.uid()) = user_id)')
+  }
+];
+for (const requirement of feedReminderRlsInitPlanRequirements) {
+  if (!requirement.check) failures.push('Feed reminder RLS optimization must ' + requirement.label + '.');
+}
+if (feedReminderRlsInitPlanMigration.includes('drop policy if exists "Require active session and enrolled MFA"')) {
+  failures.push('Feed reminder RLS optimization must not remove the restrictive active-session and MFA guard.');
+}
+report('Feed reminder owner RLS policies use statement-scoped auth.uid() calls', feedReminderRlsInitPlanRequirements.length + 1);
+
+
+
 const adminDeletionSource = read('supabase/functions/admin-users/index.ts');
 const adminDeletionRequirements = [
   {
