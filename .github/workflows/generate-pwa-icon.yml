@@ -51,6 +51,6 @@ jobs:
             exit 0
           fi
           git commit -m "Add rendered 192px Android PWA icon and npm lockfile"
-          TOKEN_B64="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\\n')"
+          TOKEN_B64="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           echo "::add-mask::$TOKEN_B64"
           git -c "http.extraheader=AUTHORIZATION: basic $TOKEN_B64" push origin "HEAD:${GITHUB_REF_NAME}"
