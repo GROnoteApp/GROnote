@@ -4137,6 +4137,27 @@ for (const test of pwnedPasswordBoundaryTests) {
   }
 }
 report('Pwned Passwords suffix match and zero-count padding boundary self-tests', pwnedPasswordBoundaryTests.length);
+
+const edgeFunctionResponseHeaderFiles = [
+  'supabase/functions/admin-users/index.ts',
+  'supabase/functions/govee-sensor-sampler/index.ts',
+  'supabase/functions/govee-sensor/index.ts',
+  'supabase/functions/send-app-feedback/index.ts',
+  'supabase/functions/send-feed-reminders/index.ts',
+  'supabase/functions/send-welcome-email/index.ts',
+  'supabase/functions/username-login/index.ts',
+  'supabase/functions/username-password-reset/index.ts',
+  'supabase/functions/weekly-govee-summary/index.ts',
+  'supabase/functions/weekly-outdoor-weather/index.ts'
+];
+for (const file of edgeFunctionResponseHeaderFiles) {
+  const source = read(file);
+  if (!source.includes('"X-Content-Type-Options": "nosniff"')) {
+    failures.push('Every Edge Function response policy must include X-Content-Type-Options: nosniff: ' + file);
+  }
+}
+report('Edge Function MIME-sniffing response protections checked', edgeFunctionResponseHeaderFiles.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
