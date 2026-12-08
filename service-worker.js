@@ -150,7 +150,8 @@ self.addEventListener('fetch', event => {
         'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-solid-900.woff2',
         'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-regular-400.woff2',
         'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-brands-400.woff2',
-        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0'
+        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0',
+        'https://unpkg.com/@supabase/supabase-js@2.120.0'
     ];
     const isPublicLibrary = approvedPublicLibraryUrls.includes(url.href);
 
