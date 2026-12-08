@@ -830,6 +830,7 @@ const scheduledEndpointRequirements = [
       ['reject browser-originated requests', 'if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });'],
       ['accept POST requests only', 'if (req.method !== "POST") return jsonNoStore({ error: "Method not allowed" }, 405);'],
       ['require its dedicated cron secret', 'req.headers.get("Authorization") !=='],
+      ['compare the Authorization header to the cron bearer token', 'Bearer ${cronSecret}'],
       ['load a dedicated secret from the server environment', 'Deno.env.get("FEED_REMINDERS_CRON_SECRET")'],
       ['use no browser CORS policy', 'Access-Control-Allow-Origin']
     ]
