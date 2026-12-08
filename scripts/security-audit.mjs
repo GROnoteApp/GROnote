@@ -4238,7 +4238,7 @@ const usernamePasswordResetConfigurationRequirements = [
 for (const requirement of usernamePasswordResetConfigurationRequirements) {
   if (!requirement.check) failures.push('Username password reset configuration handling must ' + requirement.label + '.');
 }
-report('Username password reset required-configuration fail-closed safeguards checked', usernamePasswordResetConfigurationRequirements.length);
+report('Username password reset required-configuration fail-closed safeguards checked');
 
 // Finalization remains below every audit section so all failures affect CI.
 
