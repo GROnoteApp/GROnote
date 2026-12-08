@@ -707,7 +707,7 @@ const adminPrivilegeRequirements = [
   },
   {
     label: 'require the verified administrator role',
-    check: adminPrivilegeSource.includes("if (user.app_metadata?.role !== " + "'admin'" + ") return reply({ error: \"Administrator access required\" }, 403);")
+    check: adminPrivilegeSource.includes('if (user.app_metadata?.role !== "admin") return reply({ error: "Administrator access required" }, 403);')
   },
   {
     label: 'check verified MFA enrollment before privileged operations',
@@ -729,7 +729,7 @@ for (const requirement of adminPrivilegeRequirements) {
 }
 const adminPrivilegeSelfCheckSource = [
   'const { data: { user }, error: authError } = await caller.auth.getUser(token);',
-  "if (user.app_metadata?.role !== 'admin') return reply({ error: \"Administrator access required\" }, 403);",
+  'if (user.app_metadata?.role !== "admin") return reply({ error: "Administrator access required" }, 403);',
   'admin.rpc("gronote_user_has_verified_mfa", { p_user_id: user.id })',
   'mfaRequired === true && tokenClaims?.aal !== "aal2"',
   'admin.rpc("consume_edge_rate_limit"',
