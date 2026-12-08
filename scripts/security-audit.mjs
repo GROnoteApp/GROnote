@@ -864,6 +864,38 @@ if (!feedReminderSource.includes('"Cache-Control": "no-store"') ||
 }
 report('Feed reminder response no-store headers checked', 1);
 
+const feedReminderIntegrityRequirements = [
+  {
+    label: 'match each reminder to its exact journal log, plant and user',
+    check: feedReminderSource.includes('.eq("id", reminder.log_id).eq("plant_id", reminder.plant_id)') &&
+      feedReminderSource.includes('.eq("user_id", reminder.user_id).maybeSingle()')
+  },
+  {
+    label: 'send only reminders backed by a matching Feed journal entry',
+    check: feedReminderSource.includes('feedLog.type !== "Feed"') &&
+      feedReminderSource.includes('if (feedLogError || !feedLog || feedLog.type !== "Feed")')
+  },
+  {
+    label: 'resolve the recipient from the reminder owner account in Supabase Auth',
+    check: feedReminderSource.includes('supabase.auth.admin.getUserById(reminder.user_id)') &&
+      feedReminderSource.includes('const to = String(userResult?.user?.email || "")') &&
+      !/to\s*:\s*\[\s*reminder\.notification_email\s*\]/.test(feedReminderSource)
+  },
+  {
+    label: 'HTML-escape plant name, feed details and scheduled date before template insertion',
+    check: feedReminderSource.includes('const safePlantName = escapeHtml(') &&
+      feedReminderSource.includes('const safeFeedDetails = escapeHtml(') &&
+      feedReminderSource.includes('const safeDate = escapeHtml(date)') &&
+      feedReminderSource.includes('.replaceAll("{{plant_name}}", safePlantName)') &&
+      feedReminderSource.includes('.replaceAll("{{feed_details}}", safeFeedDetails)') &&
+      feedReminderSource.includes('.replaceAll("{{scheduled_date}}", safeDate)')
+  }
+];
+for (const requirement of feedReminderIntegrityRequirements) {
+  if (!requirement.check) failures.push('Feed reminder processing must ' + requirement.label + '.');
+}
+report('Feed reminder ownership, journal-type and email-escaping checks', feedReminderIntegrityRequirements.length);
+
 const welcomeEmailSource = read('supabase/functions/send-welcome-email/index.ts');
 if (!welcomeEmailSource.includes('"Cache-Control": "no-store"') ||
     !welcomeEmailSource.includes('"Pragma": "no-cache"') ||
