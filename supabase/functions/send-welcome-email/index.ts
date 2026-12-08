@@ -66,6 +66,23 @@ Deno.serve(async (req: Request) => {
     const adminClient = createClient(supabaseUrl, serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
+    // Limit account creation bursts from one network using only the IP
+    // injected by Supabase's Cloudflare edge, never forwarded-IP headers.
+    const trustedIp = req.headers.get("cf-connecting-ip")?.trim();
+    const ip = trustedIp && trustedIp.length <= 64 ? trustedIp : "unknown";
+    const { data: ipAllowed, error: ipRateError } = await adminClient.rpc("consume_edge_rate_limit", {
+      p_key: "welcome-email-ip:" + ip,
+      p_max_attempts: 20,
+      p_window_seconds: 3600,
+    });
+    if (ipRateError) {
+      console.error("Welcome email IP rate-limit check failed:", ipRateError.message);
+      return Response.json({ error: "Welcome email sending is temporarily unavailable." }, { status: 503, headers: corsHeaders });
+    }
+    if (ipAllowed !== true) {
+      return Response.json({ error: "Too many welcome emails have been requested from this network. Please try again later." }, { status: 429, headers: corsHeaders });
+    }
+
     const { data: allowed, error: rateError } = await adminClient.rpc("consume_edge_rate_limit", {
       p_key: "welcome-email-user:" + user.id,
       p_max_attempts: 2,

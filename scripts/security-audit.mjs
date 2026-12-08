@@ -1165,7 +1165,8 @@ report('Cron-only weekly Govee summary origin restrictions checked', 1);
 const trustedIpRateLimitFiles = [
   'supabase/functions/username-login/index.ts',
   'supabase/functions/username-password-reset/index.ts',
-  'supabase/functions/send-app-feedback/index.ts'
+  'supabase/functions/send-app-feedback/index.ts',
+  'supabase/functions/send-welcome-email/index.ts'
 ];
 for (const file of trustedIpRateLimitFiles) {
   const source = read(file);
@@ -2185,13 +2186,25 @@ const welcomeEmailSecurityRequirements = [
       welcomeEmailHardeningSource.includes('${safeUsername}')
   },
   {
-    label: 'apply a fail-closed per-account rate limit before sending',
-    check: welcomeEmailHardeningSource.includes('adminClient.rpc("consume_edge_rate_limit"') &&
-      welcomeEmailHardeningSource.includes('p_key: "welcome-email-user:" + user.id') &&
+    label: 'apply a fail-closed per-IP rate limit using only the trusted Cloudflare client-IP header',
+    check: welcomeEmailHardeningSource.includes('const trustedIp = req.headers.get("cf-connecting-ip")?.trim();') &&
+      welcomeEmailHardeningSource.includes('const ip = trustedIp && trustedIp.length <= 64 ? trustedIp : "unknown";') &&
+      welcomeEmailHardeningSource.includes('p_key: "welcome-email-ip:" + ip') &&
+      welcomeEmailHardeningSource.includes('p_max_attempts: 20') &&
+      welcomeEmailHardeningSource.includes('p_window_seconds: 3600') &&
+      welcomeEmailHardeningSource.includes('if (ipRateError)') &&
+      welcomeEmailHardeningSource.includes('if (ipAllowed !== true)') &&
+      !/x-real-ip|x-forwarded-for/i.test(welcomeEmailHardeningSource)
+  },
+  {
+    label: 'apply a fail-closed per-account rate limit after the IP limit and before sending',
+    check: welcomeEmailHardeningSource.includes('p_key: "welcome-email-user:" + user.id') &&
       welcomeEmailHardeningSource.includes('p_max_attempts: 2') &&
       welcomeEmailHardeningSource.includes('p_window_seconds: 3600') &&
       welcomeEmailHardeningSource.includes('if (rateError)') &&
-      welcomeEmailHardeningSource.includes('if (allowed !== true)')
+      welcomeEmailHardeningSource.includes('if (allowed !== true)') &&
+      welcomeEmailHardeningSource.indexOf('p_key: "welcome-email-ip:" + ip') <
+        welcomeEmailHardeningSource.indexOf('p_key: "welcome-email-user:" + user.id')
   },
   {
     label: 'use a stable account-scoped email idempotency key',
