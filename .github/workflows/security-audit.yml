@@ -33,7 +33,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Audit pinned npm dependency tree
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=moderate
 
       - name: Run static security audit
         run: npm run security:audit
