@@ -1164,7 +1164,8 @@
                 // session record; never use this path for a fresh sign-in or cloud access.
                 if (!session && !navigator.onLine && !isFloraInviteFlow) {
                     try {
-                        const cached = localStorage.getItem('sb-symklyxbcztdsmktvhgj-auth-token');
+                        const offlineSessionStorage = document.getElementById('auth-remember-me')?.checked === false ? window.sessionStorage : window.localStorage;
+                        const cached = offlineSessionStorage.getItem('sb-symklyxbcztdsmktvhgj-auth-token');
                         const parsed = cached ? JSON.parse(cached) : null;
                         if (parsed?.user?.id && parsed?.access_token && parsed?.refresh_token) {
                             session = parsed;
