@@ -1184,7 +1184,7 @@ report('Outdoor weather response no-store headers checked', 1);
 const scheduledFeedReminderSource = read('supabase/functions/send-feed-reminders/index.ts');
 const scheduledOutdoorWeatherSource = read('supabase/functions/weekly-outdoor-weather/index.ts');
 const supabaseFunctionConfig = read('supabase/config.toml');
-if (!/^\\[functions\\.weekly-outdoor-weather\\]\\s*\\nverify_jwt = false\\s*$/m.test(supabaseFunctionConfig)) {
+if (!supabaseFunctionConfig.includes('[functions.weekly-outdoor-weather]\nverify_jwt = false')) {
   failures.push('Weekly outdoor weather must disable gateway JWT verification so its dedicated cron bearer secret can authenticate scheduled requests.');
 }
 report('Outdoor weather cron gateway configuration checked', 1);
