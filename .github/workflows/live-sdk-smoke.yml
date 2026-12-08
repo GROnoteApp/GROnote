@@ -37,3 +37,27 @@ jobs:
             throw new Error('SDK response does not appear to contain the Supabase browser SDK');
           }
           NODE
+      - name: Diagnose upstream SDK CDN responses
+        if: always()
+        run: |
+          node --input-type=module <<'NODE'
+          for (const url of [
+            'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0',
+            'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm',
+            'https://unpkg.com/@supabase/supabase-js@2.120.0'
+          ]) {
+            try {
+              const response = await fetch(url, { redirect: 'follow' });
+              const body = await response.text();
+              console.log(JSON.stringify({
+                requestedUrl: url,
+                status: response.status,
+                finalUrl: response.url,
+                contentType: response.headers.get('content-type'),
+                bodyPreview: body.slice(0, 180)
+              }, null, 2));
+            } catch (error) {
+              console.log(JSON.stringify({ requestedUrl: url, error: String(error) }, null, 2));
+            }
+          }
+          NODE
