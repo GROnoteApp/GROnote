@@ -12,6 +12,14 @@ function isoWeekKey(date: Date): string {
 function dateOnly(d: Date): string { return d.toISOString().slice(0, 10); }
 function slug(value: string): string { return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
 
+function safeErrorCode(error: unknown): string {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = String((error as { code?: unknown }).code || "");
+    return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";
+  }
+  return error instanceof Error ? error.name : "unknown";
+}
+
 const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: {
@@ -58,7 +66,7 @@ Deno.serve(async (req: Request) => {
   const { data: locationRows, error: locationsError } = await supabase
     .from("user_plant_locations").select("user_id, locations");
   if (locationsError) {
-    console.error("Could not load outdoor locations for weekly weather summary:", locationsError.message);
+    console.error("Could not load outdoor locations for weekly weather summary. Error code:", safeErrorCode(locationsError));
     return jsonNoStore({ error: "The weekly weather summary could not be completed." }, { status: 500 });
   }
 
@@ -77,7 +85,7 @@ Deno.serve(async (req: Request) => {
     const { data: userPlants, error: plantsError } = await supabase
       .from("plants").select("id, name, location").eq("user_id", row.user_id);
     if (plantsError) {
-      console.error("Plant lookup failed during weekly weather summary:", row.user_id, plantsError.message);
+      console.error("Plant lookup failed during weekly weather summary. Error code:", safeErrorCode(plantsError));
       errors.push("A plant lookup failed.");
       continue;
     }
@@ -121,7 +129,7 @@ Deno.serve(async (req: Request) => {
         logsCreated += records.length;
         locationsProcessed++;
       } catch (error) {
-        console.error("Could not generate a weekly weather summary for an outdoor location:", location, error);
+        console.error("Could not generate a weekly weather summary. Error code/type:", safeErrorCode(error));
         errors.push("A location could not be processed.");
         skippedLocations++;
       }

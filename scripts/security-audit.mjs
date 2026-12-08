@@ -2751,6 +2751,28 @@ for (const requirement of weeklyOutdoorWeatherOwnershipRequirements) {
 }
 report('Weekly outdoor-weather per-user data boundaries checked', weeklyOutdoorWeatherOwnershipRequirements.length);
 
+const weeklyOutdoorWeatherLogPrivacyRequirements = [
+  {
+    label: 'log only validated database error codes or generic JavaScript error names',
+    check: weeklyOutdoorWeatherOwnershipSource.includes('function safeErrorCode(error: unknown): string') &&
+      weeklyOutdoorWeatherOwnershipSource.includes('return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";') &&
+      weeklyOutdoorWeatherOwnershipSource.includes('return error instanceof Error ? error.name : "unknown";')
+  },
+  {
+    label: 'avoid writing user IDs, user-defined location names, coordinates or raw error messages to operational logs',
+    check: weeklyOutdoorWeatherOwnershipSource.includes('safeErrorCode(locationsError)') &&
+      weeklyOutdoorWeatherOwnershipSource.includes('safeErrorCode(plantsError)') &&
+      weeklyOutdoorWeatherOwnershipSource.includes('safeErrorCode(error)') &&
+      !weeklyOutdoorWeatherOwnershipSource.includes('row.user_id, plantsError.message') &&
+      !weeklyOutdoorWeatherOwnershipSource.includes('location, error);') &&
+      !weeklyOutdoorWeatherOwnershipSource.includes('locationsError.message')
+  }
+];
+for (const requirement of weeklyOutdoorWeatherLogPrivacyRequirements) {
+  if (!requirement.check) failures.push('Weekly outdoor-weather log privacy must ' + requirement.label + '.');
+}
+report('Weekly outdoor-weather user-location and error-log privacy safeguards checked', weeklyOutdoorWeatherLogPrivacyRequirements.length);
+
 const outdoorCoordinateBoundaryTests = [
   { latitude: 0, longitude: 0, valid: true },
   { latitude: -90, longitude: -180, valid: true },
