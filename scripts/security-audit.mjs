@@ -2167,3 +2167,116 @@ if (failures.length) {
   console.log('Security audit passed.');
 }
 
+
+
+const usernameLoginSecuritySource = read('supabase/functions/username-login/index.ts');
+const usernameLoginSecurityRequirements = [
+  {
+    label: 'restrict browser CORS to the production GROnote origin',
+    check: usernameLoginSecuritySource.includes('const allowedOrigin = "https://gronote.pages.dev";') &&
+      usernameLoginSecuritySource.includes('requestOrigin !== allowedOrigin')
+  },
+  {
+    label: 'accept only POST requests apart from CORS preflight',
+    check: usernameLoginSecuritySource.includes('if (req.method === "OPTIONS")') &&
+      usernameLoginSecuritySource.includes('if (req.method !== "POST")')
+  },
+  {
+    label: 'bound request-body reads before parsing untrusted JSON',
+    check: usernameLoginSecuritySource.includes('readLimitedRequestBody(req, 8192)') &&
+      usernameLoginSecuritySource.includes('requestBytes > maxBytes') &&
+      usernameLoginSecuritySource.includes('new TextDecoder("utf-8", { fatal: true })')
+  },
+  {
+    label: 'validate and normalize usernames and bound password length',
+    check: usernameLoginSecuritySource.includes('body.username.trim().replace(/^@/, "").toLowerCase()') &&
+      usernameLoginSecuritySource.includes('/^[a-z0-9._-]{3,24}$/') &&
+      usernameLoginSecuritySource.includes('password.length > 1024')
+  },
+  {
+    label: 'derive the IP rate-limit bucket only from the trusted Cloudflare edge header',
+    check: usernameLoginSecuritySource.includes('req.headers.get("cf-connecting-ip")') &&
+      !usernameLoginSecuritySource.includes('x-forwarded-for') &&
+      usernameLoginSecuritySource.includes('"login-ip:" + ip')
+  },
+  {
+    label: 'apply fail-closed IP and username rate limits before username lookup',
+    check: usernameLoginSecuritySource.includes('p_max_attempts: 30, p_window_seconds: 900') &&
+      usernameLoginSecuritySource.includes('p_max_attempts: 8, p_window_seconds: 900') &&
+      usernameLoginSecuritySource.includes('if (ipLimit.error)') &&
+      usernameLoginSecuritySource.includes('if (usernameLimit.error)')
+  },
+  {
+    label: 'look up only the requested username and never enumerate the Auth directory',
+    check: usernameLoginSecuritySource.includes('.select("user_id").eq("username_key", normalizedUsername).maybeSingle()') &&
+      !usernameLoginSecuritySource.includes('listUsers(')
+  },
+  {
+    label: 'perform a password grant with a reserved invalid address for unknown usernames',
+    check: usernameLoginSecuritySource.includes('gronote-login@invalid.invalid') &&
+      usernameLoginSecuritySource.includes('/auth/v1/token?grant_type=password')
+  },
+  {
+    label: 'return a generic credential failure without exposing Auth response details',
+    check: usernameLoginSecuritySource.includes('Invalid username or password.') &&
+      !usernameLoginSecuritySource.includes('authData.message')
+  }
+];
+for (const requirement of usernameLoginSecurityRequirements) {
+  if (!requirement.check) failures.push('Username-login endpoint must ' + requirement.label + '.');
+}
+report('Username-login request validation, enumeration resistance and rate limits checked', usernameLoginSecurityRequirements.length);
+
+const usernamePasswordResetSecuritySource = read('supabase/functions/username-password-reset/index.ts');
+const usernamePasswordResetSecurityRequirements = [
+  {
+    label: 'require the production GROnote browser origin and POST requests',
+    check: usernamePasswordResetSecuritySource.includes('new Set(["https://gronote.pages.dev"])') &&
+      usernamePasswordResetSecuritySource.includes('if (!requestOrigin || !allowedOrigins.has(requestOrigin))') &&
+      usernamePasswordResetSecuritySource.includes('if (req.method !== "POST")')
+  },
+  {
+    label: 'bound request-body reads and validate username input',
+    check: usernamePasswordResetSecuritySource.includes('readLimitedRequestBody(req, 8192)') &&
+      usernamePasswordResetSecuritySource.includes('requestBytes > maxBytes') &&
+      usernamePasswordResetSecuritySource.includes('/^[a-z0-9._-]{3,24}$/')
+  },
+  {
+    label: 'accept password-reset redirects only on the requesting origin with the recovery marker',
+    check: usernamePasswordResetSecuritySource.includes('target.origin !== requestOrigin') &&
+      usernamePasswordResetSecuritySource.includes('target.searchParams.get("password-recovery") !== "1"')
+  },
+  {
+    label: 'derive IP rate limits only from the trusted Cloudflare edge header',
+    check: usernamePasswordResetSecuritySource.includes('req.headers.get("cf-connecting-ip")') &&
+      !usernamePasswordResetSecuritySource.includes('x-forwarded-for') &&
+      usernamePasswordResetSecuritySource.includes('"password-reset-ip:" + ip')
+  },
+  {
+    label: 'apply fail-closed IP and username rate limits before account lookup',
+    check: usernamePasswordResetSecuritySource.includes('p_max_attempts: 10, p_window_seconds: 3600') &&
+      usernamePasswordResetSecuritySource.includes('p_max_attempts: 3, p_window_seconds: 3600') &&
+      usernamePasswordResetSecuritySource.includes('if (ipLimit.error)') &&
+      usernamePasswordResetSecuritySource.includes('if (usernameLimit.error)')
+  },
+  {
+    label: 'resolve reset recipients from the private username index and Auth user record',
+    check: usernamePasswordResetSecuritySource.includes('.from("gronote_usernames")') &&
+      usernamePasswordResetSecuritySource.includes('admin.auth.admin.getUserById(usernameRow.user_id)') &&
+      usernamePasswordResetSecuritySource.includes('resetPasswordForEmail(email, { redirectTo })')
+  },
+  {
+    label: 'return the same success response whether or not the username exists',
+    check: usernamePasswordResetSecuritySource.includes('return reply({ requested: true }, 200, requestOrigin)') &&
+      usernamePasswordResetSecuritySource.includes('Keep the response identical whether or not the username exists.')
+  },
+  {
+    label: 'avoid returning raw Auth or database errors to unauthenticated callers',
+    check: usernamePasswordResetSecuritySource.includes('Password reset is temporarily unavailable. Please try again later.') &&
+      !usernamePasswordResetSecuritySource.includes('error.message')
+  }
+];
+for (const requirement of usernamePasswordResetSecurityRequirements) {
+  if (!requirement.check) failures.push('Username-password-reset endpoint must ' + requirement.label + '.');
+}
+report('Username password-reset redirect validation, enumeration resistance and rate limits checked', usernamePasswordResetSecurityRequirements.length);
