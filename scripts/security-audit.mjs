@@ -3282,6 +3282,69 @@ for (const test of htmlEscapeBoundaryTests) {
 }
 report('User-content HTML-escape attack-string boundary self-tests', htmlEscapeBoundaryTests.length);
 
+const journalPhotoUrlRequirements = [
+  {
+    label: 'accept only HTTPS URLs from the configured Supabase project and its Storage endpoint',
+    check: /function safeJournalPhotoUrl\(value\)\s*\{[\s\S]*?url\.protocol !== 'https:'[\s\S]*?url\.origin !== projectOrigin[\s\S]*?!url\.pathname\.startsWith\('\/storage\/v1\/object\/'\)/.test(app)
+  },
+  {
+    label: 'restrict offline plant-photo data URLs to base64 JPEG images',
+    check: /if \(\/\^data\\\/image\\\/jpeg;base64,\[A-Za-z0-9\+\/\]\+\=\{0,2\}\$\/\.test\(raw\)\) return raw;/.test(app)
+  },
+  {
+    label: 'reject non-JPEG or malformed data URLs before decoding photo bytes',
+    check: /function journalPhotoDataUrlToBlob\(dataUrl\)\s*\{\s*const match = \/\^data:image\\\/jpeg;base64,\(\[A-Za-z0-9\+\/\]\+\=\{0,2\}\)\$\//.test(app) &&
+      app.includes('Only a valid compressed JPEG photo can be uploaded.')
+  },
+  {
+    label: 'store uploaded journal photos with a fixed image/jpeg content type and per-user path',
+    check: app.includes("const path = requestedUserId + '/' + plantId + '/' + logId + '/' + index + '.jpg';") &&
+      app.includes("contentType: 'image/jpeg'")
+  },
+  {
+    label: 'create signed URLs only from the private journal-photos bucket with a bounded one-hour lifetime',
+    check: app.includes("const JOURNAL_PHOTO_BUCKET = 'journal-photos';") &&
+      app.includes('const JOURNAL_PHOTO_SIGNED_URL_TTL = 60 * 60;') &&
+      app.includes('.createSignedUrl(path, JOURNAL_PHOTO_SIGNED_URL_TTL)')
+  },
+  {
+    label: 'scope signed-photo URL cache entries by Supabase project and authenticated user',
+    check: app.includes("[appSettings.supabaseUrl || '', currentUser?.id || 'signed-out', path].join('|')")
+  },
+  {
+    label: 'prevent a previous account photo request from repopulating its signed URL cache',
+    check: app.includes('if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return \'\';')
+  },
+  {
+    label: 'clear the signed-photo URL cache for the previous user during sign-out and idle expiry',
+    check: count(app, /clearJournalPhotoUrlCacheForUser\(requestedUserId\)/g) >= 1 &&
+      app.includes('clearJournalPhotoUrlCacheForUser(currentUser?.id)')
+  }
+];
+for (const requirement of journalPhotoUrlRequirements) {
+  if (!requirement.check) failures.push('Journal photo URL and upload safety must ' + requirement.label + '.');
+}
+report('Journal photo URL validation, JPEG-only uploads and private cache safeguards checked', journalPhotoUrlRequirements.length);
+
+const journalPhotoDataUrlTests = [
+  { value: 'data:image/jpeg;base64,Zm9v', valid: true },
+  { value: 'data:image/jpeg;base64,AAEC/w==', valid: true },
+  { value: 'data:image/png;base64,Zm9v', valid: false },
+  { value: 'data:image/svg+xml;base64,PHN2Zz4=', valid: false },
+  { value: 'data:text/html;base64,PGgxPkhlbGxvPC9oMT4=', valid: false },
+  { value: 'data:image/jpeg;base64,%%%bad%%%', valid: false },
+  { value: 'data:image/jpeg;base64,', valid: false }
+];
+const isValidJournalPhotoDataUrl = value =>
+  /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+for (const test of journalPhotoDataUrlTests) {
+  if (isValidJournalPhotoDataUrl(test.value) !== test.valid) {
+    failures.push('Journal photo JPEG data URL boundary self-test failed.');
+    break;
+  }
+}
+report('Journal photo JPEG data URL allow/deny boundary self-tests', journalPhotoDataUrlTests.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
