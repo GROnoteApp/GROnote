@@ -8,6 +8,7 @@ on:
       - 'manifest.webmanifest'
       - 'service-worker.js'
       - '.github/workflows/generate-pwa-icon.yml'
+      - 'tools/pwa-icon/package.json'
   workflow_dispatch:
 
 permissions: {}
@@ -31,10 +32,19 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      - name: Generate icon renderer lockfile when missing
+        if: ${{ !hashFiles('tools/pwa-icon/package-lock.json') }}
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund --prefix tools/pwa-icon
+
+      - name: Install locked PWA icon renderer
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix tools/pwa-icon
+
+      - name: Audit locked PWA icon renderer
+        run: npm audit --prefix tools/pwa-icon --audit-level=moderate
+
       - name: Render a genuine 192 x 192 PNG from the existing GROnote artwork
         run: |
-          npm install --no-save --ignore-scripts --no-audit --no-fund --package-lock=false sharp@0.35.6
-          node -e "require('sharp')('gronote-app-icon-192.svg').resize(192, 192, { fit: 'fill' }).png().toFile('gronote-app-icon-192.png').then(() => console.log('Created 192 x 192 PNG'))"
+          node -e "require('./tools/pwa-icon/node_modules/sharp')('gronote-app-icon-192.svg').resize(192, 192, { fit: 'fill' }).png().toFile('gronote-app-icon-192.png').then(() => console.log('Created 192 x 192 PNG'))"
       - name: Commit generated icon and npm lockfile
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -42,12 +52,12 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- gronote-app-icon-192.png
+          git add -- gronote-app-icon-192.png tools/pwa-icon/package-lock.json
           if git diff --cached --quiet; then
             echo "No generated files changed."
             exit 0
           fi
-          git commit -m "Add rendered 192px Android PWA icon"
+          git commit -m "Add rendered 192px Android PWA icon and locked renderer"
           TOKEN_B64="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           echo "::add-mask::$TOKEN_B64"
           git -c "http.extraheader=AUTHORIZATION: basic $TOKEN_B64" push origin "HEAD:${GITHUB_REF_NAME}"
