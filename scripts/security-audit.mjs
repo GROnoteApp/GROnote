@@ -990,6 +990,35 @@ for (const test of [
 }
 report('Password reset username validation', 'checked before rate limiting');
 
+const passwordResetPrivacyRequirements = [
+  {
+    label: 'require a redirect URL on the requesting origin with the password-recovery marker',
+    check: passwordResetSource.includes('target.origin !== requestOrigin') &&
+      passwordResetSource.includes('target.searchParams.get("password-recovery") !== "1"')
+  },
+  {
+    label: 'return the same success response regardless of whether the username exists',
+    check: passwordResetSource.includes('Keep the response identical whether or not the username exists.') &&
+      passwordResetSource.includes('return reply({ requested: true }, 200, requestOrigin);')
+  },
+  {
+    label: 'avoid returning account email addresses or username lookup results',
+    check: !passwordResetSource.includes('return reply({ email') &&
+      !passwordResetSource.includes('return reply({ user_id')
+  },
+  {
+    label: 'keep provider and database error details out of client responses',
+    check: passwordResetSource.includes('Password reset is temporarily unavailable. Please try again later.') &&
+      !passwordResetSource.includes('return reply({ error: error.message')
+  }
+];
+for (const requirement of passwordResetPrivacyRequirements) {
+  if (!requirement.check) failures.push('Password reset endpoint must ' + requirement.label + '.');
+}
+report('Password reset redirect and account-enumeration protections checked', passwordResetPrivacyRequirements.length);
+
+
+
 const goveeSamplerSource = read('supabase/functions/govee-sensor-sampler/index.ts');
 if (!goveeSamplerSource.includes('if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });') ||
     !goveeSamplerSource.includes('if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });') ||
