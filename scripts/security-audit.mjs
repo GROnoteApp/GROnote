@@ -478,8 +478,8 @@ if (!app.includes("const control = event.target?.closest?.('#my-plant-library-li
 }
 
 const getHeader = (name) => {
-  const line = headers.split(/\r?\n/).find(value => new RegExp('^\\s*' + name + ':', 'i').test(value));
-  return line ? line.replace(new RegExp('^\\s*' + name + ':\\s*', 'i'), '').trim() : '';
+  const line = headers.split(/\r?\n/).find(value => new RegExp('^\s*' + name + ':', 'i').test(value));
+  return line ? line.replace(new RegExp('^\s*' + name + ':\s*', 'i'), '').trim() : '';
 };
 const requireHeader = (name, expected) => {
   const actual = getHeader(name);
@@ -1574,7 +1574,7 @@ const serviceWorkerCacheBoundaryRules = [
     pattern: /Never cache Supabase API\/auth\/storage responses/
   }
 ];
-const expectedCacheControlGuard = '/(?:^|,)\\s*(?:private|no-store)\\b/i.test(cacheControl)';
+const expectedCacheControlGuard = '/(?:^|,)\s*(?:private|no-store)\b/i.test(cacheControl)';
 if (!serviceWorker.includes(expectedCacheControlGuard)) {
   failures.push('Service worker must correctly recognise Cache-Control private and no-store directives.');
 }
@@ -1842,12 +1842,12 @@ if (!fs.existsSync(migrationDirectory) || !fs.statSync(migrationDirectory).isDir
   for (const file of migrationFiles) {
     const migrationSource = fs.readFileSync(path.join(migrationDirectory, file), 'utf8');
     const functionHeaders = [...migrationSource.matchAll(
-      /create\\s+(?:or\\s+replace\\s+)?function\\b[\\s\\S]*?\\bas\\s+(\\$[A-Za-z0-9_]*\\$)/gi
+      /create\s+(?:or\s+replace\s+)?function\b[\s\S]*?\bas\s+(\\$[A-Za-z0-9_]*\\$)/gi
     )].map(match => match[0]);
     for (const header of functionHeaders) {
-      if (!/\\bsecurity\\s+definer\\b/i.test(header)) continue;
+      if (!/\bsecurity\s+definer\b/i.test(header)) continue;
       checkedSecurityDefinerFunctions++;
-      if (!/\\bset\\s+search_path\\s*=\\s*['"]{2}/i.test(header)) {
+      if (!/\bset\s+search_path\s*=\s*['"]{2}/i.test(header)) {
         failures.push('Every SECURITY DEFINER function must pin an empty search_path: ' + file + '.');
       }
     }
