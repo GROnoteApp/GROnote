@@ -68,7 +68,7 @@ Deno.serve(async (req: Request) => {
     });
     // A signed access token can remain valid until exp after sign-out. Require
     // its session row to remain active before sending account email.
-    const bearerToken = authorization.replace(/^Bearer\\s+/i, "").trim();
+    const bearerToken = authorization.replace(/^Bearer\s+/i, "").trim();
     const tokenClaims = (() => {
       try {
         const segment = bearerToken.split(".")[1];
