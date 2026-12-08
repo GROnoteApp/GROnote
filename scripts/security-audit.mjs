@@ -2206,13 +2206,61 @@ const jwtExemptFunctionSections = [...supabaseFunctionConfig.matchAll(/^\[functi
   .map(match => match[1]).sort();
 const expectedJwtExemptFunctions = [
   'govee-sensor-sampler',
+  'send-app-feedback',
   'send-feed-reminders',
+  'username-login',
+  'username-password-reset',
   'weekly-govee-summary',
   'weekly-outdoor-weather'
 ].sort();
 if (JSON.stringify(jwtExemptFunctionSections) !== JSON.stringify(expectedJwtExemptFunctions)) {
   failures.push('Supabase JWT verification may be disabled only for the reviewed scheduled endpoints with dedicated cron secrets.');
 }
+const interactiveJwtExemptRequirements = [
+  {
+    name: 'username-login',
+    source: read('supabase/functions/username-login/index.ts'),
+    checks: [
+      'if (req.method !== "POST")',
+      'const authResponse = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`',
+      'admin.rpc("consume_edge_rate_limit"',
+      '"Cache-Control": "no-store"',
+      '"Pragma": "no-cache"'
+    ]
+  },
+  {
+    name: 'username-password-reset',
+    source: read('supabase/functions/username-password-reset/index.ts'),
+    checks: [
+      'if (req.method !== "POST")',
+      'if (!requestOrigin || !allowedOrigins.has(requestOrigin))',
+      'p_key: "password-reset-ip:" + ip',
+      'p_key: "password-reset-user:" + usernameKey',
+      '"Cache-Control": "no-store"',
+      '"Pragma": "no-cache"'
+    ]
+  },
+  {
+    name: 'send-app-feedback',
+    source: read('supabase/functions/send-app-feedback/index.ts'),
+    checks: [
+      'if (req.method !== "POST")',
+      'authClient.auth.getUser(token)',
+      'adminClient.rpc("consume_edge_rate_limit"',
+      '"Cache-Control": "no-store"',
+      '"Pragma": "no-cache"'
+    ]
+  }
+];
+for (const endpoint of interactiveJwtExemptRequirements) {
+  for (const expected of endpoint.checks) {
+    if (!endpoint.source.includes(expected)) {
+      failures.push('JWT-exempt interactive Supabase function must enforce its handler-level guard: ' + endpoint.name + ' (' + expected + ').');
+    }
+  }
+}
+report('JWT-exempt interactive Edge Function handler-level authentication and rate limits checked', interactiveJwtExemptRequirements.length);
+
 const cronGatewayCredentialRequirements = [
   {
     name: 'send-feed-reminders',
