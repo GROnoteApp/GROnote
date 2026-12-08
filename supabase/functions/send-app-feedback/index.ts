@@ -36,6 +36,19 @@ Deno.serve(async (req: Request) => {
       return Response.json({ error: "Your session has expired. Please sign in again." }, { status: 401, headers: corsHeaders });
     }
     const adminClient = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    // Use only the client IP injected by Supabase's Cloudflare edge. Never trust
+    // caller-controlled forwarded-IP headers when selecting a rate-limit bucket.
+    const trustedIp = req.headers.get("cf-connecting-ip")?.trim();
+    const ip = trustedIp && trustedIp.length <= 64 ? trustedIp : "unknown";
+    const { data: ipAllowed, error: ipRateError } = await adminClient.rpc("consume_edge_rate_limit", {
+      p_key: "feedback-ip:" + ip, p_max_attempts: 30, p_window_seconds: 900
+    });
+    if (ipRateError) {
+      console.error("Feedback IP rate-limit check failed:", ipRateError.message);
+      return Response.json({ error: "Feedback service is temporarily unavailable." }, { status: 503, headers: corsHeaders });
+    }
+    if (ipAllowed !== true) return Response.json({ error: "Too many feedback submissions from this network. Please try again later." }, { status: 429, headers: corsHeaders });
+
     const { data: allowed, error: rateError } = await adminClient.rpc("consume_edge_rate_limit", {
       p_key: "feedback-user:" + user.id, p_max_attempts: 5, p_window_seconds: 3600
     });
