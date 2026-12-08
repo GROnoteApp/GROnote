@@ -1857,6 +1857,32 @@ if (photoOwnerScopeOccurrences < 5 || photoBucketScopeOccurrences < 5) {
 }
 report('Journal photo Storage per-user bucket and policy boundaries checked', journalPhotoStoragePolicies.length + 2);
 
+const adminUserListRequirements = [
+  {
+    label: 'map Auth user records to an explicit response allowlist',
+    check: adminDeletionSource.includes('return reply({ users: allUsers.map(u => ({') &&
+      adminDeletionSource.includes('id: u.id,') &&
+      adminDeletionSource.includes('email: u.email,') &&
+      adminDeletionSource.includes('username: u.user_metadata?.username || ""')
+  },
+  {
+    label: 'expose only the normalized administrator role rather than raw app metadata',
+    check: adminDeletionSource.includes('role: u.app_metadata?.role === "admin" ? "admin" : "user"') &&
+      !adminDeletionSource.includes('app_metadata: u.app_metadata')
+  },
+  {
+    label: 'avoid returning raw Auth user objects or sensitive credential fields',
+    check: !adminDeletionSource.includes('return reply({ users: allUsers })') &&
+      !adminDeletionSource.includes('allUsers.map(u => ({ ...u')) &&
+      !['encrypted_password:', 'access_token:', 'refresh_token:', 'confirmation_token:', 'recovery_token:']
+        .some(field => adminDeletionSource.includes(field))
+  }
+];
+for (const requirement of adminUserListRequirements) {
+  if (!requirement.check) failures.push('Administrator user listing must ' + requirement.label + '.');
+}
+report('Administrator user-list data minimization checks', adminUserListRequirements.length);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
