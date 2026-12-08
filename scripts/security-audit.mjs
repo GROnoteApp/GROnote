@@ -3289,11 +3289,11 @@ const journalPhotoUrlRequirements = [
   },
   {
     label: 'restrict offline plant-photo data URLs to base64 JPEG images',
-    check: /if \(\/\^data\\\/image\\\/jpeg;base64,\[A-Za-z0-9\+\/\]\+\=\{0,2\}\$\/\.test\(raw\)\) return raw;/.test(app)
+    check: app.includes("if (/^data\\/image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(raw)) return raw;")
   },
   {
     label: 'reject non-JPEG or malformed data URLs before decoding photo bytes',
-    check: /function journalPhotoDataUrlToBlob\(dataUrl\)\s*\{\s*const match = \/\^data:image\\\/jpeg;base64,\(\[A-Za-z0-9\+\/\]\+\=\{0,2\}\)\$\//.test(app) &&
+    check: app.includes("const match = /^data:image\\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(dataUrl || ''));") &&
       app.includes('Only a valid compressed JPEG photo can be uploaded.')
   },
   {
