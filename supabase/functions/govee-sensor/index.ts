@@ -1,6 +1,14 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const allowedOrigin = "https://gronote.pages.dev";
+
+function safeErrorCode(error: unknown): string {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = String((error as { code?: unknown }).code || "");
+    return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";
+  }
+  return error instanceof Error ? error.name : "unknown";
+}
 const corsHeadersFor = (origin: string | null) => ({
   ...(origin === allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin, "Vary": "Origin" } : {}),
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -71,7 +79,7 @@ Deno.serve(async (req: Request) => {
       p_session_id: sessionId
     });
     if (sessionCheckError) {
-      console.error("Govee active-session check failed:", sessionCheckError.message);
+      console.error("Govee active-session check failed. Error code:", safeErrorCode(sessionCheckError));
       return respond({ error: "Sensor security check is temporarily unavailable" }, 503);
     }
     if (activeSession !== true) {
@@ -89,7 +97,7 @@ Deno.serve(async (req: Request) => {
       p_window_seconds: 60,
     });
     if (sensorRateError) {
-      console.error("Govee sensor rate-limit check failed:", sensorRateError.message);
+      console.error("Govee sensor rate-limit check failed. Error code:", safeErrorCode(sensorRateError));
       return respond({ error: "Sensor security check is temporarily unavailable" }, 503);
     }
     if (sensorRateAllowed !== true) {
@@ -194,7 +202,7 @@ Deno.serve(async (req: Request) => {
       updatedAt: new Date().toISOString(),
     });
   } catch (error) {
-    console.error("Govee sensor handler failed:", error instanceof Error ? error.name : "unknown");
+    console.error("Govee sensor handler failed. Error code/type:", safeErrorCode(error));
     return respond({ error: "Unexpected error connecting to Govee." }, 500);
   }
 });
