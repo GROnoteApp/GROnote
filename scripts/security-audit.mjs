@@ -43,18 +43,18 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
   let checkedWorkflowActions = 0;
   for (const file of workflowFiles) {
     const source = fs.readFileSync(path.join(workflowDirectory, file), 'utf8');
-    const jobsSectionStart = source.indexOf('\njobs:\n');
-    if (jobsSectionStart < 0) {
+    const jobsMarker = source.indexOf('jobs:');
+    if (jobsMarker < 0) {
       failures.push('GitHub Actions workflow must declare jobs: ' + file);
     } else {
-      const jobsSource = source.slice(jobsSectionStart + '\njobs:\n'.length);
-      const jobStarts = [...jobsSource.matchAll(/^  ([A-Za-z0-9_-]+):\s*$/gm)];
+      const jobsSource = source.slice(jobsMarker + 'jobs:'.length);
+      const jobStarts = [...jobsSource.matchAll(/^  ([A-Za-z0-9_-]+):[ \t]*$/gm)];
       if (!jobStarts.length) failures.push('GitHub Actions workflow must define at least one job: ' + file);
       for (let jobIndex = 0; jobIndex < jobStarts.length; jobIndex++) {
         const jobStart = jobStarts[jobIndex].index;
         const jobEnd = jobIndex + 1 < jobStarts.length ? jobStarts[jobIndex + 1].index : jobsSource.length;
         const jobBlock = jobsSource.slice(jobStart, jobEnd);
-        const timeout = jobBlock.match(/^    timeout-minutes:\s*(\d+)\s*$/m);
+        const timeout = jobBlock.match(/^    timeout-minutes:[ \t]*([0-9]+)[ \t]*$/m);
         const timeoutMinutes = timeout ? Number(timeout[1]) : 0;
         if (!Number.isInteger(timeoutMinutes) || timeoutMinutes < 1 || timeoutMinutes > 30) {
           failures.push('GitHub Actions job must set timeout-minutes between 1 and 30: ' + file + ' (' + jobStarts[jobIndex][1] + ').');
@@ -470,8 +470,8 @@ if (!app.includes("const control = event.target?.closest?.('#my-plant-library-li
 }
 
 const getHeader = (name) => {
-  const line = headers.split(/\r?\n/).find(value => new RegExp('^\s*' + name + ':', 'i').test(value));
-  return line ? line.replace(new RegExp('^\s*' + name + ':\s*', 'i'), '').trim() : '';
+  const line = headers.split(/\r?\n/).find(value => new RegExp('^\\s*' + name + ':', 'i').test(value));
+  return line ? line.replace(new RegExp('^\\s*' + name + ':\\s*', 'i'), '').trim() : '';
 };
 const requireHeader = (name, expected) => {
   const actual = getHeader(name);
@@ -845,7 +845,7 @@ const feedbackSizeChecks = [
   /await requestReader\.cancel\(\)/,
   /new TextDecoder\("utf-8", \{ fatal: true \}\)/
 ];
-if (!feedbackSource.includes('!/^\d+$/.test(contentLengthHeader)')) {
+if (!feedbackSource.includes('!/^\\d+$/.test(contentLengthHeader)')) {
   failures.push('Feedback Content-Length must be validated as decimal digits before applying the request-size limit.');
 }
 if (feedbackBodyRead < 0 || feedbackBodyParse <= feedbackBodyRead ||
@@ -873,7 +873,7 @@ const feedbackContentLengthTests = [
   { value: '7340033', valid: true },
   { value: '', valid: false },
   { value: '7mb', valid: false },
-  { value: '1\\\d', valid: false }
+  { value: '1\\\\d', valid: false }
 ];
 for (const test of feedbackContentLengthTests) {
   if (feedbackContentLengthPattern.test(test.value) !== test.valid) {
@@ -1557,7 +1557,7 @@ const serviceWorkerCacheBoundaryRules = [
     pattern: /Never cache Supabase API\/auth\/storage responses/
   }
 ];
-const expectedCacheControlGuard = '/(?:^|,)\s*(?:private|no-store)\\b/i.test(cacheControl)';
+const expectedCacheControlGuard = '/(?:^|,)\\s*(?:private|no-store)\\b/i.test(cacheControl)';
 if (!serviceWorker.includes(expectedCacheControlGuard)) {
   failures.push('Service worker must correctly recognise Cache-Control private and no-store directives.');
 }
