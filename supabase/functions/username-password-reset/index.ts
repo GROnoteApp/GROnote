@@ -62,10 +62,13 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405, requestOrigin);
   if (!requestOrigin || !allowedOrigins.has(requestOrigin)) return reply({ error: "Origin not allowed" }, 403, requestOrigin);
 
-  const url = Deno.env.get("SUPABASE_URL")!;
-  const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const url = Deno.env.get("SUPABASE_URL");
+  const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!service) return reply({ error: "Password reset service is not configured" }, 500);
+  if (!url || !anon || !service) {
+    console.error("Password reset configuration is missing required Supabase environment variables.");
+    return reply({ error: "Password reset service is temporarily unavailable. Please try again later." }, 503, requestOrigin);
+  }
 
   try {
     const bodyResult = await readLimitedRequestBody(req, 8192);
