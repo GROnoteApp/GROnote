@@ -24,7 +24,7 @@ Deno.serve(async (req: Request) => {
   const resendKey = Deno.env.get("RESEND_API_KEY") || "";
   // Gateway JWT verification is disabled; only the dedicated cron secret is accepted.
   // The service-role key below is used exclusively for server-side database access.
-  if (!supabaseUrl || !serviceKey || !cronSecret) return jsonNoStore({ error: "Server configuration is incomplete" }, 503);
+  if (!supabaseUrl || !serviceKey || !cronSecret || cronSecret.length < 32) return jsonNoStore({ error: "Server configuration is incomplete" }, 503);
   if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) return jsonNoStore({ error: "Unauthorized" }, 401);
   if (!resendKey) return jsonNoStore({ error: "Email delivery is not configured" }, 503);
 

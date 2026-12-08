@@ -1193,7 +1193,7 @@ const scheduledEndpointRequirements = [
       ['require its dedicated cron secret', 'req.headers.get("Authorization") !=='],
       ['compare the Authorization header to the cron bearer token', 'Bearer ${cronSecret}'],
       ['load a dedicated secret from the server environment', 'Deno.env.get("FEED_REMINDERS_CRON_SECRET")'],
-      ['require the Supabase project URL before creating the service client', 'if (!supabaseUrl || !serviceKey || !cronSecret)'],
+      ['require the Supabase project URL before creating the service client', 'if (!supabaseUrl || !serviceKey || !cronSecret || cronSecret.length < 32)'],
       ['use no browser CORS policy', 'Access-Control-Allow-Origin']
     ]
   },
@@ -1234,7 +1234,7 @@ const feedReminderOriginGuards = [...scheduledFeedReminderSource.matchAll(/if \(
 if (feedReminderOriginGuards.length !== 1) {
   failures.push('Feed reminder cron endpoint must contain exactly one browser-origin rejection guard.');
 }
-const feedReminderConfigGuard = scheduledFeedReminderSource.indexOf('if (!supabaseUrl || !serviceKey || !cronSecret)');
+const feedReminderConfigGuard = scheduledFeedReminderSource.indexOf('if (!supabaseUrl || !serviceKey || !cronSecret || cronSecret.length < 32)');
 const feedReminderClientInit = scheduledFeedReminderSource.indexOf('createClient(supabaseUrl, serviceKey)');
 if (feedReminderConfigGuard < 0 || feedReminderClientInit <= feedReminderConfigGuard) {
   failures.push('Feed reminder cron endpoint must validate the Supabase URL and service credentials before client initialization.');
