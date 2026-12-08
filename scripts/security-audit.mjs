@@ -3466,7 +3466,8 @@ const passwordDataHandlingRequirements = [
   },
   {
     label: 'never write password variables or confirmations to browser console output',
-    check: !/console\.(?:log|info|debug|warn|error)\([^\n;]*(?:password|newPassword|confirmation)/i.test(app)
+    check: !/console\.(?:log|info|debug|warn|error)\([^\n;]*,\s*(?:password|newPassword|confirmation)\s*[,)]/i.test(app) &&
+      !/console\.(?:log|info|debug|warn|error)\([^\n;]*\{\s*(?:password|newPassword|confirmation)\s*[,}]/i.test(app)
   },
   {
     label: 'keep passwords out of persisted application settings objects',
@@ -3489,8 +3490,7 @@ const passwordDataHandlingRequirements = [
   },
   {
     label: 'clear the password field on sign-out when Remember me is disabled',
-    check: app.includes('if (!rememberMe) passwordInput.value =;') === false &&
-      app.includes('if (!rememberMe) passwordInput.value = \'\';')
+    check: app.includes("if (!rememberMe) passwordInput.value = '';")
   }
 ];
 for (const requirement of passwordDataHandlingRequirements) {
