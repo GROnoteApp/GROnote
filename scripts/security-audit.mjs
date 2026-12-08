@@ -956,7 +956,7 @@ const scheduledEndpointRequirements = [
     file: 'send-feed-reminders',
     source: scheduledFeedReminderSource,
     requirements: [
-      ['reject browser-originated requests', 'if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });'],
+      ['reject browser-originated requests', 'if (req.headers.has("Origin")) return jsonNoStore({ error: "Forbidden" }, 403);'],
       ['accept POST requests only', 'if (req.method !== "POST") return jsonNoStore({ error: "Method not allowed" }, 405);'],
       ['require its dedicated cron secret', 'req.headers.get("Authorization") !=='],
       ['compare the Authorization header to the cron bearer token', 'Bearer ${cronSecret}'],
