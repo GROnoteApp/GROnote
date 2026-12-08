@@ -703,25 +703,25 @@ const adminUsersPrivilegeSource = read('supabase/functions/admin-users/index.ts'
 const adminPrivilegeRequirements = [
   {
     label: 'verify the caller session with Supabase Auth before privileged operations',
-    check: adminPrivilegeSource.includes('const { data: { user }, error: authError } = await caller.auth.getUser(token);')
+    check: adminUsersPrivilegeSource.includes('const { data: { user }, error: authError } = await caller.auth.getUser(token);')
   },
   {
     label: 'require the verified administrator role',
-    check: adminPrivilegeSource.includes('if (user.app_metadata?.role !== "admin") return reply({ error: "Administrator access required" }, 403);')
+    check: adminUsersPrivilegeSource.includes('if (user.app_metadata?.role !== "admin") return reply({ error: "Administrator access required" }, 403);')
   },
   {
     label: 'check verified MFA enrollment before privileged operations',
-    check: adminPrivilegeSource.includes('admin.rpc("gronote_user_has_verified_mfa", { p_user_id: user.id })')
+    check: adminUsersPrivilegeSource.includes('admin.rpc("gronote_user_has_verified_mfa", { p_user_id: user.id })')
   },
   {
     label: 'require an AAL2 token when the administrator has verified MFA',
-    check: adminPrivilegeSource.includes('mfaRequired === true && tokenClaims?.aal !== "aal2"')
+    check: adminUsersPrivilegeSource.includes('mfaRequired === true && tokenClaims?.aal !== "aal2"')
   },
   {
     label: 'rate-limit administrator operations by the verified account before parsing actions',
-    check: adminPrivilegeSource.indexOf('admin.rpc("consume_edge_rate_limit"') >= 0 &&
-      adminPrivilegeSource.indexOf('if (allowed !== true)') > adminPrivilegeSource.indexOf('admin.rpc("consume_edge_rate_limit"') &&
-      adminPrivilegeSource.indexOf('if (allowed !== true)') < adminPrivilegeSource.indexOf('JSON.parse(rawBody)')
+    check: adminUsersPrivilegeSource.indexOf('admin.rpc("consume_edge_rate_limit"') >= 0 &&
+      adminUsersPrivilegeSource.indexOf('if (allowed !== true)') > adminUsersPrivilegeSource.indexOf('admin.rpc("consume_edge_rate_limit"') &&
+      adminUsersPrivilegeSource.indexOf('if (allowed !== true)') < adminUsersPrivilegeSource.indexOf('JSON.parse(rawBody)')
   }
 ];
 for (const requirement of adminPrivilegeRequirements) {
