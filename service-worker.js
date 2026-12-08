@@ -1,8 +1,8 @@
-const CACHE_NAME = 'gronote-shell-v147';
+const CACHE_NAME = 'gronote-shell-v148';
 const APP_SHELL = [
     './',
     './index.html',
-    './app.js?v=20261208-1',
+    './app.js?v=20261208-2',
     './scripts/auth-events.js?v=20261203-6',
     './scripts/inline-01.js?v=20261202-1',
     './scripts/inline-02.js?v=20261202-1',
@@ -44,7 +44,8 @@ const APP_SHELL = [
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-regular-400.woff2',
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-brands-400.woff2',
     'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0',
-    'https://unpkg.com/@supabase/supabase-js@2.120.0'
+    'https://unpkg.com/@supabase/supabase-js@2.120.0',
+    'https://esm.sh/@supabase/supabase-js@2.120.0?bundle'
 ];
 
 const isSafeInstallResponse = (response, requestedUrl) => {
@@ -151,7 +152,8 @@ self.addEventListener('fetch', event => {
         'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-regular-400.woff2',
         'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-brands-400.woff2',
         'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0',
-        'https://unpkg.com/@supabase/supabase-js@2.120.0'
+        'https://unpkg.com/@supabase/supabase-js@2.120.0',
+        'https://esm.sh/@supabase/supabase-js@2.120.0?bundle'
     ];
     const isPublicLibrary = approvedPublicLibraryUrls.includes(url.href);
 
