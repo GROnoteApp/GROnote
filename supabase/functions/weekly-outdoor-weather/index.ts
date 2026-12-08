@@ -86,7 +86,11 @@ Deno.serve(async (req: Request) => {
       const matchingPlants = (userPlants || []).filter((plant: any) => (plant.location || "").trim() === location);
       if (!matchingPlants.length) continue;
       const latitude = Number(coords[location].latitude), longitude = Number(coords[location].longitude);
-      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) { skippedLocations++; continue; }
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+          latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+        skippedLocations++;
+        continue;
+      }
       try {
         const api = new URL("https://archive-api.open-meteo.com/v1/archive");
         api.search = new URLSearchParams({
