@@ -2,7 +2,7 @@ name: Generate Android PWA icon
 
 on:
   push:
-    branches: [main]
+    branches: [main, security/pin-npm-dependency-tree]
     paths:
       - 'gronote-app-icon-192.svg'
       - 'manifest.webmanifest'
@@ -31,6 +31,9 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      - name: Generate the npm dependency lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
       - name: Render a genuine 192 x 192 PNG from the existing GROnote artwork
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund --package-lock=false sharp@0.35.6
@@ -40,4 +43,4 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           commit_message: 'Add rendered 192px Android PWA icon'
-          file_pattern: gronote-app-icon-192.png
+          file_pattern: gronote-app-icon-192.png package-lock.json
