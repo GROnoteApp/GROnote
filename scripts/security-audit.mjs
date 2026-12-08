@@ -1525,6 +1525,45 @@ for (const requirement of mfaStatusRpcRequirements) {
 }
 report('Administrator MFA status RPC privilege boundaries checked', mfaStatusRpcRequirements.length);
 
+const privateSecurityRlsMigration = read('supabase/migrations/20261130000700_enable_rls_on_private_security_tables.sql');
+const privateSecurityDenyMigration = read('supabase/migrations/20261130000800_add_deny_policies_to_private_security_tables.sql');
+const privateSecurityRequirements = [
+  {
+    label: 'enable RLS on private.edge_rate_limits',
+    source: privateSecurityRlsMigration,
+    expected: 'alter table private.edge_rate_limits enable row level security;'
+  },
+  {
+    label: 'enable RLS on private.pg_net_http_response_archive',
+    source: privateSecurityRlsMigration,
+    expected: 'alter table private.pg_net_http_response_archive enable row level security;'
+  },
+  {
+    label: 'deny all browser access to private.edge_rate_limits',
+    source: privateSecurityDenyMigration,
+    expected: 'on private.edge_rate_limits for all to anon, authenticated\n  using (false) with check (false);'
+  },
+  {
+    label: 'deny all browser access to private.pg_net_http_response_archive',
+    source: privateSecurityDenyMigration,
+    expected: 'on private.pg_net_http_response_archive for all to anon, authenticated\n  using (false) with check (false);'
+  },
+  {
+    label: 'revoke direct table and schema access from browser roles',
+    source: privateSecurityRlsMigration,
+    expected: 'revoke all on schema private from public, anon, authenticated;'
+  }
+];
+for (const requirement of privateSecurityRequirements) {
+  if (!requirement.source.includes(requirement.expected)) {
+    failures.push('Private security database migration must ' + requirement.label + '.');
+  }
+}
+if (!privateSecurityRlsMigration.includes('revoke all on table private.edge_rate_limits, private.pg_net_http_response_archive from public, anon, authenticated;')) {
+  failures.push('Private security tables must revoke direct access from public, anon and authenticated roles.');
+}
+report('Private security table RLS, deny policies and grants checked', privateSecurityRequirements.length + 1);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
