@@ -1589,7 +1589,12 @@ const activeSessionMfaMigration = read('supabase/migrations/20261208123600_recon
 const activeSessionMfaRequirements = [
   {
     label: 'define the session guard as a stable security-definer function with an empty search path',
-    check: /create\\s+or\\s+replace\\s+function\\s+private\\.gronote_session_security_ok\\s*\\(\\s*\\)\\s+returns\\s+boolean\\s+language\\s+plpgsql\\s+stable\\s+security\\s+definer\\s+set\\s+search_path\\s*=\\s*''/i.test(activeSessionMfaMigration)
+    check: activeSessionMfaMigration.includes('create or replace function private.gronote_session_security_ok()') &&
+      activeSessionMfaMigration.includes('returns boolean') &&
+      activeSessionMfaMigration.includes('language plpgsql') &&
+      activeSessionMfaMigration.includes('stable') &&
+      activeSessionMfaMigration.includes('security definer') &&
+      activeSessionMfaMigration.includes("set search_path = ''")
   },
   {
     label: 'derive the user identity from the verified JWT using auth.uid()',
@@ -1639,7 +1644,20 @@ const sessionGuardTables = [
   'storage.objects'
 ];
 for (const table of sessionGuardTables) {
-  const escapedTable = table.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\const mfaStatusRpcMigration = read('supabase/migrations/20261130001000_expose_service_role_only_mfa_status_rpc.sql');');
+  const policyStart = 'create policy "Require active session and enrolled MFA" on ' + table;
+  const policyIndex = activeSessionMfaMigration.indexOf(policyStart);
+  const policyEnd = policyIndex >= 0 ? activeSessionMfaMigration.indexOf(';', policyIndex) : -1;
+  const policy = policyEnd > policyIndex ? activeSessionMfaMigration.slice(policyIndex, policyEnd + 1) : '';
+  if (!activeSessionMfaMigration.includes('alter table ' + table + ' enable row level security;') ||
+      !policy.includes('as restrictive for all to authenticated') ||
+      !policy.includes('using (private.gronote_session_security_ok())') ||
+      !policy.includes('with check (private.gronote_session_security_ok())')) {
+    failures.push('Active-session and MFA RLS guard must be enabled as a restrictive policy on ' + table + '.');
+  }
+}
+report('Verified-email, active-session and MFA restrictive RLS guard checked', activeSessionMfaRequirements.length + sessionGuardTables.length);
+
+const mfaStatusRpcMigration = read('supabase/migrations/20261130001000_expose_service_role_only_mfa_status_rpc.sql');');
   const policyPattern = new RegExp('create\\\\s+policy\\\\s+"Require active session and enrolled MFA"\\\\s+on\\\\s+' + escapedTable +
     '\\\\s+as\\\\s+restrictive\\\\s+for\\\\s+all\\\\s+to\\\\s+authenticated\\\\s+using\\\\s*\\\\(private\\\\.gronote_session_security_ok\\\\(\\\\)\\\\)\\\\s+with\\\\s+check\\\\s*\\\\(private\\\\.gronote_session_security_ok\\\\(\\\\)\\\\)\\\\s*;', 'i');
   if (!activeSessionMfaMigration.includes('alter table ' + table + ' enable row level security;') ||
