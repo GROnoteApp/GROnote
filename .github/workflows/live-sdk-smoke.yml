@@ -1,0 +1,61 @@
+name: GROnote live SDK route smoke test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-sdk-route:
+    name: Verify production Supabase SDK route
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check production SDK endpoint
+        run: |
+          node --input-type=module <<'NODE'
+          const url = 'https://gronote.pages.dev/vendor/supabase-sdk?v=2.120.0';
+          const response = await fetch(url, { cache: 'no-store' });
+          const contentType = response.headers.get('content-type') || '';
+          const body = await response.text();
+          console.log(JSON.stringify({
+            status: response.status,
+            finalUrl: response.url,
+            contentType,
+            bodyPreview: body.slice(0, 240)
+          }, null, 2));
+          if (!response.ok) throw new Error(`SDK route returned HTTP ${response.status}`);
+          if (!contentType.toLowerCase().includes('javascript')) {
+            throw new Error(`SDK route returned unexpected content type: ${contentType}`);
+          }
+          if (!body.includes('createClient') || !body.includes('supabase')) {
+            throw new Error('SDK response does not appear to contain the Supabase browser SDK');
+          }
+          NODE
+      - name: Diagnose upstream SDK CDN responses
+        if: always()
+        run: |
+          node --input-type=module <<'NODE'
+          for (const url of [
+            'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0',
+            'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm',
+            'https://unpkg.com/@supabase/supabase-js@2.120.0'
+          ]) {
+            try {
+              const response = await fetch(url, { redirect: 'follow' });
+              const body = await response.text();
+              console.log(JSON.stringify({
+                requestedUrl: url,
+                status: response.status,
+                finalUrl: response.url,
+                contentType: response.headers.get('content-type'),
+                bodyPreview: body.slice(0, 180)
+              }, null, 2));
+            } catch (error) {
+              console.log(JSON.stringify({ requestedUrl: url, error: String(error) }, null, 2));
+            }
+          }
+          NODE

@@ -25,11 +25,13 @@ export async function onRequest({ request }) {
 
     const finalUrl = new URL(upstream.url);
     const contentType = upstream.headers.get('Content-Type') || '';
-    const allowedPathPrefix = '/npm/@supabase/supabase-js@2.120.0/';
+    const allowedPath = '/npm/@supabase/supabase-js@2.120.0';
 
+    // jsDelivr serves this UMD entry directly at the package root without a
+    // trailing slash. Accept that exact path and files below it, but nothing else.
     if (!upstream.ok ||
         finalUrl.origin !== 'https://cdn.jsdelivr.net' ||
-        !finalUrl.pathname.startsWith(allowedPathPrefix) ||
+        (finalUrl.pathname !== allowedPath && !finalUrl.pathname.startsWith(allowedPath + '/')) ||
         !contentType.toLowerCase().includes('javascript')) {
       return new Response('Supabase SDK temporarily unavailable', {
         status: 502,
