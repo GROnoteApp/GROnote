@@ -1893,12 +1893,12 @@ if (!fs.existsSync(migrationDirectory) || !fs.statSync(migrationDirectory).isDir
 
   const allMigrationSql = migrationFiles
     .map(file => fs.readFileSync(path.join(migrationDirectory, file), 'utf8'))
-    .join('\\n');
+    .join('\n');
   const createdTables = new Set([...allMigrationSql.matchAll(
-    /^\\s*create\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?(?:(public|private)\\.)?([a-z_][a-z0-9_]*)/gim
+    /^\s*create\s+table\s+(?:if\s+not\s+exists\s+)?(?:(public|private)\.)?([a-z_][a-z0-9_]*)/gim
   )].map(match => (match[1] || 'public').toLowerCase() + '.' + match[2].toLowerCase()));
   const rlsEnabledTables = new Set([...allMigrationSql.matchAll(
-    /^\\s*alter\\s+table\\s+(?:only\\s+)?(?:(public|private)\\.)?([a-z_][a-z0-9_]*)\\s+enable\\s+row\\s+level\\s+security\\s*;/gim
+    /^\s*alter\s+table\s+(?:only\s+)?(?:(public|private)\.)?([a-z_][a-z0-9_]*)\s+enable\s+row\s+level\s+security\s*;/gim
   )].map(match => (match[1] || 'public').toLowerCase() + '.' + match[2].toLowerCase()));
   for (const table of createdTables) {
     if (!rlsEnabledTables.has(table)) {
