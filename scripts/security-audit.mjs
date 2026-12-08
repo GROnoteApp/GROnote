@@ -2274,6 +2274,42 @@ for (const requirement of usernameClaimRpcRequirements) {
 }
 report('Username claim RPC authentication, ownership and uniqueness checks', usernameClaimRpcRequirements.length);
 
+const plantRelationIndexesMigration = read('supabase/migrations/20261208131500_index_user_owned_plant_relations.sql');
+const plantRelationIndexRequirements = [
+  {
+    label: 'index plants.user_id for per-user plant queries and cascades',
+    check: plantRelationIndexesMigration.includes('create index if not exists idx_plants_user_id') &&
+      plantRelationIndexesMigration.includes('on public.plants (user_id)')
+  },
+  {
+    label: 'index plant_logs.plant_id for parent-plant joins and cascades',
+    check: plantRelationIndexesMigration.includes('create index if not exists idx_plant_logs_plant_id') &&
+      plantRelationIndexesMigration.includes('on public.plant_logs (plant_id)')
+  },
+  {
+    label: 'index plant_logs.user_id for per-user journal queries and cleanup',
+    check: plantRelationIndexesMigration.includes('create index if not exists idx_plant_logs_user_id') &&
+      plantRelationIndexesMigration.includes('on public.plant_logs (user_id)')
+  },
+  {
+    label: 'verify archived pg_net response IDs are non-null and unique before adding a primary key',
+    check: plantRelationIndexesMigration.includes('where id is null') &&
+      plantRelationIndexesMigration.includes('group by id') &&
+      plantRelationIndexesMigration.includes('having count(*) > 1') &&
+      plantRelationIndexesMigration.includes('raise exception')
+  },
+  {
+    label: 'enforce the archive ID as a primary key without changing existing response records',
+    check: plantRelationIndexesMigration.includes('alter column id set not null') &&
+      plantRelationIndexesMigration.includes('add constraint pg_net_http_response_archive_pkey primary key (id)') &&
+      plantRelationIndexesMigration.includes("contype = 'p'")
+  }
+];
+for (const requirement of plantRelationIndexRequirements) {
+  if (!requirement.check) failures.push('Plant relation index migration must ' + requirement.label + '.');
+}
+report('Plant ownership indexes and private response archive key safeguards checked', plantRelationIndexRequirements.length);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
