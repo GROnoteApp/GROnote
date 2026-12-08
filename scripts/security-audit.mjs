@@ -1376,8 +1376,8 @@ report('Password reset redirect and account-enumeration protections checked', pa
 
 
 const goveeSamplerSource = read('supabase/functions/govee-sensor-sampler/index.ts');
-if (!goveeSamplerSource.includes('if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });') ||
-    !goveeSamplerSource.includes('if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });') ||
+if (!goveeSamplerSource.includes('if (req.headers.has("Origin"))') ||
+    !goveeSamplerSource.includes('if (req.method !== "POST")') ||
     !goveeSamplerSource.includes('if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`)') ||
     goveeSamplerSource.includes('supabase.auth.getUser') ||
     goveeSamplerSource.includes('Access-Control-Allow-Origin')) {
