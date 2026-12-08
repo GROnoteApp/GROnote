@@ -871,7 +871,12 @@
                 const assuranceResult = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
                 if (assuranceResult.error) throw assuranceResult.error;
                 const assurance = assuranceResult.data;
-                if (assurance?.nextLevel !== 'aal2' || assurance?.currentLevel === 'aal2') return true;
+                const currentLevel = assurance?.currentLevel;
+                const nextLevel = assurance?.nextLevel;
+                if (!['aal1', 'aal2'].includes(currentLevel) || !['aal1', 'aal2'].includes(nextLevel)) {
+                    throw new Error('Authenticator assurance could not be confirmed. Please sign in again.');
+                }
+                if (currentLevel === 'aal2' || nextLevel === 'aal1') return true;
 
                 reportProgress('Loading authenticator…');
                 const factorsResult = await supabaseClient.auth.mfa.listFactors();
