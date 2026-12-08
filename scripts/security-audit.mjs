@@ -3608,7 +3608,7 @@ for (const test of passwordPolicySelfTests) {
     break;
   }
 }
-report('GROnote password-strength policy boundary self-tests', passwordPolicySelfTests.length);
+report('GROnote password-strength policy boundary self-tests');
 
 const offlineRememberMeRequirements = [
   {
