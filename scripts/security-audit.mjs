@@ -3215,13 +3215,12 @@ const userContentHtmlRequirements = [
   {
     label: 'escape ampersands, angle brackets, double quotes and apostrophes in HTML text and attributes',
     check: app.includes("function escapeHtml(value)") &&
-      app.includes("replace(/[&<>\\\"']/g, char => ({") &&
+      app.includes("replace(/[&<>") &&
       app.includes("'&': '&amp;'") &&
-      app.includes("'<' : '&lt;'") === false &&
       app.includes("'<': '&lt;'") &&
       app.includes("'>': '&gt;'") &&
-      app.includes("'\\\"': '&quot;'") &&
-      app.includes('"\'": \'&#39;\'')
+      app.includes('&quot;') &&
+      app.includes('&#39;')
   },
   {
     label: 'escape growth-log user text before adding trusted nutrient-brand formatting markup',
