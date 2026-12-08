@@ -93,8 +93,8 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
         failures.push('PWA icon workflow must install only from its committed lockfile and must not regenerate dependencies dynamically.');
       }
     } else if (file === 'codeql.yml') {
-      const expectedJobPermissions = '    permissions:\\n      actions: read\\n      contents: read\\n      security-events: write';
-      if (!/^permissions:\\s*\\{\\s*\\}\\s*$/m.test(source) ||
+      const expectedJobPermissions = '    permissions:\n      actions: read\n      contents: read\n      security-events: write';
+      if (!/^permissions:\s*\{\s*\}\s*$/m.test(source) ||
           !source.includes(expectedJobPermissions) ||
           !source.includes('languages: javascript-typescript') ||
           !source.includes('queries: security-extended') ||
