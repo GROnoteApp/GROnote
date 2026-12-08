@@ -2057,6 +2057,38 @@ for (const requirement of adminSessionRequirements) {
 }
 report('Administrator live-session and revocation safeguards checked', adminSessionRequirements.length);
 
+const feedbackFunction = read('supabase/functions/send-app-feedback/index.ts');
+const welcomeEmailFunction = read('supabase/functions/send-welcome-email/index.ts');
+const emailSideEffectSessionRequirements = [
+  {
+    label: 'require a signed session_id and active-session RPC before sending feedback',
+    check: feedbackFunction.includes('const sessionId = typeof tokenClaims?.session_id === "string" ? tokenClaims.session_id : "";') &&
+      feedbackFunction.includes('gronote_admin_session_is_active') &&
+      feedbackFunction.includes('if (activeSession !== true)')
+  },
+  {
+    label: 'require a signed session_id and active-session RPC before sending welcome email',
+    check: welcomeEmailFunction.includes('const sessionId = typeof tokenClaims?.session_id === "string" ? tokenClaims.session_id : "";') &&
+      welcomeEmailFunction.includes('gronote_admin_session_is_active') &&
+      welcomeEmailFunction.includes('if (activeSession !== true)')
+  },
+  {
+    label: 'fail closed when the feedback session validation service is unavailable',
+    check: feedbackFunction.includes('if (sessionCheckError)') &&
+      feedbackFunction.includes('Feedback active-session check failed:')
+  },
+  {
+    label: 'fail closed when the welcome email session validation service is unavailable',
+    check: welcomeEmailFunction.includes('if (sessionCheckError)') &&
+      welcomeEmailFunction.includes('Welcome email active-session check failed:')
+  }
+];
+for (const requirement of emailSideEffectSessionRequirements) {
+  if (!requirement.check) failures.push('Email side-effect session validation must ' + requirement.label + '.');
+}
+report('Feedback and welcome-email live-session safeguards checked', emailSideEffectSessionRequirements.length);
+
+
 
 
 const storageSessionGuardSource = read('supabase/storage-policies/require-active-session-mfa.sql');
