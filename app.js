@@ -2566,11 +2566,11 @@
         }
 
         function journalPhotoDataUrlToBlob(dataUrl) {
-            const match = /^data:([^;,]+)?;base64,([\s\S]*)$/.exec(String(dataUrl || ''));
-            if (!match) throw new Error('The compressed photo data could not be decoded.');
+            const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(dataUrl || ''));
+            if (!match) throw new Error('Only a valid compressed JPEG photo can be uploaded.');
             let binary;
             try {
-                binary = atob(match[2]);
+                binary = atob(match[1]);
             } catch (_) {
                 throw new Error('The compressed photo data is not valid base64.');
             }
@@ -2581,9 +2581,8 @@
                     bytes[index] = binary.charCodeAt(index);
                 }
             }
-            return new Blob([bytes], { type: match[1] || 'image/jpeg' });
+            return new Blob([bytes], { type: 'image/jpeg' });
         }
-
         async function uploadJournalPhoto(dataUrl, plantId, logId, index) {
             // Pin the storage path and client to the account that started this upload.
             // A sign-out/account switch during the request must not redirect a later
