@@ -1631,6 +1631,32 @@ if (!publicDataHardeningMigration.includes('revoke all on function public.trg_se
 }
 report('Public application data and username RPC privilege boundaries checked', publicDataPrivilegeRequirements.length + 1);
 
+const serverOnlyPublicDenyMigration = read('supabase/migrations/20261130000400_add_deny_policies_to_private_tables.sql');
+const serverOnlyPublicDenyRequirements = [
+  {
+    label: 'deny all anon and authenticated access to feed email templates',
+    expected: 'on public.feed_email_templates for all to anon, authenticated\n  using (false) with check (false);'
+  },
+  {
+    label: 'deny all anon and authenticated access to Govee sensor readings',
+    expected: 'on public.govee_sensor_readings for all to anon, authenticated\n  using (false) with check (false);'
+  },
+  {
+    label: 'make the feed-template deny policy safely replaceable',
+    expected: 'drop policy if exists "No direct API access to feed email templates" on public.feed_email_templates;'
+  },
+  {
+    label: 'make the sensor-reading deny policy safely replaceable',
+    expected: 'drop policy if exists "No direct API access to Govee sensor readings" on public.govee_sensor_readings;'
+  }
+];
+for (const requirement of serverOnlyPublicDenyRequirements) {
+  if (!serverOnlyPublicDenyMigration.includes(requirement.expected)) {
+    failures.push('Server-only public table migration must ' + requirement.label + '.');
+  }
+}
+report('Server-only public table deny policies checked', serverOnlyPublicDenyRequirements.length);
+
 const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
