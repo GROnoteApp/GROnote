@@ -1251,6 +1251,22 @@ report('Exact local JavaScript offline cache URLs checked', localScriptRefs.filt
 
 
 
+const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
+const rateLimiterSecurityRequirements = [
+  { label: 'store rate-limit records in the private schema', pattern: /create\\s+table\\s+if\\s+not\\s+exists\\s+private\\.edge_rate_limits\\s*\\(/i },
+  { label: 'revoke direct table access from public client roles', pattern: /revoke\\s+all\\s+on\\s+table\\s+private\\.edge_rate_limits\\s+from\\s+public\\s*,\\s*anon\\s*,\\s*authenticated\\s*;/i },
+  { label: 'run the rate-limit RPC as a security definer', pattern: /returns\\s+boolean\\s+language\\s+plpgsql\\s+security\\s+definer/i },
+  { label: 'pin the security-definer search path to an empty path', pattern: /security\\s+definer\\s+set\\s+search_path\\s*=\\s*['"]{2}/i },
+  { label: 'revoke RPC execution from public client roles', pattern: /revoke\\s+all\\s+on\\s+function\\s+public\\.consume_edge_rate_limit\\s*\\(\\s*text\\s*,\\s*integer\\s*,\\s*integer\\s*\\)\\s+from\\s+public\\s*,\\s*anon\\s*,\\s*authenticated\\s*;/i },
+  { label: 'grant RPC execution only to the service role', pattern: /grant\\s+execute\\s+on\\s+function\\s+public\\.consume_edge_rate_limit\\s*\\(\\s*text\\s*,\\s*integer\\s*,\\s*integer\\s*\\)\\s+to\\s+service_role\\s*;/i }
+];
+for (const requirement of rateLimiterSecurityRequirements) {
+  if (!requirement.pattern.test(rateLimiterMigration)) {
+    failures.push('Database rate-limiter migration must ' + requirement.label + '.');
+  }
+}
+report('Database rate-limiter privilege boundaries checked', rateLimiterSecurityRequirements.length);
+
 for (const warning of warnings) console.warn('WARNING: ' + warning);
 if (failures.length) {
   console.error('Security audit failures:');
