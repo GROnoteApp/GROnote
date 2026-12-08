@@ -362,6 +362,26 @@
         let locationPostcodeLocks = JSON.parse(getFloraAccountItem('flora_plant_location_postcode_locks') || '{}') || {};
 
         let supabaseClient = null;
+
+        // The Supabase SDK is loaded with defer, so the login UI can become
+        // clickable before the DOMContentLoaded startup routine creates its client.
+        // Keep the button unavailable during that brief startup window.
+        function setFloraLoginButtonState(ready, label) {
+            const button = document.querySelector('#auth-logged-out button[data-auth-action="login"]');
+            if (!button) return;
+            button.disabled = !ready;
+            button.textContent = label || (ready ? 'Login' : 'Connecting…');
+            if (ready) {
+                button.removeAttribute('aria-busy');
+                button.removeAttribute('title');
+            } else {
+                button.setAttribute('aria-busy', 'true');
+                if (label === 'Sign-in unavailable') {
+                    button.title = 'The sign-in service could not be initialised. Check your connection and refresh GROnote.';
+                }
+            }
+        }
+        setFloraLoginButtonState(false, 'Connecting…');
         let plantLocationsRealtimeChannel = null;
         let plantLocationsRefreshListenersInstalled = false;
 
@@ -726,14 +746,17 @@
                     supabaseClient = window.supabase.createClient(url, key, isFloraInviteFlow
                         ? { auth: { storageKey: 'flora-invite-auth-token' } }
                         : { auth: { storage: floraLoginStorage } });
+                    setFloraLoginButtonState(true);
                     await checkSupabaseSession();
                 } catch (e) {
                     console.error('Failed to init Supabase:', e);
                     updateSyncBadge('local', 'Invalid Supabase Config');
+                    setFloraLoginButtonState(!!supabaseClient, supabaseClient ? 'Login' : 'Sign-in unavailable');
                     updateAuthUI(false);
                 }
             } else {
-                updateSyncBadge('local', 'Local Storage');
+                updateSyncBadge('local', 'Sign-in service unavailable');
+                setFloraLoginButtonState(false, 'Sign-in unavailable');
                 updateAuthUI(false);
             }
         }
