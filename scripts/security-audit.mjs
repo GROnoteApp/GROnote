@@ -1376,8 +1376,8 @@ report('Password reset redirect and account-enumeration protections checked', pa
 
 
 const goveeSamplerSource = read('supabase/functions/govee-sensor-sampler/index.ts');
-if (!goveeSamplerSource.includes('if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });') ||
-    !goveeSamplerSource.includes('if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });') ||
+if (!goveeSamplerSource.includes('if (req.headers.has("Origin"))') ||
+    !goveeSamplerSource.includes('if (req.method !== "POST")') ||
     !goveeSamplerSource.includes('if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`)') ||
     goveeSamplerSource.includes('supabase.auth.getUser') ||
     goveeSamplerSource.includes('Access-Control-Allow-Origin')) {
@@ -2076,6 +2076,39 @@ for (const requirement of goveeSessionRequirements) {
 }
 report('Govee sensor live-session and revocation safeguards checked', goveeSessionRequirements.length);
 
+const goveeSamplerFunction = read('supabase/functions/govee-sensor-sampler/index.ts');
+const goveeSamplerSecurityRequirements = [
+  {
+    label: 'reject browser-originated requests and authenticate scheduled calls with the dedicated cron secret',
+    check: goveeSamplerFunction.includes('if (req.headers.has("Origin"))') &&
+      goveeSamplerFunction.includes('GOVEE_SAMPLER_CRON_SECRET') &&
+      goveeSamplerFunction.includes('req.headers.get("Authorization")') &&
+      goveeSamplerFunction.includes('Authorization') && goveeSamplerFunction.includes('cronSecret')
+  },
+  {
+    label: 'redact raw Govee upstream response bodies from caller-visible errors',
+    check: !goveeSamplerFunction.includes('details: devicesResult') &&
+      !goveeSamplerFunction.includes('details: stateResult') &&
+      goveeSamplerFunction.includes('Govee device lookup failed with upstream status:') &&
+      goveeSamplerFunction.includes('Govee state request failed with upstream status:')
+  },
+  {
+    label: 'avoid exposing database error messages or exception messages in HTTP responses',
+    check: !goveeSamplerFunction.includes('error: error.message') &&
+      goveeSamplerFunction.includes('Sensor readings could not be stored') &&
+      goveeSamplerFunction.includes('Unexpected sampler error')
+  },
+  {
+    label: 'apply no-store response headers consistently and avoid undefined CORS headers on server-only responses',
+    check: goveeSamplerFunction.includes('const jsonNoStore =') &&
+      goveeSamplerFunction.split('return jsonNoStore(').length - 1 >= 9 &&
+      !goveeSamplerFunction.includes('corsHeaders')
+  }
+];
+for (const requirement of goveeSamplerSecurityRequirements) {
+  if (!requirement.check) failures.push('Govee scheduled sampler must ' + requirement.label + '.');
+}
+report('Govee scheduled sampler error-redaction and response-header safeguards checked', goveeSamplerSecurityRequirements.length);
 const feedbackFunction = read('supabase/functions/send-app-feedback/index.ts');
 const welcomeEmailFunction = read('supabase/functions/send-welcome-email/index.ts');
 const emailSideEffectSessionRequirements = [

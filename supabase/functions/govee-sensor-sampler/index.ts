@@ -1,25 +1,33 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const DEVICE_MAC = "D4:13:68:66:A0:3A";
+const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    "Pragma": "no-cache",
+  },
+});
 
 Deno.serve(async (req: Request) => {
   // This endpoint is scheduled server-to-server only. Never expose a user-session
   // path to the service-role sampler or accept browser-originated requests.
-  if (req.headers.has("Origin")) return new Response("Forbidden", { status: 403 });
-  if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
+  if (req.headers.has("Origin")) return jsonNoStore({ error: "Forbidden" }, 403);
+  if (req.method !== "POST") return jsonNoStore({ error: "Method not allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const cronSecret = Deno.env.get("GOVEE_SAMPLER_CRON_SECRET");
   const apiKey = Deno.env.get("GOVEE_API_KEY");
   if (!url || !serviceKey || !cronSecret || cronSecret.length < 32 || !apiKey) {
-    return Response.json({ error: "Server configuration is incomplete" }, { status: 500 });
+    return jsonNoStore({ error: "Server configuration is incomplete" }, 500);
   }
 
   // Gateway JWT verification is disabled; this dedicated cron secret is the
   // only accepted request credential. The service-role key is never accepted.
   if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonNoStore({ error: "Unauthorized" }, 401);
   }
 
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -28,21 +36,27 @@ Deno.serve(async (req: Request) => {
   try {
     const devicesResponse = await fetch("https://openapi.api.govee.com/router/api/v1/user/devices", { headers });
     const devicesResult = await devicesResponse.json();
-    if (!devicesResponse.ok) return Response.json({ error: "Govee device lookup failed", status: devicesResponse.status, details: devicesResult }, { status: 502, headers: corsHeaders });
+    if (!devicesResponse.ok) {
+      console.error("Govee device lookup failed with upstream status:", devicesResponse.status);
+      return jsonNoStore({ error: "Govee device lookup failed" }, 502);
+    }
 
     const devices = Array.isArray(devicesResult?.data) ? devicesResult.data : [];
     const device = devices.find((item: any) =>
       String(item.sku || "").toUpperCase() === "H5179" &&
       String(item.device || "").toUpperCase() === DEVICE_MAC
     ) || devices.find((item: any) => String(item.sku || "").toUpperCase() === "H5179");
-    if (!device?.sku || !device?.device) return Response.json({ error: "H5179 not found in Govee account" }, { status: 404, headers: corsHeaders });
+    if (!device?.sku || !device?.device) return jsonNoStore({ error: "H5179 not found in Govee account" }, 404);
 
     const stateResponse = await fetch("https://openapi.api.govee.com/router/api/v1/device/state", {
       method: "POST", headers,
       body: JSON.stringify({ requestId: crypto.randomUUID(), payload: { sku: device.sku, device: device.device } })
     });
     const stateResult = await stateResponse.json();
-    if (!stateResponse.ok) return Response.json({ error: "Govee state request failed", status: stateResponse.status, details: stateResult }, { status: 502, headers: corsHeaders });
+    if (!stateResponse.ok) {
+      console.error("Govee state request failed with upstream status:", stateResponse.status);
+      return jsonNoStore({ error: "Govee state request failed" }, 502);
+    }
 
     const capabilities = stateResult?.payload?.capabilities || stateResult?.data?.capabilities || [];
     const value = (instance: string) => {
@@ -52,19 +66,26 @@ Deno.serve(async (req: Request) => {
     const tempF = value("sensorTemperature");
     const temperature = tempF === null ? null : Number(((tempF - 32) * 5 / 9).toFixed(2));
     const humidity = value("sensorHumidity");
-    if (temperature === null && humidity === null) return Response.json({ error: "No sensor readings returned" }, { status: 502, headers: corsHeaders });
+    if (temperature === null && humidity === null) return jsonNoStore({ error: "No sensor readings returned" }, 502);
 
     const { error: insertError } = await supabase.from("govee_sensor_readings").insert({
       device_id: String(device.device), recorded_at: new Date().toISOString(), temperature, humidity
     });
-    if (insertError) throw insertError;
+    if (insertError) {
+      console.error("Govee sampler insert failed with database code:", insertError.code || "unknown");
+      return jsonNoStore({ error: "Sensor readings could not be stored" }, 500);
+    }
 
     const cutoff = new Date(Date.now() - 56 * 86400000).toISOString();
     const { error: cleanupError } = await supabase.from("govee_sensor_readings").delete().lt("recorded_at", cutoff);
-    if (cleanupError) throw cleanupError;
+    if (cleanupError) {
+      console.error("Govee sampler retention cleanup failed with database code:", cleanupError.code || "unknown");
+      return jsonNoStore({ error: "Sensor reading retention cleanup failed" }, 500);
+    }
 
-    return Response.json({ ok: true, recordedAt: new Date().toISOString(), temperature, humidity, retainedDays: 56 }, { headers: corsHeaders });
+    return jsonNoStore({ ok: true, recordedAt: new Date().toISOString(), temperature, humidity, retainedDays: 56 });
   } catch (error) {
-    return Response.json({ error: error instanceof Error ? error.message : "Unexpected sampler error" }, { status: 500, headers: corsHeaders });
+    console.error("Govee sampler failed:", error instanceof Error ? error.name : "unknown error");
+    return jsonNoStore({ error: "Unexpected sampler error" }, 500);
   }
 });
