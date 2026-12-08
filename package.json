@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "build": "tailwindcss -i ./tailwind.input.css -o ./tailwind.generated.css --minify && node ./scripts/build-site.mjs",
-    "security:audit": "node ./scripts/security-audit.mjs && node ./scripts/picker-handler-audit.mjs"
+    "security:audit": "node ./scripts/security-audit.mjs && node ./scripts/picker-handler-audit.mjs && node ./scripts/response-headers-audit.mjs"
   },
   "devDependencies": {
     "tailwindcss": "3.4.17"
