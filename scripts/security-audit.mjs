@@ -1958,6 +1958,43 @@ for (const requirement of rateLimiterSecurityRequirements) {
 }
 report('Database rate-limiter privilege boundaries checked', rateLimiterSecurityRequirements.length);
 
+const rateLimiterInputRequirements = [
+  {
+    label: 'reject null or too-short rate-limit keys',
+    check: rateLimiterMigration.includes('p_key is null or pg_catalog.length(p_key) < 8')
+  },
+  {
+    label: 'reject attempt limits below one',
+    check: rateLimiterMigration.includes('p_max_attempts < 1')
+  },
+  {
+    label: 'bound rate-limit windows to one through 86400 seconds',
+    check: rateLimiterMigration.includes('p_window_seconds < 1 or p_window_seconds > 86400')
+  },
+  {
+    label: 'hash rate-limit keys before storing them',
+    check: rateLimiterMigration.includes('values (pg_catalog.md5(p_key), v_now, 1, v_now)') &&
+      !rateLimiterMigration.includes('values (p_key,')
+  },
+  {
+    label: 'update attempt counters atomically on key conflicts',
+    check: rateLimiterMigration.includes('on conflict (rate_key) do update') &&
+      rateLimiterMigration.includes('else private.edge_rate_limits.attempts + 1 end')
+  },
+  {
+    label: 'reset counters only after the configured window expires',
+    check: rateLimiterMigration.includes('private.edge_rate_limits.window_started_at + pg_catalog.make_interval(secs => p_window_seconds) <= v_now')
+  },
+  {
+    label: 'allow requests only while the attempt count is within the configured maximum',
+    check: rateLimiterMigration.includes('return v_attempts <= p_max_attempts;')
+  }
+];
+for (const requirement of rateLimiterInputRequirements) {
+  if (!requirement.check) failures.push('Database rate limiter must ' + requirement.label + '.');
+}
+report('Database rate-limiter input validation and counter semantics checked', rateLimiterInputRequirements.length);
+
 const rateLimiterCleanupMigration = read('supabase/migrations/20261207000100_cleanup_expired_edge_rate_limits.sql');
 const rateLimiterCleanupRequirements = [
   {
