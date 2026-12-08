@@ -1589,23 +1589,26 @@ report('External JavaScript references checked', externalScriptRefs.length);
 
 const stylesheetTags = [...html.matchAll(/<link\b(?=[^>]*\brel\s*=\s*["'][^"']*\bstylesheet\b[^"']*["'])[^>]*>/gi)].map(match => match[0]);
 const externalStylesheetRefs = stylesheetTags.map(tag => tag.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1]).filter(ref => ref && /^(?:https?:)?\/\//i.test(ref));
-const approvedExternalStylesheet = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css';
- const approvedFallbackStylesheet = 'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css';
+const approvedExternalStylesheets = [
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
+  'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css'
+];
 for (const ref of externalStylesheetRefs) {
-  if (ref !== approvedExternalStylesheet) {
+  if (!approvedExternalStylesheets.includes(ref)) {
     failures.push('Unapproved external stylesheet dependency in index.html: ' + ref);
   }
 }
-if (externalStylesheetRefs.length !== 1 || externalStylesheetRefs[0] !== approvedExternalStylesheet) {
-  failures.push('index.html must reference exactly the approved, version-pinned Font Awesome stylesheet.');
+if (externalStylesheetRefs.length !== approvedExternalStylesheets.length ||
+    !approvedExternalStylesheets.every(ref => externalStylesheetRefs.includes(ref))) {
+  failures.push('index.html must reference exactly the approved, version-pinned Font Awesome primary and fallback stylesheets.');
 }
 const stylesheetAuditTests = [
-  { refs: [approvedExternalStylesheet], expectedFailures: 0 },
+  { refs: approvedExternalStylesheets, expectedFailures: 0 },
   { refs: ['https://example.com/untrusted.css'], expectedFailures: 1 },
   { refs: ['//example.com/untrusted.css'], expectedFailures: 1 }
 ];
 for (const test of stylesheetAuditTests) {
-  const detectedFailures = test.refs.filter(ref => ref !== approvedExternalStylesheet).length;
+  const detectedFailures = test.refs.filter(ref => !approvedExternalStylesheets.includes(ref)).length;
   if (detectedFailures !== test.expectedFailures) {
     failures.push('External stylesheet-origin audit self-check failed.');
     break;
