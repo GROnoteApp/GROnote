@@ -26,7 +26,7 @@ Deno.serve(async (req: Request) => {
 
   // Gateway JWT verification is disabled; this dedicated cron secret is the
   // only accepted request credential. The service-role key is never accepted.
-  if (req.headers.get("Authorization") !== "Bearer " + cronSecret) {
+  if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) {
     return jsonNoStore({ error: "Unauthorized" }, 401);
   }
 
