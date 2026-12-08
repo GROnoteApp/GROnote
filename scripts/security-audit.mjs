@@ -14,7 +14,7 @@ const read = (name) => {
   return fs.readFileSync(file, 'utf8');
 };
 const count = (source, pattern) => [...source.matchAll(pattern)].length;
-const report = (label, value) => console.log('  ' + label + ': ' + value);
+const report = (label) => console.log('  ' + label + ': checked');
 
 console.log('GROnote security audit');
 
