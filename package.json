@@ -7,6 +7,6 @@
     "security:audit": "node ./scripts/security-audit.mjs && node ./scripts/picker-handler-audit.mjs && node ./scripts/response-headers-audit.mjs && node ./scripts/rate-limit-migration-audit.mjs && node ./scripts/rate-limit-cleanup-audit.mjs && node ./scripts/rate-limit-cleanup-sampling-audit.mjs && node ./scripts/feed-reminder-cron-secret-audit.mjs"
   },
   "devDependencies": {
-    "tailwindcss": "3.4.17"
+    "tailwindcss": "4.3.5"
   }
 }
