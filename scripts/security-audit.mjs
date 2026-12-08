@@ -681,7 +681,8 @@ report('Feedback Content-Length validation cases checked', feedbackContentLength
 
 const feedbackPrivilegeSource = read('supabase/functions/send-app-feedback/index.ts');
 const feedbackAuthPosition = feedbackPrivilegeSource.indexOf('authClient.auth.getUser(token)');
-const feedbackRateLimitPosition = feedbackPrivilegeSource.indexOf('adminClient.rpc("consume_edge_rate_limit"');
+const feedbackIpRateLimitPosition = feedbackPrivilegeSource.indexOf('p_key: "feedback-ip:"');
+const feedbackUserRateLimitPosition = feedbackPrivilegeSource.indexOf('p_key: "feedback-user:"');
 const feedbackBodyReadPosition = feedbackPrivilegeSource.indexOf('const requestReader = req.body?.getReader()');
 const feedbackPrivilegeRequirements = [
   {
@@ -690,18 +691,36 @@ const feedbackPrivilegeRequirements = [
       feedbackAuthPosition >= 0
   },
   {
+    label: 'derive the IP bucket only from the trusted Cloudflare client-IP header',
+    check: feedbackPrivilegeSource.includes('const trustedIp = req.headers.get("cf-connecting-ip")?.trim();') &&
+      feedbackPrivilegeSource.includes('const ip = trustedIp && trustedIp.length <= 64 ? trustedIp : "unknown";') &&
+      !/x-real-ip|x-forwarded-for/i.test(feedbackPrivilegeSource)
+  },
+  {
+    label: 'apply a per-IP rate limit before the per-user rate limit',
+    check: feedbackIpRateLimitPosition > feedbackAuthPosition &&
+      feedbackUserRateLimitPosition > feedbackIpRateLimitPosition &&
+      feedbackPrivilegeSource.includes('p_key: "feedback-ip:" + ip')
+  },
+  {
     label: 'apply a per-user rate limit using the verified user ID',
-    check: feedbackRateLimitPosition >= 0 &&
+    check: feedbackUserRateLimitPosition >= 0 &&
       feedbackPrivilegeSource.includes('p_key: "feedback-user:" + user.id')
   },
   {
-    label: 'perform authentication and rate limiting before reading the request body',
+    label: 'perform authentication and both rate limits before reading the request body',
     check: feedbackAuthPosition >= 0 &&
-      feedbackRateLimitPosition > feedbackAuthPosition &&
-      feedbackBodyReadPosition > feedbackRateLimitPosition
+      feedbackIpRateLimitPosition > feedbackAuthPosition &&
+      feedbackUserRateLimitPosition > feedbackIpRateLimitPosition &&
+      feedbackBodyReadPosition > feedbackUserRateLimitPosition
   },
   {
-    label: 'fail closed when rate-limit evaluation fails or denies the submission',
+    label: 'fail closed when IP rate-limit evaluation fails or denies the submission',
+    check: feedbackPrivilegeSource.includes('if (ipRateError)') &&
+      feedbackPrivilegeSource.includes('if (ipAllowed !== true)')
+  },
+  {
+    label: 'fail closed when per-user rate-limit evaluation fails or denies the submission',
     check: feedbackPrivilegeSource.includes('if (rateError)') &&
       feedbackPrivilegeSource.includes('if (allowed !== true)')
   }
@@ -709,7 +728,7 @@ const feedbackPrivilegeRequirements = [
 for (const requirement of feedbackPrivilegeRequirements) {
   if (!requirement.check) failures.push('Feedback endpoint must ' + requirement.label + '.');
 }
-report('Feedback authentication and pre-body rate-limit controls checked', feedbackPrivilegeRequirements.length);
+report('Feedback authentication, trusted IP and pre-body rate-limit controls checked', feedbackPrivilegeRequirements.length);
 
 const feedbackScreenshotRequirements = [
   {
@@ -1145,7 +1164,8 @@ report('Cron-only weekly Govee summary origin restrictions checked', 1);
 
 const trustedIpRateLimitFiles = [
   'supabase/functions/username-login/index.ts',
-  'supabase/functions/username-password-reset/index.ts'
+  'supabase/functions/username-password-reset/index.ts',
+  'supabase/functions/send-app-feedback/index.ts'
 ];
 for (const file of trustedIpRateLimitFiles) {
   const source = read(file);
