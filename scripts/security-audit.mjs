@@ -170,6 +170,7 @@ const pwaIconTokenRequirements = [
       pwaIconWorkflow.includes('actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333') &&
       pwaIconWorkflow.includes('name: gronote-generated-icon')
   },
+  {
     label: 'provide the write token only to the final commit step',
     check: pwaIconCommitStep.includes('GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}') &&
       !pwaIconWorkflow.includes('persist-credentials: true')
