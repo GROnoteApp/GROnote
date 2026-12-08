@@ -769,8 +769,8 @@ requireCspSource('form-action', "'self'");
 requireCspSource('script-src', "'self'");
 const allowedScriptSources = ["'self'", 'https://cdn.jsdelivr.net', 'https://unpkg.com', 'https://esm.sh'];
 const exactCspSourceAllowlist = {
-  'style-src': ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
-  'font-src': ["'self'", 'data:', 'https://cdnjs.cloudflare.com'],
+  'style-src': ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com', 'https://cdn.jsdelivr.net'],
+  'font-src': ["'self'", 'data:', 'https://cdnjs.cloudflare.com', 'https://cdn.jsdelivr.net'],
   'img-src': [
     "'self'",
     'data:',
@@ -1589,22 +1589,26 @@ report('External JavaScript references checked', externalScriptRefs.length);
 
 const stylesheetTags = [...html.matchAll(/<link\b(?=[^>]*\brel\s*=\s*["'][^"']*\bstylesheet\b[^"']*["'])[^>]*>/gi)].map(match => match[0]);
 const externalStylesheetRefs = stylesheetTags.map(tag => tag.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1]).filter(ref => ref && /^(?:https?:)?\/\//i.test(ref));
-const approvedExternalStylesheet = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css';
+const approvedExternalStylesheets = [
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
+  'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css'
+];
 for (const ref of externalStylesheetRefs) {
-  if (ref !== approvedExternalStylesheet) {
+  if (!approvedExternalStylesheets.includes(ref)) {
     failures.push('Unapproved external stylesheet dependency in index.html: ' + ref);
   }
 }
-if (externalStylesheetRefs.length !== 1 || externalStylesheetRefs[0] !== approvedExternalStylesheet) {
-  failures.push('index.html must reference exactly the approved, version-pinned Font Awesome stylesheet.');
+if (externalStylesheetRefs.length !== approvedExternalStylesheets.length ||
+    !approvedExternalStylesheets.every(ref => externalStylesheetRefs.includes(ref))) {
+  failures.push('index.html must reference exactly the approved, version-pinned Font Awesome primary and fallback stylesheets.');
 }
 const stylesheetAuditTests = [
-  { refs: [approvedExternalStylesheet], expectedFailures: 0 },
+  { refs: approvedExternalStylesheets, expectedFailures: 0 },
   { refs: ['https://example.com/untrusted.css'], expectedFailures: 1 },
   { refs: ['//example.com/untrusted.css'], expectedFailures: 1 }
 ];
 for (const test of stylesheetAuditTests) {
-  const detectedFailures = test.refs.filter(ref => ref !== approvedExternalStylesheet).length;
+  const detectedFailures = test.refs.filter(ref => !approvedExternalStylesheets.includes(ref)).length;
   if (detectedFailures !== test.expectedFailures) {
     failures.push('External stylesheet-origin audit self-check failed.');
     break;
@@ -1619,9 +1623,13 @@ const appShellExternalUrls = extractQuotedUrls(appShellBlock?.[1]);
 const serviceWorkerCdnAllowlist = extractQuotedUrls(cacheAllowlistBlock?.[1]);
 const expectedServiceWorkerCdnUrls = [
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
+  'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-solid-900.woff2',
+  'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/webfonts/fa-solid-900.woff2',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-regular-400.woff2',
+  'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/webfonts/fa-regular-400.woff2',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-brands-400.woff2',
+  'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/webfonts/fa-brands-400.woff2',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0',
   'https://unpkg.com/@supabase/supabase-js@2.120.0',
   'https://esm.sh/@supabase/supabase-js@2.120.0?bundle'
