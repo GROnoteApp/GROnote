@@ -1149,13 +1149,11 @@ const feedReminderLogPrivacyRequirements = [
   },
   {
     label: 'avoid logging reminder IDs, recipient addresses, raw Resend response bodies or raw database errors',
-    check: feedReminderSource.split('\\n').filter(line => line.includes('console.error(')).every(line =>
-      !line.includes('reminder.id') && !line.includes('response.text()') &&
-      !line.includes('userError)') && !line.includes('updateError)') &&
-      !line.includes('templateError);') && !line.includes('feedLogError ||')
-    ) &&
-      feedReminderSource.includes('HTTP status:", response.status') &&
-      feedReminderSource.includes('safeErrorCode(userError)')
+    check: feedReminderSource.split(String.fromCharCode(10)).filter(line => line.includes('console.error(')).length === 7 &&
+      feedReminderSource.split(String.fromCharCode(10)).filter(line => line.includes('console.error(')).every(line =>
+        !line.includes('reminder.id') && !line.includes('response.text()') &&
+        (line.includes('safeErrorCode(') || line.includes('response.status'))
+      )
   }
 ];
 for (const requirement of feedReminderLogPrivacyRequirements) {
