@@ -7,3 +7,6 @@ verify_jwt = false
 
 [functions.govee-sensor-sampler]
 verify_jwt = false
+
+[functions.weekly-outdoor-weather]
+verify_jwt = false
