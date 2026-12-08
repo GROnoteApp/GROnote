@@ -58,7 +58,7 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
     if (/^\s*pull_request_target\s*:/m.test(source)) {
       failures.push('GitHub Actions workflows must not use the privileged pull_request_target trigger: ' + file);
     }
-    if (!/^permissions:\s*\n/m.test(source)) {
+    if (!/^permissions:\s*(?:\n|\{\s*\}\s*$)/m.test(source)) {
       failures.push('GitHub Actions workflow must declare explicit token permissions: ' + file);
     }
     if (file === 'generate-pwa-icon.yml') {
