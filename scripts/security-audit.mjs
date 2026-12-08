@@ -83,8 +83,8 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
       // The workflow itself gets no token scopes. Only the icon-rendering job
       // receives contents: write because it commits the generated PNG.
       if (!/^permissions:\s*\{\s*\}\s*$/m.test(source) ||
-          !/^  render-icon:\n    permissions:\n      contents:\s*write\s*$/m.test(source)) {
-        failures.push('PWA icon write access must be scoped only to the render-icon job.');
+          !/^  render-icon:\n    if:\s*github\.ref == ['"]refs\/heads\/main['"]\s*\n    permissions:\n      contents:\s*write\s*$/m.test(source)) {
+        failures.push('PWA icon write access must be scoped to the render-icon job on main only.');
       }
     } else {
       const permissionBlock = source.match(/^permissions:\s*\n((?:[ \t]+[^\n]*\n)*)/m);
