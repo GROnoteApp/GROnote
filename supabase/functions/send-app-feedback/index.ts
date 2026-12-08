@@ -36,6 +36,30 @@ Deno.serve(async (req: Request) => {
       return Response.json({ error: "Your session has expired. Please sign in again." }, { status: 401, headers: corsHeaders });
     }
     const adminClient = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    // A signed access token can remain valid until exp after sign-out. Require
+    // its session row to remain active before accepting a feedback side effect.
+    const tokenClaims = (() => {
+      try {
+        const segment = token.split(".")[1];
+        const encoded = segment.replace(/-/g, "+").replace(/_/g, "/");
+        return JSON.parse(atob(encoded.padEnd(Math.ceil(encoded.length / 4) * 4, "=")));
+      } catch { return null; }
+    })();
+    const sessionId = typeof tokenClaims?.session_id === "string" ? tokenClaims.session_id : "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
+      return Response.json({ error: "Your session has expired. Please sign in again." }, { status: 401, headers: corsHeaders });
+    }
+    const { data: activeSession, error: sessionCheckError } = await adminClient.rpc("gronote_admin_session_is_active", {
+      p_user_id: user.id,
+      p_session_id: sessionId
+    });
+    if (sessionCheckError) {
+      console.error("Feedback active-session check failed:", sessionCheckError.message);
+      return Response.json({ error: "Feedback service is temporarily unavailable." }, { status: 503, headers: corsHeaders });
+    }
+    if (activeSession !== true) {
+      return Response.json({ error: "Your session has expired. Please sign in again." }, { status: 401, headers: corsHeaders });
+    }
     // Use only the client IP injected by Supabase's Cloudflare edge. Never trust
     // caller-controlled forwarded-IP headers when selecting a rate-limit bucket.
     const trustedIp = req.headers.get("cf-connecting-ip")?.trim();
