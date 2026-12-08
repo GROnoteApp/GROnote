@@ -25,10 +25,10 @@ Deno.serve(async (req: Request) => {
     return new Response("Method not allowed", { status: 405, headers: corsHeaders });
   }
 
-  const respond = (body: unknown, status = 200) =>
+  const respond = (body: unknown, status = 200, extraHeaders: Record<string, string> = {}) =>
     new Response(JSON.stringify(body), {
       status,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...corsHeaders, "Content-Type": "application/json", ...extraHeaders },
     });
 
   try {
@@ -79,6 +79,25 @@ Deno.serve(async (req: Request) => {
     }
     if ((user.email || "").trim().toLowerCase() !== ALLOWED_EMAIL) {
       return respond({ error: "Govee readings are only available to the sensor owner account." }, 403);
+    }
+
+    // Bound calls to the external Govee API per authenticated owner account.
+    // The key is derived only from the verified user ID, never caller-supplied data.
+    const { data: sensorRateAllowed, error: sensorRateError } = await supabase.rpc("consume_edge_rate_limit", {
+      p_key: `govee-sensor:user:${user.id}`,
+      p_max_attempts: 10,
+      p_window_seconds: 60,
+    });
+    if (sensorRateError) {
+      console.error("Govee sensor rate-limit check failed:", sensorRateError.message);
+      return respond({ error: "Sensor security check is temporarily unavailable" }, 503);
+    }
+    if (sensorRateAllowed !== true) {
+      return respond(
+        { error: "Too many sensor requests. Please wait before trying again." },
+        429,
+        { "Retry-After": "60" },
+      );
     }
 
     const apiKey = Deno.env.get("GOVEE_API_KEY");
