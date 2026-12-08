@@ -6,7 +6,8 @@ const corsHeadersFor = (origin: string | null) => ({
   ...(origin === allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin, "Vary": "Origin" } : {}),
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store",
   "Pragma": "no-cache",
 });
 
