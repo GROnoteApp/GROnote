@@ -2467,6 +2467,90 @@ for (const test of pdfHtmlEscapeSelfTests) {
 }
 report('Plant journal PDF HTML-escape attack-string self-tests', pdfHtmlEscapeSelfTests.length);
 
+
+const passwordSetupHelperStart = app.indexOf('function getFloraInvitePasswordRules(password)');
+const passwordSetupHelperEnd = app.indexOf('function isGROnotePasswordStrong(password)', passwordSetupHelperStart);
+const passwordSetupHandlerStart = app.indexOf('async function completeFloraInviteRegistration()');
+const passwordSetupHandlerEnd = app.indexOf('async function leaveFloraInviteScreen', passwordSetupHandlerStart);
+const signupHandlerStart = app.indexOf('async function handleSupabaseSignUp()');
+const signupHandlerEnd = app.indexOf('async function ', signupHandlerStart + 20);
+const passwordChangeHandlerStart = app.indexOf('async function handleSupabaseChangePassword()');
+const passwordChangeHandlerEnd = app.indexOf('async function handleSupabasePasswordReset', passwordChangeHandlerStart);
+const passwordSetupHelper = passwordSetupHelperStart >= 0 && passwordSetupHelperEnd > passwordSetupHelperStart
+  ? app.slice(passwordSetupHelperStart, passwordSetupHelperEnd)
+  : '';
+const passwordSetupHandler = passwordSetupHandlerStart >= 0 && passwordSetupHandlerEnd > passwordSetupHandlerStart
+  ? app.slice(passwordSetupHandlerStart, passwordSetupHandlerEnd)
+  : '';
+const signupHandler = signupHandlerStart >= 0 && signupHandlerEnd > signupHandlerStart
+  ? app.slice(signupHandlerStart, signupHandlerEnd)
+  : '';
+const passwordChangeHandler = passwordChangeHandlerStart >= 0 && passwordChangeHandlerEnd > passwordChangeHandlerStart
+  ? app.slice(passwordChangeHandlerStart, passwordChangeHandlerEnd)
+  : '';
+const passwordSetupSecurityRequirements = [
+  {
+    label: 'require at least twelve characters, uppercase, lowercase, digits and symbols',
+    check: passwordSetupHelper.includes('length: password.length >= 12') &&
+      passwordSetupHelper.includes('/[A-Z]/.test(password)') &&
+      passwordSetupHelper.includes('/[a-z]/.test(password)') &&
+      passwordSetupHelper.includes('/[0-9]/.test(password)') &&
+      passwordSetupHelper.includes('/[^A-Za-z0-9]/.test(password)')
+  },
+  {
+    label: 'validate the chosen password and confirmation before either invite completion or recovery',
+    check: passwordSetupHandler.includes('if (!updateFloraInvitePasswordStrength())') &&
+      passwordSetupHandler.includes('if (password !== confirmation)') &&
+      passwordSetupHandler.indexOf('if (!updateFloraInvitePasswordStrength())') <
+        passwordSetupHandler.indexOf('supabaseClient.auth.updateUser({ password })')
+  },
+  {
+    label: 'generate an unpredictable temporary signup password with the cryptographic UUID API',
+    check: signupHandler.includes("const temporaryPassword = 'GRO-' + crypto.randomUUID() + '-aA1!';") &&
+      signupHandler.includes('password: temporaryPassword')
+  },
+  {
+    label: 'require the user to set their own password after email confirmation',
+    check: signupHandler.includes("emailRedirectTo.searchParams.set('invite', '1')") &&
+      signupHandler.includes("You'll create your password after confirming your email.")
+  },
+  {
+    label: 'apply the same strong-password policy before authenticated password changes',
+    check: passwordChangeHandler.includes('isGROnotePasswordStrong(newPassword)') &&
+      passwordChangeHandler.indexOf('isGROnotePasswordStrong(newPassword)') <
+        passwordChangeHandler.indexOf('supabaseClient.auth.updateUser({ password: newPassword })')
+  },
+  {
+    label: 'avoid including temporary or user-selected passwords in application logs or email payloads',
+    check: !signupHandler.includes('console.log(temporaryPassword)') &&
+      !signupHandler.includes('console.error(temporaryPassword)') &&
+      !passwordSetupHandler.includes('console.log(password)') &&
+      !passwordSetupHandler.includes('console.error(password)')
+  }
+];
+for (const requirement of passwordSetupSecurityRequirements) {
+  if (!requirement.check) failures.push('GROnote password setup must ' + requirement.label + '.');
+}
+report('Password strength, invite/recovery validation and temporary credential safeguards checked', passwordSetupSecurityRequirements.length);
+
+const passwordPolicySelfTests = [
+  { value: 'shortA1!', valid: false },
+  { value: 'longpasswordonly', valid: false },
+  { value: 'Longpassword123!', valid: true },
+  { value: 'LONGPASSWORD123!', valid: false },
+  { value: 'Longpassword!!!', valid: false }
+];
+const passwordPolicyCheck = value => value.length >= 12 &&
+  /[A-Z]/.test(value) && /[a-z]/.test(value) &&
+  /[0-9]/.test(value) && /[^A-Za-z0-9]/.test(value);
+for (const test of passwordPolicySelfTests) {
+  if (passwordPolicyCheck(test.value) !== test.valid) {
+    failures.push('GROnote password-strength policy self-check failed.');
+    break;
+  }
+}
+report('GROnote password-strength policy boundary self-tests', passwordPolicySelfTests.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
