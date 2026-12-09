@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gronote-shell-v152';
+const CACHE_NAME = 'gronote-shell-v153';
 const APP_SHELL = [
     './',
     './index.html',

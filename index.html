@@ -165,7 +165,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="GROnote">
     <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
     <!-- Supabase JS Client SDK -->
     <script src="./vendor/supabase-sdk?v=2.120.0" defer crossorigin="anonymous"></script>
@@ -4653,6 +4653,40 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[data-auth-a
 <script src="./scripts/feed-reminder-events.js?v=20261203-1" defer></script>
 <script src="./scripts/settings-events.js?v=20261206-2" defer></script>
 <script src="./scripts/qr-nfc-events.js?v=20261204-1" defer></script>
+
+    <style id="gronote-mobile-icon-parity">
+        /* Keep the same icon artwork visible on mobile as on desktop. */
+        @media screen and (max-width: 768px) {
+            #main-navigation-tabs > button > svg,
+            #main-navigation-tabs > button > img,
+            #main-navigation-tabs > button > i,
+            .fa-solid, .fa-regular, .fa-brands, .fas, .far, .fab {
+                display: inline-block !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                flex-shrink: 0 !important;
+            }
+            #main-navigation-tabs > button > svg,
+            #main-navigation-tabs > button > img,
+            #main-navigation-tabs > button > i {
+                width: 20px;
+                height: 20px;
+                line-height: 1 !important;
+            }
+            .fa-solid, .fas {
+                font-family: "Font Awesome 6 Free" !important;
+                font-weight: 900 !important;
+            }
+            .fa-regular, .far {
+                font-family: "Font Awesome 6 Free" !important;
+                font-weight: 400 !important;
+            }
+            .fa-brands, .fab {
+                font-family: "Font Awesome 6 Brands" !important;
+                font-weight: 400 !important;
+            }
+        }
+    </style>
 </body>
 </html>
 
