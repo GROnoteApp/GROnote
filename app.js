@@ -1657,16 +1657,30 @@
             }
             if (mode === 'cloud') {
                 badge.className = "text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/30 text-emerald-100 border border-emerald-300/40 flex items-center space-x-1";
-                icon.className = "fa-solid fa-cloud";
-                icon.style.fontSize = "13px";
+                icon.setAttribute("viewBox", "0 0 24 24");
+                icon.setAttribute("fill", "none");
+                icon.setAttribute("stroke", "currentColor");
+                icon.setAttribute("stroke-width", "2");
+                icon.setAttribute("stroke-linecap", "round");
+                icon.setAttribute("stroke-linejoin", "round");
+                icon.innerHTML = '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 8.5 4.75 4.75 0 0 0 7 18Z"/><path d="m9 12 3 3 4-5"/>';
+                icon.style.width = "14px";
+                icon.style.height = "14px";
                 if (connStatus) {
                     connStatus.textContent = currentUser ? "Cloud Connected" : "Supabase Configured";
                     connStatus.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300";
                 }
             } else {
                 badge.className = "text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/30 text-amber-100 border border-amber-300/40 flex items-center space-x-1";
-                icon.className = "fa-solid fa-hard-drive";
-                icon.style.fontSize = "13px";
+                icon.setAttribute("viewBox", "0 0 24 24");
+                icon.setAttribute("fill", "none");
+                icon.setAttribute("stroke", "currentColor");
+                icon.setAttribute("stroke-width", "2");
+                icon.setAttribute("stroke-linecap", "round");
+                icon.setAttribute("stroke-linejoin", "round");
+                icon.innerHTML = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 15h.01M12 15h.01"/>';
+                icon.style.width = "14px";
+                icon.style.height = "14px";
                 if (connStatus) {
                     connStatus.textContent = "Offline / Local Mode";
                     connStatus.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300";
