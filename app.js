@@ -1657,13 +1657,10 @@
             }
             if (mode === 'cloud') {
                 badge.className = "text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/30 text-emerald-100 border border-emerald-300/40 flex items-center space-x-1";
-                icon.setAttribute("viewBox", "0 0 24 24");
-                icon.setAttribute("fill", "none");
-                icon.setAttribute("stroke", "currentColor");
-                icon.setAttribute("stroke-width", "2");
-                icon.setAttribute("stroke-linecap", "round");
-                icon.setAttribute("stroke-linejoin", "round");
-                icon.innerHTML = '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 8.5 4.75 4.75 0 0 0 7 18Z"/><path d="m9 12 3 3 4-5"/>';
+                icon.setAttribute("viewBox", "0 0 640 512");
+                icon.setAttribute("fill", "currentColor");
+                icon.setAttribute("stroke", "none");
+                icon.innerHTML = '<path d="M0 336c0 79.5 64.5 144 144 144H512c70.7 0 128-57.3 128-128c0-61.9-44-113.6-102.4-125.4c4.1-10.7 6.4-22.4 6.4-34.6c0-53-43-96-96-96c-19.7 0-38.1 6-53.3 16.2C367 64.2 315.3 32 256 32C167.6 32 96 103.6 96 192c0 2.7 .1 5.4 .2 8.1C40.2 219.8 0 273.2 0 336z"/>';
                 icon.style.width = "14px";
                 icon.style.height = "14px";
                 if (connStatus) {
@@ -1672,13 +1669,10 @@
                 }
             } else {
                 badge.className = "text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/30 text-amber-100 border border-amber-300/40 flex items-center space-x-1";
-                icon.setAttribute("viewBox", "0 0 24 24");
-                icon.setAttribute("fill", "none");
-                icon.setAttribute("stroke", "currentColor");
-                icon.setAttribute("stroke-width", "2");
-                icon.setAttribute("stroke-linecap", "round");
-                icon.setAttribute("stroke-linejoin", "round");
-                icon.innerHTML = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 15h.01M12 15h.01"/>';
+                icon.setAttribute("viewBox", "0 0 512 512");
+                icon.setAttribute("fill", "currentColor");
+                icon.setAttribute("stroke", "none");
+                icon.innerHTML = '<path d="M0 96C0 60.7 28.7 32 64 32H448c35.3 0 64 28.7 64 64V280.4c-17-15.2-39.4-24.4-64-24.4H64c-24.6 0-47 9.2-64 24.4V96zM64 288H448c35.3 0 64 28.7 64 64v64c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V352c0-35.3 28.7-64 64-64zM320 416a32 32 0 1 0 0-64 32 32 0 1 0 0 64zm128-32a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"/>';
                 icon.style.width = "14px";
                 icon.style.height = "14px";
                 if (connStatus) {
