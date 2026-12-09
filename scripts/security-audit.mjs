@@ -836,6 +836,8 @@ const supabaseSdkRouteRequirements = [
   ['accept GET requests only', supabaseSdkRouteSource.includes("if (request.method !== 'GET')")],
   ['reject redirects outside the exact jsDelivr package version', supabaseSdkRouteSource.includes("finalUrl.origin !== 'https://cdn.jsdelivr.net'") && supabaseSdkRouteSource.includes("const allowedPath = '/npm/@supabase/supabase-js@2.120.0'") && supabaseSdkRouteSource.includes("finalUrl.pathname !== allowedPath") && supabaseSdkRouteSource.includes("allowedPath + '/'")],
   ['require an upstream JavaScript response', supabaseSdkRouteSource.includes('!upstream.ok') && supabaseSdkRouteSource.includes("contentType.toLowerCase().includes('javascript')")],
+  ['reject an oversized declared SDK response before reading its body', supabaseSdkRouteSource.includes('const MAX_SDK_BYTES = 2 * 1024 * 1024;') && supabaseSdkRouteSource.includes('contentLength > MAX_SDK_BYTES')],
+  ['enforce the SDK response size limit while streaming and cancel oversized upstream bodies', supabaseSdkRouteSource.includes('const reader = upstream.body?.getReader();') && supabaseSdkRouteSource.includes('totalBytes += value.byteLength;') && supabaseSdkRouteSource.includes('totalBytes > MAX_SDK_BYTES') && supabaseSdkRouteSource.includes('await reader.cancel()')],
   ['avoid caching upstream failures', supabaseSdkRouteSource.includes("'Cache-Control': 'no-store'")],
   ['cache the immutable pinned SDK response', supabaseSdkRouteSource.includes('max-age=86400') && supabaseSdkRouteSource.includes('immutable')]
 ];
