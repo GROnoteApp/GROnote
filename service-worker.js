@@ -3,7 +3,7 @@ const APP_SHELL = [
     './',
     './index.html',
     './vendor/supabase-sdk?v=2.120.0',
-    './app.js?v=20261208-3',
+    './app.js?v=20261209-1',
     './scripts/auth-events.js?v=20261203-6',
     './scripts/inline-01.js?v=20261202-1',
     './scripts/inline-02.js?v=20261202-1',
