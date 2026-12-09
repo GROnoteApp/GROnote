@@ -13,14 +13,6 @@ const corsHeaders = (origin: string | null) => ({
 const reply = (body: unknown, status = 200, origin: string | null = null) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(origin), "Content-Type": "application/json" } });
 
-function safeErrorCode(error: unknown): string {
-  if (typeof error === "object" && error !== null && "code" in error) {
-    const code = String((error as { code?: unknown }).code || "");
-    return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";
-  }
-  return error instanceof Error ? error.name : "unknown";
-}
-
 async function readLimitedRequestBody(req: Request, maxBytes: number): Promise<{ rawBody: string; error?: never; status?: never } | { rawBody?: never; error: string; status: number }> {
   const contentLengthHeader = req.headers.get("content-length");
   if (contentLengthHeader && !/^\d+$/.test(contentLengthHeader)) {
@@ -62,10 +54,13 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405, requestOrigin);
   if (!requestOrigin || !allowedOrigins.has(requestOrigin)) return reply({ error: "Origin not allowed" }, 403, requestOrigin);
 
-  const url = Deno.env.get("SUPABASE_URL")!;
-  const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const url = Deno.env.get("SUPABASE_URL");
+  const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!service) return reply({ error: "Password reset service is not configured" }, 500);
+  if (!url || !anon || !service) {
+    console.error("Password reset configuration is missing required Supabase environment variables.");
+    return reply({ error: "Password reset service is temporarily unavailable. Please try again later." }, 503, requestOrigin);
+  }
 
   try {
     const bodyResult = await readLimitedRequestBody(req, 8192);
@@ -135,7 +130,7 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     // Keep provider/database details in server logs only. Returning raw Auth or
     // Postgres messages can disclose implementation details to unauthenticated callers.
-    console.error("Username password reset failed. Error code/type:", safeErrorCode(error));
+    console.error("Username password reset request failed.");
     return reply({ error: "Password reset is temporarily unavailable. Please try again later." }, 503, requestOrigin);
   }
 });

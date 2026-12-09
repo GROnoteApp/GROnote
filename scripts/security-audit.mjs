@@ -14,7 +14,7 @@ const read = (name) => {
   return fs.readFileSync(file, 'utf8');
 };
 const count = (source, pattern) => [...source.matchAll(pattern)].length;
-const report = (label, value) => console.log('  ' + label + ': ' + value);
+const report = (label) => console.log('  ' + label + ': checked');
 
 console.log('GROnote security audit');
 
@@ -1045,7 +1045,7 @@ for (const file of smallBodyLimitFiles) {
     failures.push('Login and password-reset bodies must be size-limited while streaming, before buffering or parsing: ' + file);
   }
 }
-report('Login and password-reset streaming body limits checked', smallBodyLimitFiles.length);
+report('Login and password-reset streaming body limits checked');
 
 const adminUsersPrivilegeSource = read('supabase/functions/admin-users/index.ts');
 const adminPrivilegeRequirements = [
@@ -1468,7 +1468,7 @@ const passwordResetPrivacyRequirements = [
 for (const requirement of passwordResetPrivacyRequirements) {
   if (!requirement.check) failures.push('Password reset endpoint must ' + requirement.label + '.');
 }
-report('Password reset redirect and account-enumeration protections checked', passwordResetPrivacyRequirements.length);
+report('Password reset redirect and account-enumeration protections checked');
 
 
 
@@ -3369,20 +3369,21 @@ const usernamePasswordResetSecurityRequirements = [
 for (const requirement of usernamePasswordResetSecurityRequirements) {
   if (!requirement.check) failures.push('Username-password-reset endpoint must ' + requirement.label + '.');
 }
-report('Username password-reset redirect validation, enumeration resistance and rate limits checked', usernamePasswordResetSecurityRequirements.length);
+report('Username password-reset redirect validation, enumeration resistance and rate limits checked');
 
 const usernamePasswordResetLogPrivacyRequirements = [
   {
-    label: 'log only a validated database error code or generic error name',
-    check: usernamePasswordResetSecuritySource.includes('function safeErrorCode(error: unknown): string') &&
-      usernamePasswordResetSecuritySource.includes('safeErrorCode(error)') &&
+    label: 'log only a fixed generic message without exception, error-code or provider details',
+    check: usernamePasswordResetSecuritySource.includes('console.error("Username password reset request failed.");') &&
+      !usernamePasswordResetSecuritySource.includes('safeErrorCode') &&
+      !usernamePasswordResetSecuritySource.includes('console.error("Username password reset request failed.",') &&
       !usernamePasswordResetSecuritySource.includes('console.error("Username password reset failed:", error)')
   }
 ];
 for (const requirement of usernamePasswordResetLogPrivacyRequirements) {
   if (!requirement.check) failures.push('Username-password-reset log privacy must ' + requirement.label + '.');
 }
-report('Username password-reset account-lookup and error log privacy safeguards checked', usernamePasswordResetLogPrivacyRequirements.length);
+report('Username password-reset account-lookup and error log privacy safeguards checked');
 
 
 const adminUsersSecuritySource = read('supabase/functions/admin-users/index.ts');
@@ -3623,7 +3624,7 @@ const passwordSetupSecurityRequirements = [
 for (const requirement of passwordSetupSecurityRequirements) {
   if (!requirement.check) failures.push('GROnote password setup must ' + requirement.label + '.');
 }
-report('Password strength, invite/recovery validation and temporary credential safeguards checked', passwordSetupSecurityRequirements.length);
+report('Password strength, invite/recovery validation and temporary credential safeguards checked');
 
 const passwordPolicySelfTests = [
   { value: 'shortA1!', valid: false },
@@ -3641,7 +3642,7 @@ for (const test of passwordPolicySelfTests) {
     break;
   }
 }
-report('GROnote password-strength policy boundary self-tests', passwordPolicySelfTests.length);
+report('GROnote password-strength policy boundary self-tests');
 
 const offlineRememberMeRequirements = [
   {
@@ -4160,7 +4161,7 @@ const passwordDataHandlingRequirements = [
 for (const requirement of passwordDataHandlingRequirements) {
   if (!requirement.check) failures.push('Password data handling must ' + requirement.label + '.');
 }
-report('Password persistence, logging and Auth submission safeguards checked', passwordDataHandlingRequirements.length);
+report('Password persistence, logging and Auth submission safeguards checked');
 
 const compromisedPasswordRequirements = [
   {
@@ -4197,7 +4198,7 @@ const compromisedPasswordRequirements = [
 for (const requirement of compromisedPasswordRequirements) {
   if (!requirement.check) failures.push('Compromised-password screening must ' + requirement.label + '.');
 }
-report('Compromised-password k-anonymity screening and CSP safeguards checked', compromisedPasswordRequirements.length);
+report('Compromised-password k-anonymity screening and CSP safeguards checked');
 
 const pwnedPasswordBoundaryTests = [
   { suffix: 'A'.repeat(35), response: 'A'.repeat(35) + ':1\n' + 'B'.repeat(35) + ':0', expected: true },
@@ -4219,7 +4220,7 @@ for (const test of pwnedPasswordBoundaryTests) {
     break;
   }
 }
-report('Pwned Passwords suffix match and zero-count padding boundary self-tests', pwnedPasswordBoundaryTests.length);
+report('Pwned Passwords suffix match and zero-count padding boundary self-tests');
 
 const edgeFunctionResponseHeaderFiles = [
   'supabase/functions/admin-users/index.ts',
@@ -4269,6 +4270,34 @@ for (const requirement of weeklyOutdoorWeatherResponseRequirements) {
   if (!requirement.check) failures.push('Weekly outdoor weather endpoint must ' + requirement.label + '.');
 }
 report('Weekly outdoor weather response and error-path safeguards checked', weeklyOutdoorWeatherResponseRequirements.length);
+
+const usernamePasswordResetSource = read('supabase/functions/username-password-reset/index.ts');
+const usernamePasswordResetConfigurationRequirements = [
+  {
+    label: 'read Supabase URL, anon key and service-role key as optional configuration values',
+    check: usernamePasswordResetSource.includes('const url = Deno.env.get("SUPABASE_URL");') &&
+      usernamePasswordResetSource.includes('const anon = Deno.env.get("SUPABASE_ANON_KEY");') &&
+      usernamePasswordResetSource.includes('const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");') &&
+      !usernamePasswordResetSource.includes('Deno.env.get("SUPABASE_URL")!') &&
+      !usernamePasswordResetSource.includes('Deno.env.get("SUPABASE_ANON_KEY")!')
+  },
+  {
+    label: 'fail closed with a generic no-store 503 response when any required Supabase setting is missing',
+    check: /if \(!url \|\| !anon \|\| !service\) \{[\s\S]*?return reply\(\{ error: "Password reset service is temporarily unavailable\. Please try again later\." \}, 503, requestOrigin\);[\s\S]*?\}/.test(usernamePasswordResetSource) &&
+      usernamePasswordResetSource.includes('"Cache-Control": "no-store"') &&
+      usernamePasswordResetSource.includes('"Pragma": "no-cache"')
+  },
+  {
+    label: 'keep configuration diagnostics server-side without exposing environment details to callers',
+    check: usernamePasswordResetSource.includes('console.error("Password reset configuration is missing required Supabase environment variables.");') &&
+      !usernamePasswordResetSource.includes('return reply({ error: url') &&
+      !usernamePasswordResetSource.includes('return reply({ error: anon')
+  }
+];
+for (const requirement of usernamePasswordResetConfigurationRequirements) {
+  if (!requirement.check) failures.push('Username password reset configuration handling must ' + requirement.label + '.');
+}
+report('Username password reset required-configuration fail-closed safeguards checked');
 
 // Finalization remains below every audit section so all failures affect CI.
 
