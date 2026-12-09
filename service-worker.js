@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gronote-shell-v153';
+const CACHE_NAME = 'gronote-shell-v154';
 const APP_SHELL = [
     './',
     './index.html',
@@ -33,6 +33,7 @@ const APP_SHELL = [
     './scripts/qr-nfc-events.js?v=20261204-1',
     './app.css',
     './tailwind.generated.css',
+    './icon-fallback.css?v=1',
     './manifest.webmanifest',
     './leaf-icon-v2.svg',
     './gronote-android-icon.svg?v=1',
