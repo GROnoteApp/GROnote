@@ -1140,7 +1140,7 @@
                                     <img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="" class="object-contain" style="width:15px;height:15px;filter:brightness(0) saturate(100%) invert(79%) sepia(18%) saturate(590%) hue-rotate(292deg) brightness(101%) contrast(91%);" />
                                 </button>
                                 <button type="button" id="header-cloud-info-button" style="display:flex;align-items:center;justify-content:center;background:transparent;border:0;padding:0;color:inherit;cursor:pointer;" title="Tap for cloud details" aria-label="Tap for cloud details" aria-haspopup="dialog" aria-expanded="false">
-                                    <i id="cloud-sync-icon" class="fa-solid fa-hard-drive" style="font-size:13px;"></i>
+                                    <svg id="cloud-sync-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 8.5 4.75 4.75 0 0 0 7 18Z"/><path d="M9 14h6"/></svg>
                                 </button>
                             </span>
                             <div id="header-icon-details" class="hidden absolute right-4 top-full mt-2 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-emerald-200 bg-[#FFFEF9] p-4 text-left text-sm text-[#244B36] shadow-xl" role="dialog" aria-live="polite">
@@ -1246,19 +1246,19 @@
                 <span>Plants</span>
             </button>
             <button data-ui-action="show-scanner" id="tab-scanner" class="flex-1 py-2.5 rounded-xl transition text-slate-600 dark:text-slate-400 " style="display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:4px;">
-                <span id="scanner-tab-icon" style="display:flex; width:100%; align-items:center; justify-content:center; text-align:center;"><i class="fa-solid fa-qrcode"></i></span>
+                <span id="scanner-tab-icon" style="display:flex; width:100%; align-items:center; justify-content:center; text-align:center;"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z"/><path d="M14 14h3v3h-3zM20 14v2M14 20h2M19 19h2v2h-2z"/></svg></span>
                 <span id="scanner-tab-label" style="display:block; width:100%; text-align:center;">QR Scan</span>
             </button>
             <button data-ui-action="add-plant" id="tab-add-plant" class="flex-1 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-400 ">
-                <i class="fa-solid fa-plus"></i>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 <span>Add Plant</span>
             </button>
             <button data-ui-action="show-active-plants" id="tab-compost-back-to-plants" class="hidden flex-1 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-400" style="display:none !important;">
-                <i class="fa-solid fa-arrow-left"></i>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12"/></svg>
                 <span>Back to Plants</span>
             </button>
             <button data-ui-action="show-settings" id="tab-settings" class="flex-1 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-400 ">
-                <i class="fa-solid fa-sliders"></i>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
                 <span>Settings</span>
             </button>
         </div>
