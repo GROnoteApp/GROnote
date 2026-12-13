@@ -17,7 +17,7 @@ jobs:
       - name: Check production SDK endpoint
         run: |
           node --input-type=module <<'NODE'
-          const url = 'https://gronote.pages.dev/vendor/supabase-sdk?v=2.120.0';
+          const url = 'https://gronote.pages.dev/vendor/supabase-sdk.js?v=2.120.0';
           const response = await fetch(url, { cache: 'no-store' });
           const contentType = response.headers.get('content-type') || '';
           const body = await response.text();
