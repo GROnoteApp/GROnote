@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
+const GOVEE_FETCH_TIMEOUT_MS = 15_000;
 const DEVICE_MAC = "D4:13:68:66:A0:3A";
 const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -35,7 +36,7 @@ Deno.serve(async (req: Request) => {
   const headers = { "Govee-API-Key": apiKey, "Content-Type": "application/json" };
 
   try {
-    const devicesResponse = await fetch("https://openapi.api.govee.com/router/api/v1/user/devices", { headers });
+    const devicesResponse = await fetch("https://openapi.api.govee.com/router/api/v1/user/devices", { headers, signal: AbortSignal.timeout(GOVEE_FETCH_TIMEOUT_MS) });
     const devicesResult = await devicesResponse.json();
     if (!devicesResponse.ok) {
       console.error("Govee device lookup failed with upstream status:", devicesResponse.status);
@@ -51,6 +52,7 @@ Deno.serve(async (req: Request) => {
 
     const stateResponse = await fetch("https://openapi.api.govee.com/router/api/v1/device/state", {
       method: "POST", headers,
+      signal: AbortSignal.timeout(GOVEE_FETCH_TIMEOUT_MS),
       body: JSON.stringify({ requestId: crypto.randomUUID(), payload: { sku: device.sku, device: device.device } })
     });
     const stateResult = await stateResponse.json();
