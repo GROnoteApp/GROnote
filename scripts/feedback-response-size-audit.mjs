@@ -10,14 +10,15 @@ const helperSource = source.slice(start, end);
 const sandbox = { Uint8Array, TextDecoder, JSON, Number };
 vm.runInNewContext(helperSource + "\nthis.readFeedbackResponseJson = readFeedbackResponseJson;", sandbox);
 const readJson = sandbox.readFeedbackResponseJson;
+const normalized = async response => JSON.parse(JSON.stringify(await readJson(response)));
 
 assert.deepEqual(
-  JSON.parse(JSON.stringify(await readJson(new Response('{"ok":true}', {
+  normalized(new Response('{"ok":true}', {
     headers: { "content-type": "application/json; charset=utf-8" }
   })))),
   { ok: true }
 );
-assert.deepEqual(await readJson(new Response('{"ok":true}', {
+assert.deepEqual(await normalized(new Response('{"ok":true}', {
   headers: { "content-type": "text/html" }
 })), {});
 assert.deepEqual(await readJson(new Response('{"ok":true}', {
@@ -26,7 +27,7 @@ assert.deepEqual(await readJson(new Response('{"ok":true}', {
 assert.deepEqual(await readJson(new Response('{"ok":true}', {
   headers: { "content-type": "application/json", "content-length": "invalid" }
 })), {});
-assert.deepEqual(await readJson(new Response("{invalid", {
+assert.deepEqual(await normalized(new Response("{invalid", {
   headers: { "content-type": "application/json" }
 })), {});
 
@@ -38,7 +39,7 @@ const oversized = new Response(new ReadableStream({
     controller.close();
   }
 }), { headers: { "content-type": "application/json" } });
-assert.deepEqual(await readJson(oversized), {});
+assert.deepEqual(await normalized(oversized), {});
 
 assert.match(helperSource, /maxResponseBytes = 64 \* 1024/);
 assert.match(helperSource, /response\.body\?\.getReader\(\)/);
