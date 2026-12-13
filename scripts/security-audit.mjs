@@ -2361,7 +2361,7 @@ const goveeSamplerSecurityRequirements = [
     label: 'reject browser-originated requests and authenticate scheduled calls with the dedicated cron secret',
     check: goveeSamplerFunction.includes('if (req.headers.has("Origin"))') &&
       goveeSamplerFunction.includes('GOVEE_SAMPLER_CRON_SECRET') &&
-      goveeSamplerFunction.includes('req.headers.get("Authorization")') &&
+      goveeSamplerFunction.includes('isCronBearerAuthorized(req, cronSecret)') &&
       goveeSamplerFunction.includes('Authorization') && goveeSamplerFunction.includes('cronSecret')
   },
   {
