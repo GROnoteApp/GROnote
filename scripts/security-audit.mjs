@@ -904,16 +904,14 @@ if (!feedbackSource.includes('"Cache-Control": "no-store"') ||
     !feedbackSource.includes('status: 403, headers: corsHeaders')) {
   failures.push('Feedback endpoint responses, including rejected origins, must use shared no-store headers.');
 }
-const feedbackBodyRead = feedbackSource.indexOf('const requestReader = req.body?.getReader()');
+const feedbackBodyRead = feedbackSource.indexOf('readLimitedRequestBody(req, maxRequestBytes, 10_000)');
 const feedbackBodyParse = feedbackSource.indexOf('JSON.parse(rawBody)');
 const feedbackSizeChecks = [
   /maxRequestBytes = 7340032/,
-  /requestBytes \+= value\.byteLength/,
-  /requestBytes > maxRequestBytes/,
-  /await requestReader\.cancel\(\)/,
-  /new TextDecoder\("utf-8", \{ fatal: true \}\)/
+  /readLimitedRequestBody\(req, maxRequestBytes, 10_000\)/
 ];
-if (!feedbackSource.includes('!/^\\d+$/.test(contentLengthHeader)')) {
+const sharedRequestBodySource = read('supabase/functions/_shared/request-body.js');
+if (!sharedRequestBodySource.includes('!/^\\d+$/.test(contentLength)')) {
   failures.push('Feedback Content-Length must be validated as decimal digits before applying the request-size limit.');
 }
 if (feedbackBodyRead < 0 || feedbackBodyParse <= feedbackBodyRead ||
@@ -964,7 +962,7 @@ const feedbackPrivilegeSource = read('supabase/functions/send-app-feedback/index
 const feedbackAuthPosition = feedbackPrivilegeSource.indexOf('authClient.auth.getUser(token)');
 const feedbackIpRateLimitPosition = feedbackPrivilegeSource.indexOf('p_key: "feedback-ip:"');
 const feedbackUserRateLimitPosition = feedbackPrivilegeSource.indexOf('p_key: "feedback-user:"');
-const feedbackBodyReadPosition = feedbackPrivilegeSource.indexOf('const requestReader = req.body?.getReader()');
+const feedbackBodyReadPosition = feedbackPrivilegeSource.indexOf('readLimitedRequestBody(req, maxRequestBytes, 10_000)');
 const feedbackPrivilegeRequirements = [
   {
     label: 'require a bearer session and verify it with Supabase Auth',
@@ -1048,19 +1046,20 @@ const smallBodyLimitFiles = [
 ];
 for (const file of smallBodyLimitFiles) {
   const source = read(file);
-  const bodyReader = source.indexOf('const requestReader = req.body?.getReader()');
-  const decoder = source.indexOf('new TextDecoder("utf-8", { fatal: true })');
-  if (!source.includes('async function readLimitedRequestBody(req: Request, maxBytes: number)') ||
-      bodyReader < 0 || decoder <= bodyReader ||
-      !source.includes('requestBytes += value.byteLength') ||
-      !source.includes('requestBytes > maxBytes') ||
-      !source.includes('await requestReader.cancel()') ||
+  if (!source.includes('import { readLimitedRequestBody } from "../_shared/request-body.js";') ||
       !source.includes('readLimitedRequestBody(req, 8192)') ||
-      source.includes('await req.text()')) {
-    failures.push('Login and password-reset bodies must be size-limited while streaming, before buffering or parsing: ' + file);
+      source.includes('await req.text()') ||
+      source.includes('req.body?.getReader()')) {
+    failures.push('Login and password-reset endpoints must use the shared bounded request-body reader: ' + file);
   }
 }
-report('Login and password-reset streaming body limits checked');
+if (!sharedRequestBodySource.includes('totalBytes > maxBytes') ||
+    !sharedRequestBodySource.includes('setTimeout(') ||
+    !sharedRequestBodySource.includes('clearTimeout(timeoutId)') ||
+    !sharedRequestBodySource.includes('TextDecoder("utf-8", { fatal: true })')) {
+  failures.push('The shared request-body reader must enforce a streaming byte cap, a read deadline and valid UTF-8 decoding.');
+}
+report('Login and password-reset timed streaming body limits checked');
 
 const adminUsersPrivilegeSource = read('supabase/functions/admin-users/index.ts');
 const adminPrivilegeRequirements = [
@@ -1105,7 +1104,7 @@ if (!adminPrivilegeRequirements.every(requirement => requirement.check) ||
 report('Administrator API role, MFA and rate-limit boundaries checked', adminPrivilegeRequirements.length);
 
 const adminUsersBodySource = read('supabase/functions/admin-users/index.ts');
-const adminUsersBodyReader = adminUsersBodySource.indexOf('const requestReader = req.body?.getReader()');
+const adminUsersBodyReader = adminUsersBodySource.indexOf('readLimitedRequestBody(req, 16384)');
 const adminUsersBodyParse = adminUsersBodySource.indexOf('JSON.parse(rawBody)');
 const adminUsersBodyLimitTests = [
   { chunks: [1024, 2048], limit: 16384, accepted: true },
@@ -1119,14 +1118,12 @@ for (const test of adminUsersBodyLimitTests) {
     break;
   }
 }
-if (!adminUsersBodySource.includes('async function readLimitedRequestBody(req: Request, maxBytes: number)') ||
+if (!adminUsersBodySource.includes('import { readLimitedRequestBody } from "../_shared/request-body.js";') ||
     adminUsersBodyReader < 0 || adminUsersBodyParse <= adminUsersBodyReader ||
-    !adminUsersBodySource.includes('requestBytes += value.byteLength') ||
-    !adminUsersBodySource.includes('requestBytes > maxBytes') ||
-    !adminUsersBodySource.includes('await requestReader.cancel()') ||
-    !adminUsersBodySource.includes('new TextDecoder("utf-8", { fatal: true })') ||
-    !adminUsersBodySource.includes('readLimitedRequestBody(req, 16384)') ||
-    adminUsersBodySource.includes('await req.text()')) {
+    !sharedRequestBodySource.includes('totalBytes > maxBytes') ||
+    !sharedRequestBodySource.includes('setTimeout(') ||
+    adminUsersBodySource.includes('await req.text()') ||
+    adminUsersBodySource.includes('req.body?.getReader()')) {
   failures.push('Administrator request bodies must be byte-limited while streaming, cancelled when oversized, and decoded as valid UTF-8.');
 }
 report('Administrator streaming body-size boundary checks', adminUsersBodyLimitTests.length);
@@ -3373,8 +3370,8 @@ const usernameLoginSecurityRequirements = [
   {
     label: 'bound request-body reads before parsing untrusted JSON',
     check: usernameLoginSecuritySource.includes('readLimitedRequestBody(req, 8192)') &&
-      usernameLoginSecuritySource.includes('requestBytes > maxBytes') &&
-      usernameLoginSecuritySource.includes('new TextDecoder("utf-8", { fatal: true })')
+      sharedRequestBodySource.includes('totalBytes > maxBytes') &&
+      sharedRequestBodySource.includes('setTimeout(')
   },
   {
     label: 'validate and normalize usernames and bound password length',
@@ -3443,7 +3440,7 @@ const usernamePasswordResetSecurityRequirements = [
   {
     label: 'bound request-body reads and validate username input',
     check: usernamePasswordResetSecuritySource.includes('readLimitedRequestBody(req, 8192)') &&
-      usernamePasswordResetSecuritySource.includes('requestBytes > maxBytes') &&
+      sharedRequestBodySource.includes('totalBytes > maxBytes') &&
       usernamePasswordResetSecuritySource.includes('/^[a-z0-9._-]{3,24}$/')
   },
   {
@@ -3552,7 +3549,7 @@ const adminUsersSecurityRequirements = [
   {
     label: 'bound and validate request bodies before dispatching administrator actions',
     check: adminUsersSecuritySource.includes('readLimitedRequestBody(req, 16384)') &&
-      adminUsersSecuritySource.includes('requestBytes > maxBytes') &&
+      sharedRequestBodySource.includes('totalBytes > maxBytes') &&
       adminUsersSecuritySource.includes('JSON.parse(rawBody)')
   },
   {
