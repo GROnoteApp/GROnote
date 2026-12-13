@@ -140,13 +140,13 @@ context.fetch = async (fetchRequest, options = {}) => {
   });
 };
 const appShellFetch = await dispatchFetch(request(origin + '/app.js?v=20261209-1', { destination: 'script', mode: 'no-cors' }));
-assert.ok(appShellFetch instanceof Promise);
+assert.equal(typeof appShellFetch?.then, 'function');
 const appShellNetworkResponse = await appShellFetch;
 assert.equal(appShellNetworkResponse.url, origin + '/app.js?v=20261209-1');
 assert.equal(fetchCalls.at(-1).options.redirect, 'error');
 
 const publicLibraryFetch = await dispatchFetch(request('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', { destination: 'style', mode: 'no-cors' }));
-assert.ok(publicLibraryFetch instanceof Promise);
+assert.equal(typeof publicLibraryFetch?.then, 'function');
 const publicLibraryNetworkResponse = await publicLibraryFetch;
 assert.equal(publicLibraryNetworkResponse.type, 'cors');
 assert.equal(fetchCalls.at(-1).options.redirect, 'error');
