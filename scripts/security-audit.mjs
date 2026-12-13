@@ -1240,6 +1240,20 @@ if (!welcomeEmailSource.includes('"Cache-Control": "no-store"') ||
 }
 report('Welcome email response no-store headers checked', 1);
 
+const resendTimeoutRequirements = [
+  ['send-app-feedback', feedbackPrivilegeSource],
+  ['send-feed-reminders', feedReminderSource],
+  ['send-welcome-email', welcomeEmailSource]
+];
+for (const [endpoint, source] of resendTimeoutRequirements) {
+  if (!source.includes('const RESEND_FETCH_TIMEOUT_MS = 15_000;') ||
+      !source.includes('signal: AbortSignal.timeout(RESEND_FETCH_TIMEOUT_MS)') ||
+      !source.includes('fetch("https://api.resend.com/emails", {')) {
+    failures.push(endpoint + ' must bound outbound Resend email requests with a finite abort timeout.');
+  }
+}
+report('Outbound Resend email request timeout safeguards checked', resendTimeoutRequirements.length);
+
 const welcomeEmailPrivilegeRequirements = [
   {
     label: 'verify the bearer session against the Supabase Auth user endpoint',
