@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { readLimitedRequestBody } from "../_shared/request-body.js";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const RESEND_FETCH_TIMEOUT_MS = 15_000;
@@ -91,38 +92,12 @@ Deno.serve(async (req: Request) => {
       return Response.json({ error: "Feedback service is temporarily unavailable." }, { status: 503, headers: corsHeaders });
     }
     if (allowed !== true) return Response.json({ error: "You have reached the feedback limit. Please try again later." }, { status: 429, headers: corsHeaders });
-    const contentLengthHeader = req.headers.get("content-length");
     const maxRequestBytes = 7340032;
-    if (contentLengthHeader && (!/^\d+$/.test(contentLengthHeader) || Number(contentLengthHeader) > maxRequestBytes)) {
-      return Response.json({ error: "Request is too large" }, { status: 413, headers: corsHeaders });
+    const bodyResult = await readLimitedRequestBody(req, maxRequestBytes, 10_000);
+    if (bodyResult.error) {
+      return Response.json({ error: bodyResult.error }, { status: bodyResult.status, headers: corsHeaders });
     }
-    const requestReader = req.body?.getReader();
-    const requestChunks: Uint8Array[] = [];
-    let requestBytes = 0;
-    if (requestReader) {
-      while (true) {
-        const { done, value } = await requestReader.read();
-        if (done) break;
-        requestBytes += value.byteLength;
-        if (requestBytes > maxRequestBytes) {
-          await requestReader.cancel();
-          return Response.json({ error: "Request is too large" }, { status: 413, headers: corsHeaders });
-        }
-        requestChunks.push(value);
-      }
-    }
-    const requestBody = new Uint8Array(requestBytes);
-    let requestOffset = 0;
-    for (const chunk of requestChunks) {
-      requestBody.set(chunk, requestOffset);
-      requestOffset += chunk.byteLength;
-    }
-    let rawBody: string;
-    try {
-      rawBody = new TextDecoder("utf-8", { fatal: true }).decode(requestBody);
-    } catch {
-      return Response.json({ error: "Invalid request encoding" }, { status: 400, headers: corsHeaders });
-    }
+    const rawBody = bodyResult.rawBody;
     let body: any;
     try { body = JSON.parse(rawBody); }
     catch { return Response.json({ error: "Invalid request" }, { status: 400, headers: corsHeaders }); }
