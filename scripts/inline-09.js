@@ -47,6 +47,43 @@
             if (preview) preview.classList.add('hidden');
         }
 
+        async function readFeedbackResponseJson(response) {
+            const maxResponseBytes = 64 * 1024;
+            const contentType = (response.headers.get('content-type') || '').split(';', 1)[0].trim().toLowerCase();
+            if (contentType !== 'application/json' && !contentType.endsWith('+json')) return {};
+            const contentLength = response.headers.get('content-length');
+            if (contentLength && (!/^\\d+$/.test(contentLength) || Number(contentLength) > maxResponseBytes)) {
+                try { await response.body?.cancel(); } catch (_) {}
+                return {};
+            }
+            const reader = response.body?.getReader();
+            if (!reader) return {};
+            const chunks = [];
+            let totalBytes = 0;
+            try {
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    totalBytes += value.byteLength;
+                    if (totalBytes > maxResponseBytes) {
+                        try { await reader.cancel(); } catch (_) {}
+                        return {};
+                    }
+                    chunks.push(value);
+                }
+                const bytes = new Uint8Array(totalBytes);
+                let offset = 0;
+                for (const chunk of chunks) {
+                    bytes.set(chunk, offset);
+                    offset += chunk.byteLength;
+                }
+                return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+            } catch (_) {
+                try { await reader.cancel(); } catch (_) {}
+                return {};
+            }
+        }
+
         async function sendAppFeedback(event) {
             if (event) event.preventDefault();
             const form = document.getElementById('app-feedback-form');
@@ -91,7 +128,7 @@
                     },
                     body: JSON.stringify({ message, screenshot })
                 });
-                const result = await response.json().catch(() => ({}));
+                const result = await readFeedbackResponseJson(response);
                 if (!response.ok || !result.ok) {
                     throw new Error(result.error || 'Your feedback could not be sent. Please try again.');
                 }

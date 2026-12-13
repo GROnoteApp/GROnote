@@ -57,5 +57,8 @@ jobs:
       - name: Test password reset enumeration resistance
         run: node ./scripts/password-reset-enumeration-audit.mjs
 
+      - name: Test bounded browser feedback responses
+        run: node ./scripts/feedback-response-size-audit.mjs
+
       - name: Test username login enumeration resistance
         run: node ./scripts/username-login-enumeration-audit.mjs
