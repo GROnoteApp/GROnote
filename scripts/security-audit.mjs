@@ -1699,6 +1699,10 @@ const serviceWorkerCacheBoundaryRules = [
     pattern: /const listCachesSafely = async \(\) =>[\s\S]*?await caches\.keys\(\)[\s\S]*?catch[\s\S]*?return \[\][\s\S]*?const deleteCacheSafely = async cacheName =>[\s\S]*?await caches\.delete\(cacheName\)[\s\S]*?catch[\s\S]*?return false[\s\S]*?const keys = await listCachesSafely\(\)[\s\S]*?Promise\.allSettled\(keys[\s\S]*?deleteCacheSafely\(key\)\)[\s\S]*?await claimClientsSafely\(\)/ 
   },
   {
+    label: 'make service-worker skipWaiting best-effort so a failed early activation request does not reject installation',
+    pattern: /const skipWaitingSafely = async \(\) => {[\s\S]*?await self\.skipWaiting\(\)[\s\S]*?catch[\s\S]*?return false[\s\S]*?await skipWaitingSafely\(\)/
+  },
+  {
     label: 'make service-worker client claiming best-effort so claim failures do not reject activation',
     pattern: /const claimClientsSafely = async \(\) =>[\s\S]*?await self\.clients\.claim\(\)[\s\S]*?catch[\s\S]*?return false[\s\S]*?await claimClientsSafely\(\)/
   },
