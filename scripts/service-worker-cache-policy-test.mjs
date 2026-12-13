@@ -12,7 +12,7 @@ const self = {
 };
 const cacheStorage = { open: async () => ({ name: 'test-cache', match: async () => ({ cached: true }) }) };
 const fetchCalls = [];
-const context = { self, URL, Request, AbortSignal, console, caches: cacheStorage, fetch: async (request, options = {}) => { fetchCalls.push({ request, options }); return { ok: true }; } };
+const context = { self, URL, Request, Response, AbortSignal, console, caches: cacheStorage, fetch: async (request, options = {}) => { fetchCalls.push({ request, options }); return { ok: true }; } };
 vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, putCacheSafely, openCacheSafely, matchCacheSafely, listCachesSafely, deleteCacheSafely, claimClientsSafely, skipWaitingSafely, fetchWithoutRedirects, isApprovedAppShellRequest };', context);
 const policy = context.policy;
 
