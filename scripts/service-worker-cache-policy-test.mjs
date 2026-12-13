@@ -106,4 +106,48 @@ assert.equal(successfulCacheWrite, true);
 const failedCacheWrite = await policy.putCacheSafely({ put: async () => { throw new Error('QuotaExceededError'); } }, {}, {});
 assert.equal(failedCacheWrite, false);
 
-console.log('Service worker cache policy tests passed (46 assertions).');
+
+// Exercise the registered fetch handler, not only its helper predicates. This
+// protects the boundary between public app-shell assets and private API traffic.
+let interceptedResponse = null;
+const dispatchFetch = async request => {
+  interceptedResponse = null;
+  listeners.get('fetch')({
+    request,
+    respondWith: promise => { interceptedResponse = promise; }
+  });
+  return interceptedResponse;
+};
+const request = (url, options = {}) => ({
+  url,
+  method: options.method || 'GET',
+  mode: options.mode || 'cors',
+  destination: options.destination || ''
+});
+
+assert.equal(await dispatchFetch(request(origin + '/private-data.json', { destination: 'script' })), null);
+assert.equal(await dispatchFetch(request('https://symklyxbcztdsmktvhgj.supabase.co/rest/v1/plants')), null);
+assert.equal(await dispatchFetch(request(origin + '/rest/v1/plants')), null);
+assert.equal(await dispatchFetch(request(origin + '/app.js', { method: 'POST', destination: 'script', mode: 'no-cors' })), null);
+assert.equal(await dispatchFetch(request(origin + '/index.html?access_token=secret', { mode: 'navigate' })), null);
+
+context.fetch = async (fetchRequest, options = {}) => {
+  fetchCalls.push({ request: fetchRequest, options });
+  const fetchUrl = typeof fetchRequest === 'string' ? fetchRequest : fetchRequest.url;
+  const isCdn = fetchUrl.startsWith('https://cdnjs.cloudflare.com/');
+  return headerResponse(fetchUrl, isCdn ? 'text/css' : 'application/javascript', {
+    type: isCdn ? 'cors' : 'basic'
+  });
+};
+const appShellFetch = await dispatchFetch(request(origin + '/app.js?v=20261209-1', { destination: 'script', mode: 'no-cors' }));
+assert.ok(appShellFetch instanceof Promise);
+const appShellNetworkResponse = await appShellFetch;
+assert.equal(appShellNetworkResponse.url, origin + '/app.js?v=20261209-1');
+assert.equal(fetchCalls.at(-1).options.redirect, 'error');
+
+const publicLibraryFetch = await dispatchFetch(request('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', { destination: 'style', mode: 'no-cors' }));
+assert.ok(publicLibraryFetch instanceof Promise);
+const publicLibraryNetworkResponse = await publicLibraryFetch;
+assert.equal(publicLibraryNetworkResponse.type, 'cors');
+assert.equal(fetchCalls.at(-1).options.redirect, 'error');
+\nconsole.log('Service worker cache policy tests passed (55 assertions).');
