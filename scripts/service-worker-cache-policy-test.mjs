@@ -11,8 +11,9 @@ const self = {
   clients: { claim: async () => {} }
 };
 const cacheStorage = { open: async () => ({ name: 'test-cache' }), match: async () => ({ cached: true }) };
-const context = { self, URL, Request, AbortSignal, console, caches: cacheStorage };
-vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, putCacheSafely, openCacheSafely, matchCacheSafely, listCachesSafely, deleteCacheSafely, claimClientsSafely, skipWaitingSafely, isApprovedAppShellRequest };', context);
+const fetchCalls = [];
+const context = { self, URL, Request, AbortSignal, console, caches: cacheStorage, fetch: async (request, options = {}) => { fetchCalls.push({ request, options }); return { ok: true }; } };
+vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, putCacheSafely, openCacheSafely, matchCacheSafely, listCachesSafely, deleteCacheSafely, claimClientsSafely, skipWaitingSafely, fetchWithoutRedirects, isApprovedAppShellRequest };', context);
 const policy = context.policy;
 
 const response = (url, type, options = {}) => ({
@@ -29,6 +30,12 @@ const headerResponse = (url, type, options) => {
   value.headers = { get: name => entries.get(name) ?? null };
   return value;
 };
+await policy.fetchWithoutRedirects('/index.html', { cache: 'no-cache', redirect: 'follow' });
+assert.equal(fetchCalls.at(-1).options.redirect, 'error');
+assert.equal(fetchCalls.at(-1).options.cache, 'no-cache');
+await policy.fetchWithoutRedirects('https://cdnjs.cloudflare.com/library.css', { signal: AbortSignal.timeout(10000) });
+assert.equal(fetchCalls.at(-1).options.redirect, 'error');
+
 const origin = self.location.origin;
 const html = headerResponse(origin + '/index.html', 'text/html; charset=utf-8');
 const js = headerResponse(origin + '/app.js', 'application/javascript');
@@ -96,4 +103,4 @@ assert.equal(successfulCacheWrite, true);
 const failedCacheWrite = await policy.putCacheSafely({ put: async () => { throw new Error('QuotaExceededError'); } }, {}, {});
 assert.equal(failedCacheWrite, false);
 
-console.log('Service worker cache policy tests passed (40 assertions).');
+console.log('Service worker cache policy tests passed (44 assertions).');

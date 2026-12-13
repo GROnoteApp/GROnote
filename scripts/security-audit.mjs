@@ -1753,14 +1753,26 @@ const missingCacheBoundaryRules = serviceWorkerCacheBoundaryRules
 for (const rule of missingCacheBoundaryRules) {
   failures.push('Service worker must ' + rule.label + '.');
 }
+const serviceWorkerRedirectRequirements = [
+  {
+    label: 'reject redirects for every service-worker network fetch',
+    check: /const fetchWithoutRedirects = \(request, options = \{\}\) => fetch\(request, \{ \.\.\.options, redirect: 'error' \}\)/.test(normalizedServiceWorker) &&
+      (normalizedServiceWorker.match(/fetchWithoutRedirects\(/g) || []).length === 4
+  }
+];
+for (const requirement of serviceWorkerRedirectRequirements) {
+  if (!requirement.check) failures.push('Service worker network requests must ' + requirement.label + '.');
+}
+report('Service worker redirect rejection safeguards checked', serviceWorkerRedirectRequirements.length);
+
 const serviceWorkerCdnTimeoutRequirements = [
   {
     label: 'bound external app-shell CDN requests during installation to ten seconds',
-    check: /fetch\(request, resource\.startsWith\('http'\) \? \{ signal: AbortSignal\.timeout\(10000\) \} : \{\}\)/.test(normalizedServiceWorker)
+    check: /fetchWithoutRedirects\(request, resource\.startsWith\('http'\) \? \{ signal: AbortSignal\.timeout\(10000\) \} : \{\}\)/.test(normalizedServiceWorker)
   },
   {
     label: 'bound cache-first CDN background refreshes and cache-miss requests to ten seconds',
-    check: [...normalizedServiceWorker.matchAll(/fetch\(request, \{ signal: AbortSignal\.timeout\(10000\) \}\)/g)].length === 2
+    check: [...normalizedServiceWorker.matchAll(/fetchWithoutRedirects\(request, \{ signal: AbortSignal\.timeout\(10000\) \}\)/g)].length === 2
   }
 ];
 for (const requirement of serviceWorkerCdnTimeoutRequirements) {

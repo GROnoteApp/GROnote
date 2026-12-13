@@ -111,6 +111,8 @@ const isSafeInstallResponse = (response, requestedUrl) => {
     }
 };
 
+const fetchWithoutRedirects = (request, options = {}) => fetch(request, { ...options, redirect: 'error' });
+
 const openCacheSafely = async cacheName => {
     try {
         return await caches.open(cacheName);
@@ -174,7 +176,7 @@ self.addEventListener('install', event => {
         if (cache) await Promise.allSettled(APP_SHELL.map(async resource => {
             try {
                 const request = new Request(resource, { mode: resource.startsWith('http') ? 'cors' : 'same-origin' });
-                const response = await fetch(request, resource.startsWith('http') ? { signal: AbortSignal.timeout(10000) } : {});
+                const response = await fetchWithoutRedirects(request, resource.startsWith('http') ? { signal: AbortSignal.timeout(10000) } : {});
                 if (isSafeInstallResponse(response, resource)) {
                     await putCacheSafely(cache, request, response);
                 }
@@ -293,7 +295,7 @@ self.addEventListener('fetch', event => {
     if (isAppOrigin) {
         event.respondWith((async () => {
             try {
-                const response = await fetch(request, { cache: 'no-cache' });
+                const response = await fetchWithoutRedirects(request, { cache: 'no-cache' });
                 if (isSafeAppShellResponse(response, request.url)) {
                     const cache = await openCacheSafely(CACHE_NAME);
                     if (cache) await putCacheSafely(cache, request, response.clone());
@@ -312,7 +314,7 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
         const cached = await matchCacheSafely(request);
         if (cached) {
-            fetch(request, { signal: AbortSignal.timeout(10000) }).then(async response => {
+            fetchWithoutRedirects(request, { signal: AbortSignal.timeout(10000) }).then(async response => {
                 if (isSafePublicLibraryResponse(response, request.url)) {
                     const cache = await openCacheSafely(CACHE_NAME);
                     if (cache) await putCacheSafely(cache, request, response.clone());
@@ -321,7 +323,7 @@ self.addEventListener('fetch', event => {
             return cached;
         }
         try {
-            const response = await fetch(request, { signal: AbortSignal.timeout(10000) });
+            const response = await fetchWithoutRedirects(request, { signal: AbortSignal.timeout(10000) });
             if (isSafePublicLibraryResponse(response, request.url)) {
                 const cache = await openCacheSafely(CACHE_NAME);
                 if (cache) await putCacheSafely(cache, request, response.clone());
