@@ -110,7 +110,7 @@ assert.equal(failedCacheWrite, false);
 // Exercise the registered fetch handler, not only its helper predicates. This
 // protects the boundary between public app-shell assets and private API traffic.
 let interceptedResponse = null;
-const dispatchFetch = async request => {
+const dispatchFetch = request => {
   interceptedResponse = null;
   listeners.get('fetch')({
     request,
