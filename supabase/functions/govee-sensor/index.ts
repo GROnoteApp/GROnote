@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
+import { readJsonResponseLimited } from "../_shared/upstream-json.js";
 
 const GOVEE_FETCH_TIMEOUT_MS = 15_000;
 const allowedOrigin = "https://gronote.pages.dev";
@@ -126,7 +127,7 @@ Deno.serve(async (req: Request) => {
       { headers, redirect: "error", signal: AbortSignal.timeout(GOVEE_FETCH_TIMEOUT_MS) },
     );
 
-    const devicesResult = await devicesResponse.json();
+    const devicesResult = await readJsonResponseLimited(devicesResponse, 1_048_576);
 
     if (!devicesResponse.ok) {
       return respond({
@@ -168,7 +169,7 @@ Deno.serve(async (req: Request) => {
       },
     );
 
-    const stateResult = await stateResponse.json();
+    const stateResult = await readJsonResponseLimited(stateResponse, 1_048_576);
 
     if (!stateResponse.ok) {
       return respond({

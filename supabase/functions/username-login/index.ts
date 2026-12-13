@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
+import { readJsonResponseLimited } from "../_shared/upstream-json.js";
 
 const AUTH_FETCH_TIMEOUT_MS = 10_000;
 const allowedOrigin = "https://gronote.pages.dev";
@@ -131,7 +132,7 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(AUTH_FETCH_TIMEOUT_MS),
       body: JSON.stringify({ email, password }),
     });
-    const authData = await authResponse.json();
+    const authData = await readJsonResponseLimited(authResponse, 262_144);
     if (!authResponse.ok || !authData.access_token || !authData.refresh_token) {
       return Response.json({ error: "Invalid username or password." }, { status: 401, headers: corsHeaders });
     }

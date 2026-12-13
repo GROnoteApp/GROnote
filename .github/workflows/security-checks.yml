@@ -47,3 +47,6 @@ jobs:
 
       - name: Run GROnote security audit
         run: node ./scripts/security-audit.mjs
+
+      - name: Test bounded upstream JSON responses
+        run: node ./scripts/upstream-json-response-audit.mjs

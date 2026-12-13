@@ -1,4 +1,5 @@
 // Scheduled weekly outdoor weather journal summaries.
+import { readJsonResponseLimited } from "../_shared/upstream-json.js";
 import { isCronBearerAuthorized } from "../_shared/cron-auth.js";
 // Deploy with: supabase functions deploy weekly-outdoor-weather --no-verify-jwt
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
@@ -112,7 +113,7 @@ Deno.serve(async (req: Request) => {
         }).toString();
         const response = await fetch(api, { redirect: "error", signal: AbortSignal.timeout(WEATHER_FETCH_TIMEOUT_MS) });
         if (!response.ok) throw new Error("Weather API returned " + response.status);
-        const weather = await response.json();
+        const weather = await readJsonResponseLimited(response, 1_048_576);
         const temps: number[] = (weather.hourly?.temperature_2m || []).filter((v: unknown) => typeof v === "number" && Number.isFinite(v));
         const humidity: number[] = (weather.hourly?.relative_humidity_2m || []).filter((v: unknown) => typeof v === "number" && Number.isFinite(v));
         if (!temps.length || !humidity.length) throw new Error("No hourly readings returned for " + startDate + " to " + endDate);
