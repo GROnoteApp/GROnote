@@ -111,11 +111,29 @@ const isSafeInstallResponse = (response, requestedUrl) => {
     }
 };
 
+const openCacheSafely = async cacheName => {
+    try {
+        return await caches.open(cacheName);
+    } catch {
+        // Cache storage is optional: unavailable storage must not block network access or installation.
+        return null;
+    }
+};
+
+const matchCacheSafely = async request => {
+    try {
+        return await caches.match(request);
+    } catch {
+        // Treat cache read failures as misses and allow the network path to continue.
+        return null;
+    }
+};
+
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
-        const cache = await caches.open(CACHE_NAME);
+        const cache = await openCacheSafely(CACHE_NAME);
         // Cache each resource independently so one unavailable CDN asset cannot block app installation.
-        await Promise.allSettled(APP_SHELL.map(async resource => {
+        if (cache) await Promise.allSettled(APP_SHELL.map(async resource => {
             try {
                 const request = new Request(resource, { mode: resource.startsWith('http') ? 'cors' : 'same-origin' });
                 const response = await fetch(request, resource.startsWith('http') ? { signal: AbortSignal.timeout(10000) } : {});
@@ -239,13 +257,13 @@ self.addEventListener('fetch', event => {
             try {
                 const response = await fetch(request, { cache: 'no-cache' });
                 if (isSafeAppShellResponse(response, request.url)) {
-                    const cache = await caches.open(CACHE_NAME);
-                    await putCacheSafely(cache, request, response.clone());
+                    const cache = await openCacheSafely(CACHE_NAME);
+                    if (cache) await putCacheSafely(cache, request, response.clone());
                 }
                 return response;
             } catch (error) {
-                return (await caches.match(request)) ||
-                    (request.mode === 'navigate' ? await caches.match('./index.html') : null) ||
+                return (await matchCacheSafely(request)) ||
+                    (request.mode === 'navigate' ? await matchCacheSafely('./index.html') : null) ||
                     Response.error();
             }
         })());
@@ -254,12 +272,12 @@ self.addEventListener('fetch', event => {
 
     // Public CDN libraries can use cache-first with background refresh.
     event.respondWith((async () => {
-        const cached = await caches.match(request);
+        const cached = await matchCacheSafely(request);
         if (cached) {
             fetch(request, { signal: AbortSignal.timeout(10000) }).then(async response => {
                 if (isSafePublicLibraryResponse(response, request.url)) {
-                    const cache = await caches.open(CACHE_NAME);
-                    await putCacheSafely(cache, request, response.clone());
+                    const cache = await openCacheSafely(CACHE_NAME);
+                    if (cache) await putCacheSafely(cache, request, response.clone());
                 }
             }).catch(() => {});
             return cached;
@@ -267,8 +285,8 @@ self.addEventListener('fetch', event => {
         try {
             const response = await fetch(request, { signal: AbortSignal.timeout(10000) });
             if (isSafePublicLibraryResponse(response, request.url)) {
-                const cache = await caches.open(CACHE_NAME);
-                await putCacheSafely(cache, request, response.clone());
+                const cache = await openCacheSafely(CACHE_NAME);
+                if (cache) await putCacheSafely(cache, request, response.clone());
             }
             return response;
         } catch (error) {
