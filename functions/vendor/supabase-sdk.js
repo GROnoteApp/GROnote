@@ -36,15 +36,11 @@ export async function onRequest({ request }) {
       cf: { cacheTtl: 86400, cacheEverything: true }
     });
 
-    const finalUrl = new URL(upstream.url);
     const contentType = upstream.headers.get('Content-Type') || '';
-    const allowedPath = '/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
 
-    // Pin the exact UMD file rather than the package root so the CDN does not
-    // need package-entry resolution or a redirect. No other path is accepted.
+    // The destination is a fixed, version-pinned URL and redirects are rejected.
+    // Do not inspect Response.url: edge runtimes may leave it empty even on success.
     if (!upstream.ok ||
-        finalUrl.origin !== 'https://cdn.jsdelivr.net' ||
-        (finalUrl.pathname !== allowedPath && !finalUrl.pathname.startsWith(allowedPath + '/')) ||
         !contentType.toLowerCase().includes('javascript')) {
       return unavailableResponse();
     }
