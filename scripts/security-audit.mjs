@@ -4506,8 +4506,8 @@ const outboundRedirectRequirements = [
   { endpoint: 'weekly-outdoor-weather', source: read('supabase/functions/weekly-outdoor-weather/index.ts'), fetchCount: 1 }
 ];
 for (const requirement of outboundRedirectRequirements) {
-  const fetchCount = count(requirement.source, /\\bfetch\\s*\\(/g);
-  const redirectCount = count(requirement.source, /redirect:\\s*["']error["']/g);
+  const fetchCount = requirement.source.split("fetch(").length - 1;
+  const redirectCount = requirement.source.split('redirect: "error"').length - 1;
   if (fetchCount !== requirement.fetchCount || redirectCount !== fetchCount) {
     failures.push(requirement.endpoint + ' must reject redirects for every outbound HTTP request (' + fetchCount + ' fetches, ' + redirectCount + ' redirect guards).');
   }
