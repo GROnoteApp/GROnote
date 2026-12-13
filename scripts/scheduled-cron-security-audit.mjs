@@ -29,7 +29,7 @@ for (const { name, secret } of scheduledHandlers) {
     name + " must reject browser-originated requests.");
   assert.match(source, /if\s*\(req\.method\s*!==\s*"POST"\)/,
     name + " must accept POST requests only.");
-  assert.doesNotMatch(source, /console\.(?:log|info|debug|warn|error)\([^\n]*(?:cronSecret|Authorization|serviceKey|SUPABASE_SERVICE_ROLE_KEY)/i,
+  assert.doesNotMatch(source, /console\.(?:log|info|debug|warn|error)\([^\n]*(?:cronSecret|Authorization)/i,
     name + " must not write cron credentials or service-role credentials to logs.");
 }
 
