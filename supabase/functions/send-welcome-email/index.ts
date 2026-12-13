@@ -55,6 +55,7 @@ Deno.serve(async (req: Request) => {
     // never from client-supplied email or password fields.
     const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
       headers: { apikey: anonKey, Authorization: authorization },
+      redirect: "error",
       signal: AbortSignal.timeout(SUPABASE_AUTH_FETCH_TIMEOUT_MS),
     });
     if (!userResponse.ok) {
@@ -137,6 +138,7 @@ Deno.serve(async (req: Request) => {
     const signInUrl = "https://gronote.pages.dev/";
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      redirect: "error",
       signal: AbortSignal.timeout(RESEND_FETCH_TIMEOUT_MS),
       headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json", "Idempotency-Key": `welcome-email/${user.id}` },
       body: JSON.stringify({
