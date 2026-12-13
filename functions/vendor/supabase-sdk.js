@@ -26,6 +26,7 @@ export async function onRequest({ request }) {
     });
   }
 
+  let failureStage = 'upstream-fetch';
   try {
     const upstream = await fetch(SDK_URL, {
       method: 'GET',
@@ -36,6 +37,7 @@ export async function onRequest({ request }) {
       cf: { cacheTtl: 86400, cacheEverything: true }
     });
 
+    failureStage = 'upstream-validation';
     const contentType = upstream.headers.get('Content-Type') || '';
 
     // The destination is a fixed, version-pinned URL and redirects are rejected.
@@ -55,6 +57,7 @@ export async function onRequest({ request }) {
       }
     }
 
+    failureStage = 'upstream-body-read';
     const reader = upstream.body?.getReader();
     if (!reader) return unavailableResponse();
 
@@ -76,6 +79,7 @@ export async function onRequest({ request }) {
       return unavailableResponse();
     }
 
+    failureStage = 'response-build';
     const sdkBytes = new Uint8Array(totalBytes);
     let offset = 0;
     for (const chunk of chunks) {
@@ -87,7 +91,12 @@ export async function onRequest({ request }) {
       status: 200,
       headers: responseHeaders
     });
-  } catch {
+  } catch (error) {
+    // Log only the failure stage and error class; never expose upstream details to clients.
+    console.error('Supabase SDK proxy failed', {
+      stage: failureStage,
+      errorName: error instanceof Error ? error.name : 'UnknownError'
+    });
     return unavailableResponse();
   }
 }
