@@ -1768,11 +1768,11 @@ report('Service worker redirect rejection safeguards checked', serviceWorkerRedi
 const serviceWorkerCdnTimeoutRequirements = [
   {
     label: 'bound external app-shell CDN requests during installation to ten seconds',
-    check: /fetch\(request, resource\.startsWith\('http'\) \? \{ signal: AbortSignal\.timeout\(10000\) \} : \{\}\)/.test(normalizedServiceWorker)
+    check: /fetchWithoutRedirects\(request, resource\.startsWith\('http'\) \? \{ signal: AbortSignal\.timeout\(10000\) \} : \{\}\)/.test(normalizedServiceWorker)
   },
   {
     label: 'bound cache-first CDN background refreshes and cache-miss requests to ten seconds',
-    check: [...normalizedServiceWorker.matchAll(/fetch\(request, \{ signal: AbortSignal\.timeout\(10000\) \}\)/g)].length === 2
+    check: [...normalizedServiceWorker.matchAll(/fetchWithoutRedirects\(request, \{ signal: AbortSignal\.timeout\(10000\) \}\)/g)].length === 2
   }
 ];
 for (const requirement of serviceWorkerCdnTimeoutRequirements) {
