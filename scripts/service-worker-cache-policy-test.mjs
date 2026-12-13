@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const source = fs.readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+const listeners = new Map();
+const self = {
+  location: { href: 'https://gronote.pages.dev/', origin: 'https://gronote.pages.dev' },
+  addEventListener: (name, callback) => listeners.set(name, callback),
+  skipWaiting: async () => {},
+  clients: { claim: async () => {} }
+};
+const context = { self, URL, Request, AbortSignal, console };
+vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, isApprovedAppShellRequest };', context);
+const policy = context.policy;
+
+const response = (url, type, options = {}) => ({
+  ok: options.ok ?? true,
+  status: options.status ?? 200,
+  type: options.type ?? 'basic',
+  url,
+  headers: new Map(Object.entries({ 'Content-Type': type, ...(options.headers || {}) })),
+});
+const headerResponse = (url, type, options) => {
+  const value = response(url, type, options);
+  value.headers.get = name => value.headers.getValue?.(name) ?? value.headers.get(name);
+  const entries = new Map(Object.entries({ 'Content-Type': type, ...(options?.headers || {}) }));
+  value.headers = { get: name => entries.get(name) ?? null };
+  return value;
+};
+const origin = self.location.origin;
+const html = headerResponse(origin + '/index.html', 'text/html; charset=utf-8');
+const js = headerResponse(origin + '/app.js', 'application/javascript');
+const css = headerResponse(origin + '/app.css', 'text/css');
+const svg = headerResponse(origin + '/leaf-icon-v2.svg', 'image/svg+xml');
+const manifest = headerResponse(origin + '/manifest.webmanifest', 'application/manifest+json');
+
+assert.equal(policy.isExpectedAppShellContentType(html, './index.html'), true);
+assert.equal(policy.isExpectedAppShellContentType(js, './app.js'), true);
+assert.equal(policy.isExpectedAppShellContentType(css, './app.css'), true);
+assert.equal(policy.isExpectedAppShellContentType(svg, './leaf-icon-v2.svg'), true);
+assert.equal(policy.isExpectedAppShellContentType(manifest, './manifest.webmanifest'), true);
+assert.equal(policy.isExpectedAppShellContentType(headerResponse(origin + '/app.js', 'text/html'), './app.js'), false);
+assert.equal(policy.isExpectedAppShellContentType(headerResponse(origin + '/unknown.bin', 'application/octet-stream'), './unknown.bin'), false);
+assert.equal(policy.isExpectedPublicLibraryContentType(headerResponse('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', 'text/css'), 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'), true);
+assert.equal(policy.isExpectedPublicLibraryContentType(headerResponse('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', 'text/html'), 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'), false);
+
+assert.equal(policy.isSafeInstallResponse(html, './index.html'), true);
+assert.equal(policy.isSafeInstallResponse(headerResponse(origin + '/index.html', 'text/html', { headers: { 'Cache-Control': 'private, max-age=60' } }), './index.html'), false);
+assert.equal(policy.isSafeInstallResponse(headerResponse(origin + '/index.html', 'text/html', { headers: { 'Cache-Control': 'no-store' } }), './index.html'), false);
+assert.equal(policy.isSafeInstallResponse(headerResponse(origin + '/redirected.html', 'text/html'), './index.html'), false);
+assert.equal(policy.isSafeInstallResponse(headerResponse(origin + '/app.js', 'text/html'), './app.js'), false);
+assert.equal(policy.isSafeAppShellResponse(html, origin + '/index.html'), true);
+assert.equal(policy.isSafeAppShellResponse(headerResponse(origin + '/index.html', 'text/html', { headers: { 'Cache-Control': 'private' } }), origin + '/index.html'), false);
+assert.equal(policy.isSafeAppShellResponse(headerResponse(origin + '/app.js', 'text/html'), origin + '/app.js'), false);
+
+const cdn = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css';
+assert.equal(policy.isSafePublicLibraryResponse(headerResponse(cdn, 'text/css', { type: 'cors' }), cdn), true);
+assert.equal(policy.isSafePublicLibraryResponse(headerResponse(cdn, 'text/css', { type: 'cors', headers: { 'Cache-Control': 'no-store' } }), cdn), false);
+assert.equal(policy.isSafePublicLibraryResponse(headerResponse(cdn, 'text/css', { type: 'cors' }), cdn + '?unexpected=1'), false);
+
+assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/index.html', mode: 'navigate' }), true);
+assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/index.html?token=secret', mode: 'navigate' }), false);
+assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/app.js?v=20261209-1', mode: 'no-cors' }), true);
+assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/private-data.json', mode: 'no-cors' }), false);
+
+console.log('Service worker cache policy tests passed (23 assertions).');
