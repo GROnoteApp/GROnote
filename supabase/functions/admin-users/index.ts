@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { readLimitedRequestBody } from "../_shared/request-body.js";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const allowedOrigin = "https://gronote.pages.dev";
@@ -20,41 +21,6 @@ function safeErrorCode(error: unknown): string {
     return /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";
   }
   return error instanceof Error ? error.name : "unknown";
-}
-
-async function readLimitedRequestBody(req: Request, maxBytes: number): Promise<{ rawBody: string; error?: never; status?: never } | { rawBody?: never; error: string; status: number }> {
-  const contentLengthHeader = req.headers.get("content-length");
-  if (contentLengthHeader && !/^\d+$/.test(contentLengthHeader)) {
-    return { error: "Invalid request length", status: 400 };
-  }
-  if (contentLengthHeader && Number(contentLengthHeader) > maxBytes) {
-    return { error: "Request is too large", status: 413 };
-  }
-  const requestReader = req.body?.getReader();
-  if (!requestReader) return { rawBody: "" };
-  const requestChunks: Uint8Array[] = [];
-  let requestBytes = 0;
-  while (true) {
-    const { done, value } = await requestReader.read();
-    if (done) break;
-    requestBytes += value.byteLength;
-    if (requestBytes > maxBytes) {
-      await requestReader.cancel();
-      return { error: "Request is too large", status: 413 };
-    }
-    requestChunks.push(value);
-  }
-  const requestBody = new Uint8Array(requestBytes);
-  let requestOffset = 0;
-  for (const chunk of requestChunks) {
-    requestBody.set(chunk, requestOffset);
-    requestOffset += chunk.byteLength;
-  }
-  try {
-    return { rawBody: new TextDecoder("utf-8", { fatal: true }).decode(requestBody) };
-  } catch {
-    return { error: "Invalid request encoding", status: 400 };
-  }
 }
 
 Deno.serve(async (req: Request) => {
