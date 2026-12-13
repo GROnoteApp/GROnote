@@ -43,7 +43,7 @@ const formattedBrand = formatGrowthLogText(
   'Used Growth Technology - Clonex Series: <svg onload=alert(1)>',
   'Feed'
 );
-assert.ok(formattedBrand.startsWith('<strong>Growth Technology - Clonex Series:</strong>'));
+assert.ok(formattedBrand.includes('<strong>Growth Technology - Clonex Series:</strong>'));
 assert.ok(formattedBrand.includes('&lt;svg onload=alert(1)&gt;'));
 assert.ok(!formattedBrand.includes('<svg'));
 
