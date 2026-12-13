@@ -64,4 +64,4 @@ assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/index.html?token
 assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/app.js?v=20261209-1', mode: 'no-cors' }), true);
 assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/private-data.json', mode: 'no-cors' }), false);
 
-console.log('Service worker cache policy tests passed (23 assertions).');
+console.log('Service worker cache policy tests passed (24 assertions).');
