@@ -38,6 +38,8 @@ jobs:
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         with:
+          # Analyze fork pull requests without attempting a privileged SARIF upload.
+          # Same-repository pushes and pull requests retain normal Code Scanning uploads.
+          upload: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
           category: "/language:javascript-typescript"
