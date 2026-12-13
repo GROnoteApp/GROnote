@@ -30,7 +30,8 @@ export async function onRequest({ request }) {
     const upstream = await fetch(SDK_URL, {
       method: 'GET',
       headers: { Accept: 'application/javascript' },
-      redirect: 'follow',
+      // Fail closed on redirects instead of following a CDN-controlled destination.
+      redirect: 'error',
       signal: AbortSignal.timeout(SDK_FETCH_TIMEOUT_MS),
       cf: { cacheTtl: 86400, cacheEverything: true }
     });
