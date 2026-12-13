@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
+const GOVEE_FETCH_TIMEOUT_MS = 15_000;
 const allowedOrigin = "https://gronote.pages.dev";
 
 function safeErrorCode(error: unknown): string {
@@ -122,7 +123,7 @@ Deno.serve(async (req: Request) => {
     // Find the device and its exact Govee SKU.
     const devicesResponse = await fetch(
       "https://openapi.api.govee.com/router/api/v1/user/devices",
-      { headers },
+      { headers, signal: AbortSignal.timeout(GOVEE_FETCH_TIMEOUT_MS) },
     );
 
     const devicesResult = await devicesResponse.json();
@@ -154,6 +155,7 @@ Deno.serve(async (req: Request) => {
       "https://openapi.api.govee.com/router/api/v1/device/state",
       {
         method: "POST",
+        signal: AbortSignal.timeout(GOVEE_FETCH_TIMEOUT_MS),
         headers,
         body: JSON.stringify({
           requestId: crypto.randomUUID(),

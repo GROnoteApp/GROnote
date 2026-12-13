@@ -2,6 +2,8 @@
 // Deploy with: supabase functions deploy weekly-outdoor-weather --no-verify-jwt
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
+const WEATHER_FETCH_TIMEOUT_MS = 10_000;
+
 function isoWeekKey(date: Date): string {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
   d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
@@ -108,7 +110,7 @@ Deno.serve(async (req: Request) => {
           hourly: "temperature_2m,relative_humidity_2m",
           temperature_unit: "celsius", timezone: "UTC"
         }).toString();
-        const response = await fetch(api);
+        const response = await fetch(api, { signal: AbortSignal.timeout(WEATHER_FETCH_TIMEOUT_MS) });
         if (!response.ok) throw new Error("Weather API returned " + response.status);
         const weather = await response.json();
         const temps: number[] = (weather.hourly?.temperature_2m || []).filter((v: unknown) => typeof v === "number" && Number.isFinite(v));

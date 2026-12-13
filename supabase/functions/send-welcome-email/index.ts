@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const RESEND_FETCH_TIMEOUT_MS = 15_000;
+const SUPABASE_AUTH_FETCH_TIMEOUT_MS = 10_000;
 const allowedOrigin = "https://gronote.pages.dev";
 const corsHeaders = {
   "Access-Control-Allow-Origin": allowedOrigin,
@@ -54,6 +55,7 @@ Deno.serve(async (req: Request) => {
     // never from client-supplied email or password fields.
     const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
       headers: { apikey: anonKey, Authorization: authorization },
+      signal: AbortSignal.timeout(SUPABASE_AUTH_FETCH_TIMEOUT_MS),
     });
     if (!userResponse.ok) {
       return Response.json({ error: "Could not verify the new GROnote account." }, { status: 401, headers: corsHeaders });

@@ -4322,6 +4322,59 @@ for (const requirement of usernamePasswordResetConfigurationRequirements) {
 }
 report('Username password reset required-configuration fail-closed safeguards checked');
 
+
+const boundedUpstreamFetchRequirements = [
+  {
+    endpoint: 'govee-sensor-sampler',
+    source: read('supabase/functions/govee-sensor-sampler/index.ts'),
+    timeout: 'GOVEE_FETCH_TIMEOUT_MS',
+    duration: '15_000',
+    fetchCount: 2
+  },
+  {
+    endpoint: 'govee-sensor',
+    source: read('supabase/functions/govee-sensor/index.ts'),
+    timeout: 'GOVEE_FETCH_TIMEOUT_MS',
+    duration: '15_000',
+    fetchCount: 2
+  },
+  {
+    endpoint: 'weekly-outdoor-weather',
+    source: read('supabase/functions/weekly-outdoor-weather/index.ts'),
+    timeout: 'WEATHER_FETCH_TIMEOUT_MS',
+    duration: '10_000',
+    fetchCount: 1
+  },
+  {
+    endpoint: 'send-welcome-email Supabase account lookup',
+    source: read('supabase/functions/send-welcome-email/index.ts'),
+    timeout: 'SUPABASE_AUTH_FETCH_TIMEOUT_MS',
+    duration: '10_000',
+    fetchCount: 1,
+    match: 'fetch(`${supabaseUrl}/auth/v1/user`, {'
+  },
+  {
+    endpoint: 'username-login Supabase password grant',
+    source: read('supabase/functions/username-login/index.ts'),
+    timeout: 'AUTH_FETCH_TIMEOUT_MS',
+    duration: '10_000',
+    fetchCount: 1,
+    match: 'fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {'
+  }
+];
+for (const requirement of boundedUpstreamFetchRequirements) {
+  const fetches = requirement.match
+    ? [requirement.source.slice(requirement.source.indexOf(requirement.match))]
+    : [...requirement.source.matchAll(/fetch\s*\(/g)].map(match => requirement.source.slice(match.index, requirement.source.indexOf(');', match.index) + 2));
+  const expected = requirement.fetchCount;
+  if (!requirement.source.includes(`const ${requirement.timeout} = ${requirement.duration};`) ||
+      fetches.length < expected ||
+      fetches.slice(0, expected).some(fetchSource => !fetchSource.includes(`signal: AbortSignal.timeout(${requirement.timeout})`))) {
+    failures.push(requirement.endpoint + ' must bound every outbound HTTP request with its configured abort timeout.');
+  }
+}
+report('Bounded outbound HTTP timeout safeguards checked', boundedUpstreamFetchRequirements.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
