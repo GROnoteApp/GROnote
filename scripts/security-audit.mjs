@@ -4527,7 +4527,6 @@ for (const requirement of boundedUpstreamJsonRequirements) {
   if (!requirement.source.includes('import { readJsonResponseLimited } from "../_shared/upstream-json.js";') ||
       parserCount !== requirement.parsers ||
       !requirement.source.includes('readJsonResponseLimited(') ||
-      !requirement.source.includes('readJsonResponseLimited(') ||
       !requirement.source.includes(requirement.limit) ||
       requirement.source.includes('.json()')) {
     failures.push(requirement.endpoint + ' must parse every upstream JSON response with the bounded shared reader.');
