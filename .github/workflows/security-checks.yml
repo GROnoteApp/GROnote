@@ -53,3 +53,6 @@ jobs:
 
       - name: Test timed request body streaming
         run: node ./scripts/request-body-timeout-audit.mjs
+
+      - name: Test password reset enumeration resistance
+        run: node ./scripts/password-reset-enumeration-audit.mjs
