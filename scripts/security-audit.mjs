@@ -1737,6 +1737,21 @@ const missingCacheBoundaryRules = serviceWorkerCacheBoundaryRules
 for (const rule of missingCacheBoundaryRules) {
   failures.push('Service worker must ' + rule.label + '.');
 }
+const serviceWorkerCdnTimeoutRequirements = [
+  {
+    label: 'bound external app-shell CDN requests during installation to ten seconds',
+    check: /fetch\(request, resource\.startsWith\('http'\) \? \{ signal: AbortSignal\.timeout\(10000\) \} : \{\}\)/.test(normalizedServiceWorker)
+  },
+  {
+    label: 'bound cache-first CDN background refreshes and cache-miss requests to ten seconds',
+    check: [...normalizedServiceWorker.matchAll(/fetch\(request, \{ signal: AbortSignal\.timeout\(10000\) \}\)/g)].length === 2
+  }
+];
+for (const requirement of serviceWorkerCdnTimeoutRequirements) {
+  if (!requirement.check) failures.push('Service worker CDN requests must ' + requirement.label + '.');
+}
+report('Service worker CDN request timeout safeguards checked', serviceWorkerCdnTimeoutRequirements.length);
+
 const serviceWorkerBoundaryAuditTests = [
   { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 4 },
   { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 7 },
