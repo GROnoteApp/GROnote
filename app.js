@@ -8107,8 +8107,9 @@
                 return /^(https?:\/\/|data:image\/)/i.test(src) ? esc(src) : '';
             };
             const setup = (Array.isArray(plant.setup) ? plant.setup : (plant.setup ? [plant.setup] : [])).filter(Boolean).map(String);
-            if (setup.includes('Heated propagator') && plant.heatedPropagatorTemperatureC !== null && plant.heatedPropagatorTemperatureC !== undefined && plant.heatedPropagatorTemperatureC !== '') {
-                setup[setup.indexOf('Heated propagator')] += ' (' + plant.heatedPropagatorTemperatureC + ' °C)';
+            const heatedTemperature = Number(plant.heatedPropagatorTemperatureC);
+            if (setup.includes('Heated propagator') && plant.heatedPropagatorTemperatureC !== null && plant.heatedPropagatorTemperatureC !== undefined && plant.heatedPropagatorTemperatureC !== '' && Number.isFinite(heatedTemperature)) {
+                setup[setup.indexOf('Heated propagator')] += ' (' + esc(heatedTemperature) + ' °C)';
             }
             const type = plant.quantityType || 'plants';
             const quantity = Math.max(0, Number(plant.quantity) || 0);
