@@ -12,7 +12,8 @@ const self = {
 };
 const cacheStorage = { open: async () => ({ name: 'test-cache', match: async () => ({ cached: true }) }) };
 const fetchCalls = [];
-const context = { self, URL, Request, Response, AbortSignal, console, caches: cacheStorage, fetch: async (request, options = {}) => { fetchCalls.push({ request, options }); return { ok: true }; } };
+let fetchImplementation = async (request, options = {}) => { fetchCalls.push({ request, options }); return { ok: true }; };
+const context = { self, URL, Request, Response, AbortSignal, console, caches: cacheStorage, fetch: (...args) => fetchImplementation(...args) };
 vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, putCacheSafely, openCacheSafely, matchCacheSafely, listCachesSafely, deleteCacheSafely, claimClientsSafely, skipWaitingSafely, fetchWithoutRedirects, isApprovedAppShellRequest };', context);
 const policy = context.policy;
 
@@ -131,7 +132,7 @@ assert.equal(await dispatchFetch(request(origin + '/rest/v1/plants')), null);
 assert.equal(await dispatchFetch(request(origin + '/app.js', { method: 'POST', destination: 'script', mode: 'no-cors' })), null);
 assert.equal(await dispatchFetch(request(origin + '/index.html?access_token=secret', { mode: 'navigate' })), null);
 
-context.fetch = async (fetchRequest, options = {}) => {
+fetchImplementation = async (fetchRequest, options = {}) => {
   fetchCalls.push({ request: fetchRequest, options });
   const fetchUrl = typeof fetchRequest === 'string' ? fetchRequest : fetchRequest.url;
   const isCdn = fetchUrl.startsWith('https://cdnjs.cloudflare.com/');
