@@ -4514,6 +4514,33 @@ for (const requirement of outboundRedirectRequirements) {
 }
 report('Server-side outbound HTTP redirect rejection safeguards checked', outboundRedirectRequirements.length);
 
+const boundedUpstreamJsonRequirements = [
+  { endpoint: 'govee-sensor-sampler', source: read('supabase/functions/govee-sensor-sampler/index.ts'), limit: '1_048_576', parsers: 2 },
+  { endpoint: 'govee-sensor', source: read('supabase/functions/govee-sensor/index.ts'), limit: '1_048_576', parsers: 2 },
+  { endpoint: 'send-welcome-email', source: read('supabase/functions/send-welcome-email/index.ts'), limit: '262_144', parsers: 1 },
+  { endpoint: 'username-login', source: read('supabase/functions/username-login/index.ts'), limit: '262_144', parsers: 1 },
+  { endpoint: 'weekly-outdoor-weather', source: read('supabase/functions/weekly-outdoor-weather/index.ts'), limit: '1_048_576', parsers: 1 }
+];
+const boundedJsonHelper = read('supabase/functions/_shared/upstream-json.js');
+for (const requirement of boundedUpstreamJsonRequirements) {
+  const parserCount = requirement.source.split('readJsonResponseLimited(').length - 1;
+  if (!requirement.source.includes('import { readJsonResponseLimited } from "../_shared/upstream-json.js";') ||
+      parserCount !== requirement.parsers ||
+      !requirement.source.includes('readJsonResponseLimited(') ||
+      !requirement.source.includes('readJsonResponseLimited(') ||
+      !requirement.source.includes(requirement.limit) ||
+      requirement.source.includes('.json()')) {
+    failures.push(requirement.endpoint + ' must parse every upstream JSON response with the bounded shared reader.');
+  }
+}
+if (!boundedJsonHelper.includes('response.body?.getReader()') ||
+    !boundedJsonHelper.includes('totalBytes > maxBytes') ||
+    !boundedJsonHelper.includes('content-type') ||
+    !boundedJsonHelper.includes('TextDecoder("utf-8", { fatal: true })')) {
+  failures.push('The shared upstream JSON reader must validate content type and enforce a streaming byte limit.');
+}
+report('Bounded upstream JSON response safeguards checked', boundedUpstreamJsonRequirements.length + 1);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
