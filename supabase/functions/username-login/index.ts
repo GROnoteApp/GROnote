@@ -85,11 +85,10 @@ Deno.serve(async (req: Request) => {
     // Always perform the password-grant request, even when the username is unknown.
     // This avoids an obvious early-return timing difference that could help enumerate accounts.
     // The reserved .invalid domain cannot belong to a real GROnote account.
+    const authLookupUserId = usernameRow?.user_id || "00000000-0000-4000-8000-000000000001";
+    const { data: userData, error: userError } = await admin.auth.admin.getUserById(authLookupUserId);
     let email = "gronote-login@invalid.invalid";
-    if (usernameRow?.user_id) {
-      const { data: userData, error: userError } = await admin.auth.admin.getUserById(usernameRow.user_id);
-      if (!userError && userData?.user?.email) email = userData.user.email;
-    }
+    if (!userError && typeof userData?.user?.email === "string") email = userData.user.email;
     // Supabase Auth remains responsible for password verification and its configured rate limits.
     const authResponse = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
       method: "POST",
