@@ -50,3 +50,6 @@ jobs:
 
       - name: Test bounded upstream JSON responses
         run: node ./scripts/upstream-json-response-audit.mjs
+
+      - name: Test timed request body streaming
+        run: node ./scripts/request-body-timeout-audit.mjs
