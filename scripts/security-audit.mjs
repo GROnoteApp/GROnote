@@ -1691,6 +1691,10 @@ const serviceWorkerCacheBoundaryRules = [
     pattern: /const isSafePublicLibraryResponse = \(response, requestedUrl\) =>[\s\S]*?response\.type !== 'cors'[\s\S]*?requested\.href !== finalUrl\.href[\s\S]*?private\|no-store[\s\S]*?if \(isSafePublicLibraryResponse\(response, request\.url\)\)/
   },
   {
+    label: 'treat CacheStorage open and match failures as optional cache misses',
+    pattern: /const openCacheSafely = async cacheName =>[\s\S]*?await caches\.open\(cacheName\)[\s\S]*?catch[\s\S]*?return null[\s\S]*?const matchCacheSafely = async request =>[\s\S]*?await caches\.match\(request\)[\s\S]*?catch[\s\S]*?return null[\s\S]*?const cache = await openCacheSafely\(CACHE_NAME\)[\s\S]*?const cached = await matchCacheSafely\(request\)/
+  },
+  {
     label: 'ignore non-GET requests',
     pattern: /if \(request\.method !== 'GET'\) return;/
   },
@@ -1791,9 +1795,9 @@ for (const requirement of serviceWorkerCdnContentTypeRequirements) {
 report('Service worker CDN content-type validation safeguards checked', serviceWorkerCdnContentTypeRequirements.length);
 
 const serviceWorkerBoundaryAuditTests = [
-  { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 4 },
-  { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 7 },
-  { source: "if (request.method !== 'GET') return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;", expected: 6 }
+  { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 5 },
+  { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 8 },
+  { source: "if (request.method !== 'GET') return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;", expected: 7 }
 ];
 for (const test of serviceWorkerBoundaryAuditTests) {
   const detected = serviceWorkerCacheBoundaryRules.filter(rule => !rule.pattern.test(test.source)).length;
