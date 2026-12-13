@@ -1696,7 +1696,7 @@ const serviceWorkerCacheBoundaryRules = [
   },
   {
     label: 'make service-worker cache listing and stale-cache deletion non-fatal during activation',
-    pattern: /const listCachesSafely = async \(\) =>[\s\S]*?await caches\.keys\(\)[\s\S]*?catch[\s\S]*?return \[\][\s\S]*?const deleteCacheSafely = async cacheName =>[\s\S]*?await caches\.delete\(cacheName\)[\s\S]*?catch[\s\S]*?return false[\s\S]*?const keys = await listCachesSafely\(\)[\s\S]*?Promise\.allSettled\(keys[\s\S]*?deleteCacheSafely\(key\)\)[\s\S]*?await self\.clients\.claim\(\)/ 
+    pattern: /const listCachesSafely = async \(\) =>[\s\S]*?await caches\.keys\(\)[\s\S]*?catch[\s\S]*?return \[\][\s\S]*?const deleteCacheSafely = async cacheName =>[\s\S]*?await caches\.delete\(cacheName\)[\s\S]*?catch[\s\S]*?return false[\s\S]*?const keys = await listCachesSafely\(\)[\s\S]*?Promise\.allSettled\(keys[\s\S]*?deleteCacheSafely\(key\)\)[\s\S]*?await claimClientsSafely\(\)/ 
   },
   {
     label: 'make service-worker client claiming best-effort so claim failures do not reject activation',
