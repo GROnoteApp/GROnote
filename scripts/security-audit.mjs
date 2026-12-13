@@ -1684,7 +1684,7 @@ const serviceWorkerCacheBoundaryRules = [
   },
   {
     label: 'cache only successful same-origin basic responses without private or no-store directives',
-    pattern: /const isSafeAppShellResponse = \(response\) =>[\s\S]*?response\.type !== 'basic'[\s\S]*?new URL\(response\.url\)\.origin !== self\.location\.origin[\s\S]*?private\|no-store[\s\S]*?if \(isSafeAppShellResponse\(response\)\)/
+    pattern: /const isSafeAppShellResponse = \(response, requestedUrl\) =>[\s\S]*?response\.type !== 'basic'[\s\S]*?new URL\(response\.url\)\.origin !== self\.location\.origin[\s\S]*?isExpectedAppShellContentType\(response, requestedUrl\)[\s\S]*?private\|no-store[\s\S]*?if \(isSafeAppShellResponse\(response, request\.url\)\)/
   },
   {
     label: 'validate CDN cache responses as successful, non-redirected CORS responses without private or no-store directives',
@@ -1751,6 +1751,21 @@ for (const requirement of serviceWorkerCdnTimeoutRequirements) {
   if (!requirement.check) failures.push('Service worker CDN requests must ' + requirement.label + '.');
 }
 report('Service worker CDN request timeout safeguards checked', serviceWorkerCdnTimeoutRequirements.length);
+
+const serviceWorkerAppShellContentTypeRequirements = [
+  {
+    label: 'require HTML, JavaScript, CSS, SVG, PNG and manifest MIME types for same-origin app-shell resources',
+    check: /const isExpectedAppShellContentType = \(response, requestedUrl\) =>[\s\S]*?text\/html[\s\S]*?application\/javascript[\s\S]*?text\/css[\s\S]*?image\/svg\+xml[\s\S]*?image\/png[\s\S]*?application\/manifest\+json/.test(normalizedServiceWorker)
+  },
+  {
+    label: 'apply same-origin MIME validation during installation and runtime caching',
+    check: (normalizedServiceWorker.match(/isExpectedAppShellContentType\(response, requestedUrl\)/g) || []).length === 2
+  }
+];
+for (const requirement of serviceWorkerAppShellContentTypeRequirements) {
+  if (!requirement.check) failures.push('Service worker app-shell cache safety must ' + requirement.label + '.');
+}
+report('Service worker app-shell content-type validation safeguards checked', serviceWorkerAppShellContentTypeRequirements.length);
 
 const serviceWorkerCdnContentTypeRequirements = [
   {
