@@ -4496,6 +4496,24 @@ for (const requirement of browserExternalRequestRequirements) {
 }
 report('Browser-side external API request timeout safeguards checked', browserExternalRequestRequirements.length);
 
+const outboundRedirectRequirements = [
+  { endpoint: 'govee-sensor-sampler', source: read('supabase/functions/govee-sensor-sampler/index.ts'), fetchCount: 2 },
+  { endpoint: 'govee-sensor', source: read('supabase/functions/govee-sensor/index.ts'), fetchCount: 2 },
+  { endpoint: 'send-welcome-email', source: read('supabase/functions/send-welcome-email/index.ts'), fetchCount: 2 },
+  { endpoint: 'username-login', source: read('supabase/functions/username-login/index.ts'), fetchCount: 1 },
+  { endpoint: 'send-feed-reminders', source: read('supabase/functions/send-feed-reminders/index.ts'), fetchCount: 1 },
+  { endpoint: 'send-app-feedback', source: read('supabase/functions/send-app-feedback/index.ts'), fetchCount: 1 },
+  { endpoint: 'weekly-outdoor-weather', source: read('supabase/functions/weekly-outdoor-weather/index.ts'), fetchCount: 1 }
+];
+for (const requirement of outboundRedirectRequirements) {
+  const fetchCount = requirement.source.split("fetch(").length - 1;
+  const redirectCount = requirement.source.split('redirect: "error"').length - 1;
+  if (fetchCount !== requirement.fetchCount || redirectCount !== fetchCount) {
+    failures.push(requirement.endpoint + ' must reject redirects for every outbound HTTP request (' + fetchCount + ' fetches, ' + redirectCount + ' redirect guards).');
+  }
+}
+report('Server-side outbound HTTP redirect rejection safeguards checked', outboundRedirectRequirements.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);

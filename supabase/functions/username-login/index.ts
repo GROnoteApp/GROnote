@@ -126,6 +126,7 @@ Deno.serve(async (req: Request) => {
     // Supabase Auth remains responsible for password verification and its configured rate limits.
     const authResponse = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
       method: "POST",
+      redirect: "error",
       headers: { apikey: anonKey, "Content-Type": "application/json" },
       signal: AbortSignal.timeout(AUTH_FETCH_TIMEOUT_MS),
       body: JSON.stringify({ email, password }),

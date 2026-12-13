@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
           hourly: "temperature_2m,relative_humidity_2m",
           temperature_unit: "celsius", timezone: "UTC"
         }).toString();
-        const response = await fetch(api, { signal: AbortSignal.timeout(WEATHER_FETCH_TIMEOUT_MS) });
+        const response = await fetch(api, { redirect: "error", signal: AbortSignal.timeout(WEATHER_FETCH_TIMEOUT_MS) });
         if (!response.ok) throw new Error("Weather API returned " + response.status);
         const weather = await response.json();
         const temps: number[] = (weather.hourly?.temperature_2m || []).filter((v: unknown) => typeof v === "number" && Number.isFinite(v));
