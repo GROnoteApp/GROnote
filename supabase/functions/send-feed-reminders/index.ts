@@ -97,6 +97,7 @@ Deno.serve(async (req: Request) => {
 
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      redirect: "error",
       signal: AbortSignal.timeout(RESEND_FETCH_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${resendKey}`,
