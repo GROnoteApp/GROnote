@@ -11,7 +11,7 @@ const self = {
   clients: { claim: async () => {} }
 };
 const context = { self, URL, Request, AbortSignal, console };
-vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, isApprovedAppShellRequest };', context);
+vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, putCacheSafely, isApprovedAppShellRequest };', context);
 const policy = context.policy;
 
 const response = (url, type, options = {}) => ({
@@ -66,4 +66,9 @@ assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/index.html?token
 assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/app.js?v=20261209-1', mode: 'no-cors' }), true);
 assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/private-data.json', mode: 'no-cors' }), false);
 
-console.log('Service worker cache policy tests passed (26 assertions).');
+const successfulCacheWrite = await policy.putCacheSafely({ put: async () => {} }, {}, {});
+assert.equal(successfulCacheWrite, true);
+const failedCacheWrite = await policy.putCacheSafely({ put: async () => { throw new Error('QuotaExceededError'); } }, {}, {});
+assert.equal(failedCacheWrite, false);
+
+console.log('Service worker cache policy tests passed (28 assertions).');
