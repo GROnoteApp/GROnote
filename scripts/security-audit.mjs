@@ -1504,7 +1504,7 @@ report('Password reset redirect and account-enumeration protections checked');
 const goveeSamplerSource = read('supabase/functions/govee-sensor-sampler/index.ts');
 if (!goveeSamplerSource.includes('if (req.headers.has("Origin"))') ||
     !goveeSamplerSource.includes('if (req.method !== "POST")') ||
-    !goveeSamplerSource.includes('if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`)') ||
+    !goveeSamplerSource.includes('isCronBearerAuthorized(req, cronSecret)') ||
     goveeSamplerSource.includes('supabase.auth.getUser') ||
     goveeSamplerSource.includes('Access-Control-Allow-Origin')) {
   failures.push('Govee sensor sampler must be cron-only, reject browser origins, and accept only its dedicated cron secret.');
@@ -1531,7 +1531,7 @@ report('Interactive Govee sensor origin restrictions checked', 1);
 const weeklyGoveeSummarySource = read('supabase/functions/weekly-govee-summary/index.ts');
 if (!weeklyGoveeSummarySource.includes('if (req.headers.has("Origin"))') ||
     !weeklyGoveeSummarySource.includes('if (req.method !== "POST")') ||
-    !weeklyGoveeSummarySource.includes('if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`)') ||
+    !weeklyGoveeSummarySource.includes('isCronBearerAuthorized(req, cronSecret)') ||
     weeklyGoveeSummarySource.includes('Access-Control-Allow-Origin') ||
     weeklyGoveeSummarySource.includes('Access-Control-Allow-Headers') ||
     weeklyGoveeSummarySource.includes('req.method === "OPTIONS"')) {
@@ -2394,7 +2394,7 @@ const weeklyGoveeSummarySecurityRequirements = [
     label: 'reject browser-originated calls and require the dedicated scheduled bearer secret',
     check: weeklyGoveeSummaryFunction.includes('if (req.headers.has("Origin"))') &&
       weeklyGoveeSummaryFunction.includes('GOVEE_SUMMARY_CRON_SECRET') &&
-      weeklyGoveeSummaryFunction.includes('req.headers.get("Authorization") !== `Bearer ${cronSecret}`')
+      weeklyGoveeSummaryFunction.includes('isCronBearerAuthorized(req, cronSecret)')
   },
   {
     label: 'redact database error messages from reading, plant and journal queries',
