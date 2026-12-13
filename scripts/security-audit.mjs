@@ -824,7 +824,7 @@ const localScriptRefs = [
 for (const match of serviceWorker.matchAll(/\bimportScripts\s*\(([^)]*)\)/g)) {
   for (const source of match[1].matchAll(/["']([^"']+)["']/g)) localScriptRefs.push(source[1]);
 }
-const supabaseScriptMatch = html.match(/<script\\b[^>]*\\bsrc\\s*=\\s*["'](?:\\.\\/)?vendor\\/supabase-sdk\\.js\\?v=(\\d+\\.\\d+\\.\\d+)["'][^>]*>/i);
+const supabaseScriptMatch = html.match(/<script\b[^>]*\bsrc\s*=\s*["'](?:\.\/)?vendor\/supabase-sdk\.js\?v=(\d+\.\d+\.\d+)["'][^>]*>/i);
 const supabaseVersion = supabaseScriptMatch?.[1] || '';
 const supabaseScriptUrl = supabaseVersion ? './vendor/supabase-sdk.js?v=' + supabaseVersion : '';
 if (!supabaseVersion) {
