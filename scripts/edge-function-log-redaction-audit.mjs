@@ -25,25 +25,18 @@ const safeDynamicArguments = [
 let checked = 0;
 for (const path of edgeFunctions) {
   const source = readFileSync(path, "utf8");
-  const lines = source.split(/\r?\n/);
-  for (const [index, rawLine] of lines.entries()) {
+  for (const [index, rawLine] of source.split(/\r?\n/).entries()) {
     const line = rawLine.trim();
     if (!/console\.(?:log|info|debug|warn|error)\s*\(/.test(line)) continue;
     checked++;
-    const call = line.match(/^console\.(?:log|info|debug|warn|error)\s*\((.*)\);$/);
-    assert.ok(call, path + ":" + (index + 1) + " must keep diagnostic calls on one auditable line.");
-    const args = call[1];
-    const firstStringEnd = args.indexOf('"', 1);
-    const closeString = firstStringEnd >= 0 ? args.indexOf('"', firstStringEnd + 1) : -1;
-    const suffix = closeString >= 0 ? args.slice(closeString + 1).trim().replace(/^,\s*/, "") : "";
+    const call = line.match(/^console\.(?:log|info|debug|warn|error)\s*\(("(?:\\\\.|[^"\\\\])*")(?:,\s*(.*))?\);$/);
+    assert.ok(call, path + ":" + (index + 1) + " must begin with a static message and remain on one auditable line.");
+    const suffix = (call[2] || "").trim();
+    assert.ok(!sensitiveValues.test(suffix), path + ":" + (index + 1) + " must not log credentials, tokens, account identifiers, request data or raw upstream errors.");
     if (suffix) {
-      assert.ok(
-        safeDynamicArguments.some(pattern => pattern.test(suffix)),
-        path + ":" + (index + 1) + " contains an unapproved dynamic log argument: " + suffix
-      );
+      assert.ok(safeDynamicArguments.some(pattern => pattern.test(suffix)),
+        path + ":" + (index + 1) + " contains an unapproved dynamic log argument: " + suffix);
     }
-    assert.ok(!/\b(?:req|request|body|rawBody|token|password|email|userData|usernameKey|error)\s*[,)}]/i.test(suffix),
-      path + ":" + (index + 1) + " must not log raw request, account or exception values.");
   }
 }
 assert.ok(checked >= 25, "The edge-function log audit should cover the expected server diagnostic surface.");
