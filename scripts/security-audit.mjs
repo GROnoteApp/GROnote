@@ -3462,10 +3462,14 @@ const usernamePasswordResetSecurityRequirements = [
       usernamePasswordResetSecuritySource.includes('if (usernameLimit.error)')
   },
   {
-    label: 'resolve reset recipients from the private username index and Auth user record',
+    label: 'perform equivalent Auth lookup and reset-provider requests for known and unknown usernames',
     check: usernamePasswordResetSecuritySource.includes('.from("gronote_usernames")') &&
-      usernamePasswordResetSecuritySource.includes('admin.auth.admin.getUserById(usernameRow.user_id)') &&
-      usernamePasswordResetSecuritySource.includes('resetPasswordForEmail(email, { redirectTo })')
+      usernamePasswordResetSecuritySource.includes('const resetLookupUserId = usernameRow?.user_id || "00000000-0000-4000-8000-000000000001"') &&
+      usernamePasswordResetSecuritySource.includes('admin.auth.admin.getUserById(resetLookupUserId)') &&
+      usernamePasswordResetSecuritySource.includes('gronote-password-reset@invalid.invalid') &&
+      usernamePasswordResetSecuritySource.includes('publicClient.auth.resetPasswordForEmail(resetEmail, { redirectTo })') &&
+      usernamePasswordResetSecuritySource.indexOf('publicClient.auth.resetPasswordForEmail(resetEmail, { redirectTo })') >
+        usernamePasswordResetSecuritySource.indexOf('admin.auth.admin.getUserById(resetLookupUserId)')
   },
   {
     label: 'return the same success response whether or not the username exists',
