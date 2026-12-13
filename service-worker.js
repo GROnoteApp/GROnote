@@ -182,7 +182,7 @@ self.addEventListener('install', event => {
                 // Continue caching the rest of the shell if a CDN request is temporarily unavailable.
             }
         }));
-        await self.skipWaiting();
+        await skipWaitingSafely();
     })());
 });
 
