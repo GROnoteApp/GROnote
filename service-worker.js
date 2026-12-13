@@ -129,6 +129,24 @@ const matchCacheSafely = async request => {
     }
 };
 
+const listCachesSafely = async () => {
+    try {
+        return await caches.keys();
+    } catch {
+        // Cache cleanup is optional and must never prevent the new worker from activating.
+        return [];
+    }
+};
+
+const deleteCacheSafely = async cacheName => {
+    try {
+        return await caches.delete(cacheName);
+    } catch {
+        // A stale cache can be cleaned up on a later activation.
+        return false;
+    }
+};
+
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
         const cache = await openCacheSafely(CACHE_NAME);
@@ -150,10 +168,10 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
     event.waitUntil((async () => {
-        const keys = await caches.keys();
-        await Promise.all(keys
+        const keys = await listCachesSafely();
+        await Promise.allSettled(keys
             .filter(key => (key.startsWith('sugar-bush-shell-') || key.startsWith('florascan-shell-') || key.startsWith('gronote-shell-')) && key !== CACHE_NAME)
-            .map(key => caches.delete(key)));
+            .map(key => deleteCacheSafely(key)));
         await self.clients.claim();
     })());
 });
