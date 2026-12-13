@@ -1,5 +1,6 @@
 const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0';
 const MAX_SDK_BYTES = 2 * 1024 * 1024;
+const SDK_FETCH_TIMEOUT_MS = 10_000;
 
 const unavailableResponse = () => new Response('Supabase SDK temporarily unavailable', {
   status: 502,
@@ -30,6 +31,7 @@ export async function onRequest({ request }) {
       method: 'GET',
       headers: { Accept: 'application/javascript' },
       redirect: 'follow',
+      signal: AbortSignal.timeout(SDK_FETCH_TIMEOUT_MS),
       cf: { cacheTtl: 86400, cacheEverything: true }
     });
 
