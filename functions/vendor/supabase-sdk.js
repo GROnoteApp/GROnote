@@ -77,6 +77,7 @@ export async function onRequest({ request }) {
         totalBytes += value.byteLength;
         if (totalBytes > MAX_SDK_BYTES) {
           try { await reader.cancel(); } catch { /* The response is already being discarded. */ }
+          console.error('Supabase SDK proxy rejected upstream response', { stage: failureStage, reason: 'stream-size' });
           return unavailableResponse();
         }
         chunks.push(value);
