@@ -17,6 +17,7 @@ const edgeFunctions = [
 const sensitiveValues = /(?:access[_-]?token|refresh[_-]?token|authorization|bearer|service[_-]?key|anon[_-]?key|api[_-]?key|password|passwd|passphrase|rawBody|requestBody|response\.text|error\.message|error\.stack|userData|usernameKey|\bemail\b|\btoken\b)/i;
 const safeDynamicArguments = [
   /^safeErrorCode\([A-Za-z_$][\w$]*\)$/,
+  /^[A-Za-z_$][\w$]* \? safeErrorCode\([A-Za-z_$][\w$]*\) : "[A-Za-z0-9 _-]+"$/,
   /^(?:devicesResponse|stateResponse|response)\.status$/,
   /^(?:insertError|cleanupError|readError|plantsError|upsertError)\.code\s*\|\|\s*"unknown"$/,
   /^error instanceof Error \? error\.name : "unknown error"$/
