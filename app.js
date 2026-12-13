@@ -1539,7 +1539,8 @@
             try {
                 const response = await fetch('https://api.github.com/repos/GROnoteApp/GROnote/commits?sha=main&per_page=1', {
                     cache: 'no-store',
-                    headers: { 'Accept': 'application/vnd.github+json' }
+                    headers: { 'Accept': 'application/vnd.github+json' },
+                    signal: AbortSignal.timeout(10000)
                 });
                 if (!response.ok) throw new Error('Version unavailable');
                 const commits = await response.json();
@@ -2010,6 +2011,7 @@
             const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
             const response = await fetch('https://api.pwnedpasswords.com/range/' + hash.slice(0, 5), {
                 method: 'GET',
+                signal: AbortSignal.timeout(10000),
                 headers: { 'Add-Padding': 'true' },
                 cache: 'no-store',
                 credentials: 'omit',
@@ -4714,7 +4716,9 @@
                 return;
             }
             try {
-                const response = await fetch('https://api.postcodes.io/postcodes/' + encodeURIComponent(postcode));
+                const response = await fetch('https://api.postcodes.io/postcodes/' + encodeURIComponent(postcode), {
+                    signal: AbortSignal.timeout(10000)
+                });
                 const result = await response.json();
                 if (!response.ok || result.status !== 200 || !result.result) throw new Error('Postcode not found');
                 locationPostcodes[location] = result.result.postcode;
@@ -5842,7 +5846,7 @@
                     const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(coordinates.latitude) +
                         '&longitude=' + encodeURIComponent(coordinates.longitude) +
                         '&current=temperature_2m,relative_humidity_2m&temperature_unit=celsius&timezone=auto';
-                    const response = await fetch(url);
+                    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
                     if (!response.ok) throw new Error('Weather service unavailable');
                     const data = await response.json();
                     if (!data.current || typeof data.current.temperature_2m !== 'number' || typeof data.current.relative_humidity_2m !== 'number') {
@@ -5911,7 +5915,7 @@
                     const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(latitude) +
                         '&longitude=' + encodeURIComponent(longitude) +
                         '&hourly=temperature_2m,relative_humidity_2m&past_days=7&forecast_days=1&temperature_unit=celsius&timezone=auto';
-                    const response = await fetch(url);
+                    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
                     if (!response.ok) throw new Error('Historical weather service unavailable');
                     const data = await response.json();
                     const times = data.hourly?.time || [];
@@ -7682,7 +7686,7 @@
                 const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(coordinates.latitude) +
                     '&longitude=' + encodeURIComponent(coordinates.longitude) +
                     '&daily=precipitation_sum&past_days=7&forecast_days=1&timezone=Europe%2FLondon';
-                const response = await fetch(url);
+                const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
                 if (!response.ok) throw new Error('Weather service returned ' + response.status);
                 const weather = await response.json();
                 const daily = weather.daily || {};
