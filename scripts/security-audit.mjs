@@ -1344,8 +1344,8 @@ const scheduledEndpointRequirements = [
     requirements: [
       ['reject browser-originated requests', 'if (req.headers.has("Origin")) return jsonNoStore({ error: "Forbidden" }, 403);'],
       ['accept POST requests only', 'if (req.method !== "POST") return jsonNoStore({ error: "Method not allowed" }, 405);'],
-      ['require its dedicated cron secret', 'req.headers.get("Authorization") !=='],
-      ['compare the Authorization header to the cron bearer token', 'Bearer ${cronSecret}'],
+      ['require its dedicated cron secret', 'isCronBearerAuthorized(req, cronSecret)'],
+      ['compare the Authorization header to the cron bearer token', 'isCronBearerAuthorized(req, cronSecret)'],
       ['load a dedicated secret from the server environment', 'Deno.env.get("FEED_REMINDERS_CRON_SECRET")'],
       ['require the Supabase project URL before creating the service client', 'if (!supabaseUrl || !serviceKey || !cronSecret || cronSecret.length < 32)'],
       ['use no browser CORS policy', 'Access-Control-Allow-Origin']
@@ -1357,7 +1357,7 @@ const scheduledEndpointRequirements = [
     requirements: [
       ['reject browser-originated requests', 'if (req.headers.has("Origin"))'],
       ['accept POST requests only', 'if (req.method !== "POST") return jsonNoStore({ error: "Method not allowed" }, 405);'],
-      ['require its dedicated cron secret', 'auth !== "Bearer " + cronSecret'],
+      ['require its dedicated cron secret', 'isCronBearerAuthorized(req, cronSecret)'],
       ['load a dedicated secret from the server environment', 'Deno.env.get("FLORA_CRON_SECRET")'],
       ['reject missing or weak cron secrets before creating the service client', 'if (!url || !serviceKey || !cronSecret || cronSecret.length < 32)'],
       ['use no browser CORS policy', 'Access-Control-Allow-Origin']
@@ -1371,7 +1371,7 @@ const scheduledEndpointRequirements = [
       ['accept POST requests only', 'if (req.method !== "POST")'],
       ['load its dedicated server-side cron secret', 'Deno.env.get("GOVEE_SUMMARY_CRON_SECRET")'],
       ['reject missing or weak cron secrets before creating the service client', 'if (!url || !serviceKey || !cronSecret || cronSecret.length < 32)'],
-      ['require the dedicated bearer secret', 'Bearer ${cronSecret}']
+      ['require the dedicated bearer secret', 'isCronBearerAuthorized(req, cronSecret)']
     ]
   },
   {
@@ -1382,7 +1382,7 @@ const scheduledEndpointRequirements = [
       ['accept POST requests only', 'if (req.method !== "POST")'],
       ['load its dedicated server-side cron secret', 'Deno.env.get("GOVEE_SAMPLER_CRON_SECRET")'],
       ['reject missing or weak cron secrets before creating the service client', 'cronSecret.length < 32'],
-      ['require the dedicated bearer secret', 'Bearer ${cronSecret}']
+      ['require the dedicated bearer secret', 'isCronBearerAuthorized(req, cronSecret)']
     ]
   }
 ];
@@ -1504,7 +1504,7 @@ report('Password reset redirect and account-enumeration protections checked');
 const goveeSamplerSource = read('supabase/functions/govee-sensor-sampler/index.ts');
 if (!goveeSamplerSource.includes('if (req.headers.has("Origin"))') ||
     !goveeSamplerSource.includes('if (req.method !== "POST")') ||
-    !goveeSamplerSource.includes('if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`)') ||
+    !goveeSamplerSource.includes('isCronBearerAuthorized(req, cronSecret)') ||
     goveeSamplerSource.includes('supabase.auth.getUser') ||
     goveeSamplerSource.includes('Access-Control-Allow-Origin')) {
   failures.push('Govee sensor sampler must be cron-only, reject browser origins, and accept only its dedicated cron secret.');
@@ -1531,7 +1531,7 @@ report('Interactive Govee sensor origin restrictions checked', 1);
 const weeklyGoveeSummarySource = read('supabase/functions/weekly-govee-summary/index.ts');
 if (!weeklyGoveeSummarySource.includes('if (req.headers.has("Origin"))') ||
     !weeklyGoveeSummarySource.includes('if (req.method !== "POST")') ||
-    !weeklyGoveeSummarySource.includes('if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`)') ||
+    !weeklyGoveeSummarySource.includes('isCronBearerAuthorized(req, cronSecret)') ||
     weeklyGoveeSummarySource.includes('Access-Control-Allow-Origin') ||
     weeklyGoveeSummarySource.includes('Access-Control-Allow-Headers') ||
     weeklyGoveeSummarySource.includes('req.method === "OPTIONS"')) {
@@ -2361,8 +2361,8 @@ const goveeSamplerSecurityRequirements = [
     label: 'reject browser-originated requests and authenticate scheduled calls with the dedicated cron secret',
     check: goveeSamplerFunction.includes('if (req.headers.has("Origin"))') &&
       goveeSamplerFunction.includes('GOVEE_SAMPLER_CRON_SECRET') &&
-      goveeSamplerFunction.includes('req.headers.get("Authorization")') &&
-      goveeSamplerFunction.includes('Authorization') && goveeSamplerFunction.includes('cronSecret')
+      goveeSamplerFunction.includes('isCronBearerAuthorized(req, cronSecret)') &&
+      goveeSamplerFunction.includes('cronSecret')
   },
   {
     label: 'redact raw Govee upstream response bodies from caller-visible errors',
@@ -2394,7 +2394,7 @@ const weeklyGoveeSummarySecurityRequirements = [
     label: 'reject browser-originated calls and require the dedicated scheduled bearer secret',
     check: weeklyGoveeSummaryFunction.includes('if (req.headers.has("Origin"))') &&
       weeklyGoveeSummaryFunction.includes('GOVEE_SUMMARY_CRON_SECRET') &&
-      weeklyGoveeSummaryFunction.includes('req.headers.get("Authorization") !== `Bearer ${cronSecret}`')
+      weeklyGoveeSummaryFunction.includes('isCronBearerAuthorized(req, cronSecret)')
   },
   {
     label: 'redact database error messages from reading, plant and journal queries',
@@ -2835,8 +2835,7 @@ const cronGatewayCredentialRequirements = [
 ];
 for (const endpoint of cronGatewayCredentialRequirements) {
   if (!endpoint.source.includes('Deno.env.get("' + endpoint.secret + '")') ||
-      !endpoint.source.includes('req.headers.get("Authorization")') ||
-      !endpoint.source.includes('Bearer \${cronSecret}')) {
+      !endpoint.source.includes('isCronBearerAuthorized(req, cronSecret)')) {
     failures.push('JWT-exempt Supabase function must verify its dedicated cron bearer secret: ' + endpoint.name + '.');
   }
   if (!endpoint.source.includes('if (req.headers.has("Origin"))')) {

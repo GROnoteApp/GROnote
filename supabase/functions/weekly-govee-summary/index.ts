@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
+import { isCronBearerAuthorized } from "../_shared/cron-auth.js";
 
 function dateOnly(d: Date): string { return d.toISOString().slice(0, 10); }
 function isoWeekKey(date: Date): string {
@@ -26,7 +27,7 @@ Deno.serve(async (req: Request) => {
   if (!url || !serviceKey || !cronSecret || cronSecret.length < 32) return jsonNoStore({ error: "Server configuration is incomplete" }, 500);
   // Gateway JWT verification is disabled; the dedicated cron secret is the only accepted request credential.
   // The service-role key is used only for privileged database access.
-  if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) return jsonNoStore({ error: "Unauthorized" }, 401);
+  if (!(await isCronBearerAuthorized(req, cronSecret))) return jsonNoStore({ error: "Unauthorized" }, 401);
 
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const now = new Date();

@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
+import { isCronBearerAuthorized } from "../_shared/cron-auth.js";
 
 const GOVEE_FETCH_TIMEOUT_MS = 15_000;
 const DEVICE_MAC = "D4:13:68:66:A0:3A";
@@ -28,7 +29,7 @@ Deno.serve(async (req: Request) => {
 
   // Gateway JWT verification is disabled; this dedicated cron secret is the
   // only accepted request credential. The service-role key is never accepted.
-  if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) {
+  if (!(await isCronBearerAuthorized(req, cronSecret))) {
     return jsonNoStore({ error: "Unauthorized" }, 401);
   }
 

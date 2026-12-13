@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isCronBearerAuthorized } from "../_shared/cron-auth.js";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const RESEND_FETCH_TIMEOUT_MS = 15_000;
@@ -35,7 +36,7 @@ Deno.serve(async (req: Request) => {
   // Gateway JWT verification is disabled; only the dedicated cron secret is accepted.
   // The service-role key below is used exclusively for server-side database access.
   if (!supabaseUrl || !serviceKey || !cronSecret || cronSecret.length < 32) return jsonNoStore({ error: "Server configuration is incomplete" }, 503);
-  if (req.headers.get("Authorization") !== `Bearer ${cronSecret}`) return jsonNoStore({ error: "Unauthorized" }, 401);
+  if (!(await isCronBearerAuthorized(req, cronSecret))) return jsonNoStore({ error: "Unauthorized" }, 401);
   if (!resendKey) return jsonNoStore({ error: "Email delivery is not configured" }, 503);
 
   const supabase = createClient(supabaseUrl, serviceKey);

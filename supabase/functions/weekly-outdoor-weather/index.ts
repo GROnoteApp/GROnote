@@ -1,4 +1,5 @@
 // Scheduled weekly outdoor weather journal summaries.
+import { isCronBearerAuthorized } from "../_shared/cron-auth.js";
 // Deploy with: supabase functions deploy weekly-outdoor-weather --no-verify-jwt
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
@@ -49,8 +50,7 @@ Deno.serve(async (req: Request) => {
 
   // The gateway JWT check stays disabled because pg_cron authenticates with
   // this dedicated secret, not a user JWT or the database service-role key.
-  const auth = req.headers.get("Authorization") || "";
-  if (auth !== "Bearer " + cronSecret) {
+  if (!(await isCronBearerAuthorized(req, cronSecret))) {
     return jsonNoStore({ error: "Unauthorized" }, { status: 401 });
   }
 
