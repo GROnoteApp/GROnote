@@ -79,4 +79,4 @@ assert.ok(!filteredWaterText.includes('Filled tank with'));
 assert.ok(filteredWaterText.includes('Watering notes &lt;svg'));
 assert.ok(!filteredWaterText.includes('<svg'));
 
-console.log('Growth-log HTML escaping tests passed (12 assertions).');
+console.log('Growth-log HTML escaping tests passed (17 assertions).');
