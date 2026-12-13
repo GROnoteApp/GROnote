@@ -3651,6 +3651,12 @@ const pdfExportSecurityRequirements = [
       pdfExportSource.includes("const variety = esc(plant.variety || 'Variety not specified');")
   },
   {
+    label: 'coerce the heated-propagator temperature to a finite number and HTML-escape it before PDF interpolation',
+    check: pdfExportSource.includes('const heatedTemperature = Number(plant.heatedPropagatorTemperatureC);') &&
+      pdfExportSource.includes('Number.isFinite(heatedTemperature)') &&
+      pdfExportSource.includes("' (' + esc(heatedTemperature) + ' °C)'")
+  },
+  {
     label: 'HTML-escape growth-log type, stage and free-text notes before PDF interpolation',
     check: pdfExportSource.includes("esc(log.type || 'Growth Update')") &&
       pdfExportSource.includes("esc(stage)") &&
