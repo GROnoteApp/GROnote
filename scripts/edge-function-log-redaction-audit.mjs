@@ -29,7 +29,7 @@ for (const path of edgeFunctions) {
     const line = rawLine.trim();
     if (!/console\.(?:log|info|debug|warn|error)\s*\(/.test(line)) continue;
     checked++;
-    const call = line.match(/^console\.(?:log|info|debug|warn|error)\s*\(("(?:\\\\.|[^"\\\\])*")(?:,\s*(.*))?\);$/);
+    const call = line.match(/^console\.(?:log|info|debug|warn|error)\s*\("([^"]*)"(?:,\s*(.*))?\);$/);
     assert.ok(call, path + ":" + (index + 1) + " must begin with a static message and remain on one auditable line.");
     const suffix = (call[2] || "").trim();
     assert.ok(!sensitiveValues.test(suffix), path + ":" + (index + 1) + " must not log credentials, tokens, account identifiers, request data or raw upstream errors.");
