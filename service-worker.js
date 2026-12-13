@@ -124,7 +124,10 @@ const openCacheSafely = async cacheName => {
 
 const matchCacheSafely = async (request, isSafe = () => true) => {
     try {
-        const cached = await caches.match(request);
+        // Read only this app's versioned cache; global caches.match() can return entries from unrelated or obsolete caches.
+        const cache = await openCacheSafely(CACHE_NAME);
+        if (!cache) return null;
+        const cached = await cache.match(request);
         // Cache contents are untrusted until the same response policy used for network writes accepts them.
         return cached && isSafe(cached, request.url || request) ? cached : null;
     } catch {

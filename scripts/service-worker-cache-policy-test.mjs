@@ -10,7 +10,7 @@ const self = {
   skipWaiting: async () => {},
   clients: { claim: async () => {} }
 };
-const cacheStorage = { open: async () => ({ name: 'test-cache' }), match: async () => ({ cached: true }) };
+const cacheStorage = { open: async () => ({ name: 'test-cache', match: async () => ({ cached: true }) }) };
 const fetchCalls = [];
 const context = { self, URL, Request, AbortSignal, console, caches: cacheStorage, fetch: async (request, options = {}) => { fetchCalls.push({ request, options }); return { ok: true }; } };
 vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, putCacheSafely, openCacheSafely, matchCacheSafely, listCachesSafely, deleteCacheSafely, claimClientsSafely, skipWaitingSafely, fetchWithoutRedirects, isApprovedAppShellRequest };', context);
@@ -82,11 +82,12 @@ const successfulCacheOpen = await policy.openCacheSafely('test-cache');
 assert.equal(successfulCacheOpen.name, 'test-cache');
 cacheStorage.open = async () => { throw new Error('Storage unavailable'); };
 assert.equal(await policy.openCacheSafely('test-cache'), null);
+cacheStorage.open = async () => ({ name: 'test-cache', match: async () => ({ cached: true }) });
 const successfulCacheRead = await policy.matchCacheSafely('/index.html');
 assert.equal(successfulCacheRead.cached, true);
 assert.equal((await policy.matchCacheSafely('/index.html', cached => cached.cached === true))?.cached, true);
 assert.equal(await policy.matchCacheSafely('/index.html', () => false), null);
-cacheStorage.match = async () => { throw new Error('Storage unavailable'); };
+cacheStorage.open = async () => ({ match: async () => { throw new Error('Storage unavailable'); } });
 assert.equal(await policy.matchCacheSafely('/index.html'), null);
 cacheStorage.keys = async () => ['gronote-shell-old', 'unrelated-cache'];
 assert.deepEqual(Array.from(await policy.listCachesSafely()), ['gronote-shell-old', 'unrelated-cache']);
