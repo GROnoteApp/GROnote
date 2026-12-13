@@ -5,7 +5,7 @@ const source = readFileSync("supabase/functions/username-password-reset/index.ts
 const lookup = source.indexOf("admin.auth.admin.getUserById(resetLookupUserId)");
 const reset = source.indexOf("publicClient.auth.resetPasswordForEmail(resetEmail, { redirectTo })");
 const knownUserFailure = source.indexOf("if (isKnownUsername && userError)");
-const genericSuccess = source.indexOf("return reply({ requested: true }, 200, requestOrigin)");
+const genericSuccess = source.lastIndexOf("return reply({ requested: true }, 200, requestOrigin)");
 
 assert.ok(source.includes('const resetLookupUserId = usernameRow?.user_id || "00000000-0000-4000-8000-000000000001"'));
 assert.ok(source.includes('const resetEmail = email || "gronote-password-reset@invalid.invalid"'));
