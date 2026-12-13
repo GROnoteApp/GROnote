@@ -931,6 +931,15 @@ for (const test of feedbackBodyLimitTests) {
   }
 }
 report('Feedback streaming request-size boundary checks', feedbackBodyLimitTests.length);
+const browserFeedbackSource = read('scripts/inline-09.js');
+const browserFeedbackFetch = browserFeedbackSource.slice(
+  browserFeedbackSource.indexOf("fetch('https://symklyxbcztdsmktvhgj.supabase.co/functions/v1/send-app-feedback'")
+);
+if (!browserFeedbackFetch.startsWith("fetch('https://symklyxbcztdsmktvhgj.supabase.co/functions/v1/send-app-feedback'") ||
+    !browserFeedbackFetch.slice(0, 700).includes('signal: AbortSignal.timeout(15000)')) {
+  failures.push('Browser feedback submission must have a bounded 15-second request timeout.');
+}
+report('Browser feedback request timeout safeguard checked');
 const feedbackContentLengthPattern = /^\d+$/;
 const feedbackContentLengthTests = [
   { value: '0', valid: true },
