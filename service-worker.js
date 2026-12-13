@@ -147,6 +147,16 @@ const deleteCacheSafely = async cacheName => {
     }
 };
 
+const skipWaitingSafely = async () => {
+    try {
+        await self.skipWaiting();
+        return true;
+    } catch {
+        // A failed early activation request should leave the installed worker waiting normally.
+        return false;
+    }
+};
+
 const claimClientsSafely = async () => {
     try {
         await self.clients.claim();
@@ -172,7 +182,7 @@ self.addEventListener('install', event => {
                 // Continue caching the rest of the shell if a CDN request is temporarily unavailable.
             }
         }));
-        await self.skipWaiting();
+        await skipWaitingSafely();
     })());
 });
 
