@@ -838,7 +838,7 @@ const sdkBuildRequirements = [
   ['reject redirects during the trusted build download', sdkBuildSource.includes("redirect: 'error'")],
   ['validate JavaScript content type and a bounded response size', sdkBuildSource.includes('application/javascript') && sdkBuildSource.includes('2 * 1024 * 1024')],
   ['verify the SDK client marker before writing the static asset', sdkBuildSource.includes('createClient') && sdkBuildSource.includes('supabase-sdk.js')],
-  ['write the SDK into the production output directory', sdkBuildSource.includes("path.join(output, 'vendor', 'supabase-sdk.js')") && sdkBuildSource.includes('fs.writeFileSync')]
+  ['write the SDK into the production output directory', sdkBuildSource.includes("path.join(output, 'vendor')") && sdkBuildSource.includes("path.join(vendorOutput, 'supabase-sdk.js')") && sdkBuildSource.includes('fs.writeFileSync')]
 ];
 for (const [label, passed] of sdkBuildRequirements) {
   if (!passed) failures.push('Build-time Supabase SDK supply-chain protection must ' + label + '.');
@@ -2011,9 +2011,12 @@ for (const ref of localAppShellRefs) {
   checkedAppShellResources.add(result.relative);
   if (!fs.existsSync(result.resolved)) {
     const packageConfig = JSON.parse(read('package.json'));
-    const generatedByBuild = result.relative === 'tailwind.generated.css' &&
+    const generatedByBuild = (result.relative === 'tailwind.generated.css' &&
       fs.existsSync(path.join(root, 'tailwind.input.css')) &&
-      String(packageConfig.scripts?.build || '').includes('-o ./tailwind.generated.css');
+      String(packageConfig.scripts?.build || '').includes('-o ./tailwind.generated.css')) ||
+      (result.relative === 'vendor/supabase-sdk.js' &&
+      fs.existsSync(path.join(root, 'scripts', 'build-site.mjs')) &&
+      String(packageConfig.scripts?.build || '').includes('scripts/build-site.mjs'));
     if (!generatedByBuild) {
       failures.push('Local service-worker app-shell resource does not exist: ' + ref);
     }
