@@ -48,10 +48,10 @@ const cspMetaTags = [...htmlSource.matchAll(/<meta\b[^>]*>/gi)]
 if (cspMetaTags.length !== 1) {
   failures.push('index.html must contain exactly one Content-Security-Policy meta element.');
 } else {
-  const metaContent = cspMetaTags[0].match(/\bcontent\s*=\s*["']([^"']*)["']/i);
+  const metaContent = cspMetaTags[0].match(/\bcontent\s*=\s*(["'])(.*?)\1/i);
   if (!metaContent) {
     failures.push('The Content-Security-Policy meta element must have a content value.');
-  } else if (cspMatches.length === 1 && metaContent[1] !== cspMatches[0][1]) {
+  } else if (cspMatches.length === 1 && metaContent[2] !== cspMatches[0][1]) {
     failures.push('The index.html CSP meta policy must exactly match the _headers CSP policy.');
   }
 }
