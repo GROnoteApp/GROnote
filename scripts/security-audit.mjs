@@ -1691,8 +1691,8 @@ const serviceWorkerCacheBoundaryRules = [
     pattern: /const isSafePublicLibraryResponse = \(response, requestedUrl\) =>[\s\S]*?response\.type !== 'cors'[\s\S]*?requested\.href !== finalUrl\.href[\s\S]*?private\|no-store[\s\S]*?if \(isSafePublicLibraryResponse\(response, request\.url\)\)/
   },
   {
-    label: 'treat CacheStorage open and match failures as optional cache misses',
-    pattern: /const openCacheSafely = async cacheName =>[\s\S]*?await caches\.open\(cacheName\)[\s\S]*?catch[\s\S]*?return null[\s\S]*?const matchCacheSafely = async request =>[\s\S]*?await caches\.match\(request\)[\s\S]*?catch[\s\S]*?return null[\s\S]*?const cache = await openCacheSafely\(CACHE_NAME\)[\s\S]*?const cached = await matchCacheSafely\(request\)/
+    label: 'treat CacheStorage open/read failures as misses and revalidate cached app-shell/CDN responses',
+    pattern: /const openCacheSafely = async cacheName =>[\s\S]*?await caches\.open\(cacheName\)[\s\S]*?catch[\s\S]*?return null[\s\S]*?const matchCacheSafely = async \(request, isSafe = \(\) => true\) =>[\s\S]*?await caches\.match\(request\)[\s\S]*?isSafe\(cached, request\.url \|\| request\)[\s\S]*?catch[\s\S]*?return null[\s\S]*?matchCacheSafely\(request, isSafeAppShellResponse\)[\s\S]*?const cached = await matchCacheSafely\(request, isSafePublicLibraryResponse\)/
   },
   {
     label: 'make service-worker cache listing and stale-cache deletion non-fatal during activation',
