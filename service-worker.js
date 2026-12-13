@@ -120,7 +120,7 @@ self.addEventListener('install', event => {
                 const request = new Request(resource, { mode: resource.startsWith('http') ? 'cors' : 'same-origin' });
                 const response = await fetch(request, resource.startsWith('http') ? { signal: AbortSignal.timeout(10000) } : {});
                 if (isSafeInstallResponse(response, resource)) {
-                    await cache.put(request, response);
+                    await putCacheSafely(cache, request, response);
                 }
             } catch (error) {
                 // Continue caching the rest of the shell if a CDN request is temporarily unavailable.
@@ -168,6 +168,16 @@ const isSafePublicLibraryResponse = (response, requestedUrl) => {
         if (/(?:^|,)\s*(?:private|no-store)\b/i.test(cacheControl)) return false;
         return true;
     } catch {
+        return false;
+    }
+};
+
+const putCacheSafely = async (cache, request, response) => {
+    try {
+        await cache.put(request, response);
+        return true;
+    } catch {
+        // Cache storage is optional: quota, Vary and storage errors must not break a valid network response.
         return false;
     }
 };
@@ -230,7 +240,7 @@ self.addEventListener('fetch', event => {
                 const response = await fetch(request, { cache: 'no-cache' });
                 if (isSafeAppShellResponse(response, request.url)) {
                     const cache = await caches.open(CACHE_NAME);
-                    await cache.put(request, response.clone());
+                    await putCacheSafely(cache, request, response.clone());
                 }
                 return response;
             } catch (error) {
@@ -249,7 +259,7 @@ self.addEventListener('fetch', event => {
             fetch(request, { signal: AbortSignal.timeout(10000) }).then(async response => {
                 if (isSafePublicLibraryResponse(response, request.url)) {
                     const cache = await caches.open(CACHE_NAME);
-                    await cache.put(request, response.clone());
+                    await putCacheSafely(cache, request, response.clone());
                 }
             }).catch(() => {});
             return cached;
@@ -258,7 +268,7 @@ self.addEventListener('fetch', event => {
             const response = await fetch(request, { signal: AbortSignal.timeout(10000) });
             if (isSafePublicLibraryResponse(response, request.url)) {
                 const cache = await caches.open(CACHE_NAME);
-                await cache.put(request, response.clone());
+                await putCacheSafely(cache, request, response.clone());
             }
             return response;
         } catch (error) {
