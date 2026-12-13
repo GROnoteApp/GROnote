@@ -54,6 +54,24 @@ const APP_SHELL = [
     'https://esm.sh/@supabase/supabase-js@2.120.0?bundle'
 ];
 
+const isExpectedPublicLibraryContentType = (response, requestedUrl) => {
+    if (!response || !response.headers) return false;
+    const contentType = (response.headers.get('Content-Type') || '').split(';', 1)[0].trim().toLowerCase();
+    try {
+        const pathname = new URL(requestedUrl, self.location.href).pathname.toLowerCase();
+        if (pathname.endsWith('.css')) return contentType === 'text/css';
+        if (pathname.endsWith('.woff2')) {
+            return ['font/woff2', 'application/font-woff2', 'application/font-woff', 'application/octet-stream'].includes(contentType);
+        }
+        if (pathname.endsWith('.js') || pathname.includes('/supabase-js@')) {
+            return ['application/javascript', 'text/javascript', 'application/ecmascript', 'text/ecmascript'].includes(contentType);
+        }
+        return false;
+    } catch {
+        return false;
+    }
+};
+
 const isSafeInstallResponse = (response, requestedUrl) => {
     if (!response || !(response.ok || response.type === 'opaque') || !response.url) return false;
     try {
@@ -61,6 +79,7 @@ const isSafeInstallResponse = (response, requestedUrl) => {
         const finalUrl = new URL(response.url);
         // Never cache a redirected response, even when the destination is otherwise trusted.
         if (requested.href !== finalUrl.href) return false;
+        if (requested.origin !== self.location.origin && !isExpectedPublicLibraryContentType(response, requestedUrl)) return false;
         if (requested.origin === self.location.origin) {
             if (!response.ok || response.type !== 'basic') return false;
             const cacheControl = response.headers.get('Cache-Control') || '';
@@ -120,6 +139,7 @@ const isSafePublicLibraryResponse = (response, requestedUrl) => {
         const finalUrl = new URL(response.url);
         // Only cache the exact approved CDN URL; never follow a redirect into the cache.
         if (requested.origin === self.location.origin || requested.href !== finalUrl.href) return false;
+        if (!isExpectedPublicLibraryContentType(response, requestedUrl)) return false;
         const cacheControl = response.headers.get('Cache-Control') || '';
         if (/(?:^|,)\s*(?:private|no-store)\b/i.test(cacheControl)) return false;
         return true;

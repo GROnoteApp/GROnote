@@ -1752,6 +1752,29 @@ for (const requirement of serviceWorkerCdnTimeoutRequirements) {
 }
 report('Service worker CDN request timeout safeguards checked', serviceWorkerCdnTimeoutRequirements.length);
 
+const serviceWorkerCdnContentTypeRequirements = [
+  {
+    label: 'require an exact CSS MIME type before caching CDN stylesheets',
+    check: /pathname\.endsWith\('\.css'\)\) return contentType === 'text\/css'/.test(normalizedServiceWorker)
+  },
+  {
+    label: 'require a recognised font MIME type before caching WOFF2 assets',
+    check: /pathname\.endsWith\('\.woff2'\)[\s\S]*?font\/woff2[\s\S]*?application\/octet-stream/.test(normalizedServiceWorker)
+  },
+  {
+    label: 'require a JavaScript MIME type before caching the Supabase SDK',
+    check: /pathname\.endsWith\('\.js'\)[\s\S]*?application\/javascript[\s\S]*?text\/javascript/.test(normalizedServiceWorker)
+  },
+  {
+    label: 'apply MIME validation to both installation and runtime CDN cache paths',
+    check: (normalizedServiceWorker.match(/isExpectedPublicLibraryContentType\(response, requestedUrl\)/g) || []).length === 2
+  }
+];
+for (const requirement of serviceWorkerCdnContentTypeRequirements) {
+  if (!requirement.check) failures.push('Service worker CDN cache safety must ' + requirement.label + '.');
+}
+report('Service worker CDN content-type validation safeguards checked', serviceWorkerCdnContentTypeRequirements.length);
+
 const serviceWorkerBoundaryAuditTests = [
   { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 4 },
   { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 7 },
