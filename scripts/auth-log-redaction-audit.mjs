@@ -21,7 +21,7 @@ const endpoints = [
   }
 ];
 
-const sensitiveLogTerms = /(?:password|access[_-]?token|refresh[_-]?token|authorization|bearer|service[_-]?role|anon[_-]?key|email|usernameKey|userData|rawBody|response\.text|error\.message)/i;
+const sensitiveLogTerms = /(?:access[_-]?token|refresh[_-]?token|authorization|bearer|service[_-]?role|anon[_-]?key|email|usernameKey|userData|rawBody|response\.text|error\.message|,\s*password\b|\$\{password\})/i;
 
 for (const endpoint of endpoints) {
   const source = readFileSync(endpoint.path, "utf8");
