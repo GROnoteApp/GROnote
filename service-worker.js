@@ -79,7 +79,7 @@ self.addEventListener('install', event => {
         await Promise.allSettled(APP_SHELL.map(async resource => {
             try {
                 const request = new Request(resource, { mode: resource.startsWith('http') ? 'cors' : 'same-origin' });
-                const response = await fetch(request);
+                const response = await fetch(request, resource.startsWith('http') ? { signal: AbortSignal.timeout(10000) } : {});
                 if (isSafeInstallResponse(response, resource)) {
                     await cache.put(request, response);
                 }
@@ -202,7 +202,7 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
         const cached = await caches.match(request);
         if (cached) {
-            fetch(request).then(async response => {
+            fetch(request, { signal: AbortSignal.timeout(10000) }).then(async response => {
                 if (isSafePublicLibraryResponse(response, request.url)) {
                     const cache = await caches.open(CACHE_NAME);
                     await cache.put(request, response.clone());
@@ -211,7 +211,7 @@ self.addEventListener('fetch', event => {
             return cached;
         }
         try {
-            const response = await fetch(request);
+            const response = await fetch(request, { signal: AbortSignal.timeout(10000) });
             if (isSafePublicLibraryResponse(response, request.url)) {
                 const cache = await caches.open(CACHE_NAME);
                 await cache.put(request, response.clone());
