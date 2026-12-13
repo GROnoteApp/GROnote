@@ -72,6 +72,25 @@ const isExpectedPublicLibraryContentType = (response, requestedUrl) => {
     }
 };
 
+const isExpectedAppShellContentType = (response, requestedUrl) => {
+    if (!response || !response.headers) return false;
+    const contentType = (response.headers.get('Content-Type') || '').split(';', 1)[0].trim().toLowerCase();
+    try {
+        const pathname = new URL(requestedUrl, self.location.href).pathname.toLowerCase();
+        if (pathname.endsWith('.html') || pathname === '/') return contentType === 'text/html';
+        if (pathname.endsWith('.js') || pathname.endsWith('/vendor/supabase-sdk')) {
+            return ['application/javascript', 'text/javascript', 'application/ecmascript', 'text/ecmascript'].includes(contentType);
+        }
+        if (pathname.endsWith('.css')) return contentType === 'text/css';
+        if (pathname.endsWith('.svg')) return contentType === 'image/svg+xml';
+        if (pathname.endsWith('.png')) return contentType === 'image/png';
+        if (pathname.endsWith('.webmanifest')) return ['application/manifest+json', 'application/json'].includes(contentType);
+        return false;
+    } catch {
+        return false;
+    }
+};
+
 const isSafeInstallResponse = (response, requestedUrl) => {
     if (!response || !(response.ok || response.type === 'opaque') || !response.url) return false;
     try {
@@ -80,6 +99,7 @@ const isSafeInstallResponse = (response, requestedUrl) => {
         // Never cache a redirected response, even when the destination is otherwise trusted.
         if (requested.href !== finalUrl.href) return false;
         if (requested.origin !== self.location.origin && !isExpectedPublicLibraryContentType(response, requestedUrl)) return false;
+        if (requested.origin === self.location.origin && !isExpectedAppShellContentType(response, requestedUrl)) return false;
         if (requested.origin === self.location.origin) {
             if (!response.ok || response.type !== 'basic') return false;
             const cacheControl = response.headers.get('Cache-Control') || '';
@@ -120,13 +140,14 @@ self.addEventListener('activate', event => {
     })());
 });
 
-const isSafeAppShellResponse = (response) => {
+const isSafeAppShellResponse = (response, requestedUrl) => {
     if (!response || !response.ok || response.type !== 'basic' || !response.url) return false;
     try {
         if (new URL(response.url).origin !== self.location.origin) return false;
     } catch {
         return false;
     }
+    if (!isExpectedAppShellContentType(response, requestedUrl)) return false;
     const cacheControl = response.headers.get('Cache-Control') || '';
     if (/(?:^|,)\s*(?:private|no-store)\b/i.test(cacheControl)) return false;
     return true;
@@ -204,7 +225,7 @@ self.addEventListener('fetch', event => {
         event.respondWith((async () => {
             try {
                 const response = await fetch(request, { cache: 'no-cache' });
-                if (isSafeAppShellResponse(response)) {
+                if (isSafeAppShellResponse(response, request.url)) {
                     const cache = await caches.open(CACHE_NAME);
                     await cache.put(request, response.clone());
                 }
