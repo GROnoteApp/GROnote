@@ -1,4 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
+
+const AUTH_FETCH_TIMEOUT_MS = 10_000;
 const allowedOrigin = "https://gronote.pages.dev";
 
 function safeErrorCode(error: unknown): string {
@@ -125,6 +127,7 @@ Deno.serve(async (req: Request) => {
     const authResponse = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
       method: "POST",
       headers: { apikey: anonKey, "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(AUTH_FETCH_TIMEOUT_MS),
       body: JSON.stringify({ email, password }),
     });
     const authData = await authResponse.json();
