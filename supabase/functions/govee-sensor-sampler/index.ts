@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
+import { readJsonResponseLimited } from "../_shared/upstream-json.js";
 import { isCronBearerAuthorized } from "../_shared/cron-auth.js";
 
 const GOVEE_FETCH_TIMEOUT_MS = 15_000;
@@ -38,7 +39,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const devicesResponse = await fetch("https://openapi.api.govee.com/router/api/v1/user/devices", { headers, redirect: "error", signal: AbortSignal.timeout(GOVEE_FETCH_TIMEOUT_MS) });
-    const devicesResult = await devicesResponse.json();
+    const devicesResult = await readJsonResponseLimited(devicesResponse, 1_048_576);
     if (!devicesResponse.ok) {
       console.error("Govee device lookup failed with upstream status:", devicesResponse.status);
       return jsonNoStore({ error: "Govee device lookup failed" }, 502);
@@ -57,7 +58,7 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(GOVEE_FETCH_TIMEOUT_MS),
       body: JSON.stringify({ requestId: crypto.randomUUID(), payload: { sku: device.sku, device: device.device } })
     });
-    const stateResult = await stateResponse.json();
+    const stateResult = await readJsonResponseLimited(stateResponse, 1_048_576);
     if (!stateResponse.ok) {
       console.error("Govee state request failed with upstream status:", stateResponse.status);
       return jsonNoStore({ error: "Govee state request failed" }, 502);
