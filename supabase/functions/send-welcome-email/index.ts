@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { readJsonResponseLimited } from "../_shared/upstream-json.js";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const RESEND_FETCH_TIMEOUT_MS = 15_000;
@@ -61,7 +62,7 @@ Deno.serve(async (req: Request) => {
     if (!userResponse.ok) {
       return Response.json({ error: "Could not verify the new GROnote account." }, { status: 401, headers: corsHeaders });
     }
-    const user = await userResponse.json();
+    const user = await readJsonResponseLimited(userResponse, 262_144);
     const email = typeof user.email === "string" ? user.email : "";
     const username = typeof user.user_metadata?.username === "string" ? user.user_metadata.username.trim() : "";
     if (!email || !username) {
