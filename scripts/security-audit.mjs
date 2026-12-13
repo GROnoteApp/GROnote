@@ -4241,6 +4241,12 @@ for (const file of edgeFunctionResponseHeaderFiles) {
   if (!source.includes('"X-Content-Type-Options": "nosniff"')) {
     failures.push('Every Edge Function response policy must include X-Content-Type-Options: nosniff: ' + file);
   }
+  if (!source.includes('"Cache-Control": "no-store"')) {
+    failures.push('Every Edge Function response policy must disable storage of potentially sensitive responses: ' + file);
+  }
+  if (!source.includes('"Pragma": "no-cache"')) {
+    failures.push('Every Edge Function response policy must retain the no-cache compatibility directive: ' + file);
+  }
 }
 report('Edge Function MIME-sniffing response protections checked', edgeFunctionResponseHeaderFiles.length);
 
