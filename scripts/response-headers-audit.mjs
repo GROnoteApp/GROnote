@@ -36,6 +36,26 @@ for (const test of headerPolicyCases) {
 // Inline styles remain an explicitly documented compatibility exception:
 // the current app contains inline style attributes and runtime style updates.
 const cspMatches = [...source.matchAll(/^\s*Content-Security-Policy:\s*(.*?)\s*$/gmi)];
+
+// The application also declares CSP in a meta element for browser contexts
+// where the hosting response-header policy is not available. Keep both policies
+// identical so they cannot silently drift and create inconsistent protection.
+const htmlPath = new URL('../index.html', import.meta.url);
+const htmlSource = fs.readFileSync(htmlPath, 'utf8');
+const cspMetaTags = [...htmlSource.matchAll(/<meta\b[^>]*>/gi)]
+  .map(match => match[0])
+  .filter(tag => /\bhttp-equiv\s*=\s*["']Content-Security-Policy["']/i.test(tag));
+if (cspMetaTags.length !== 1) {
+  failures.push('index.html must contain exactly one Content-Security-Policy meta element.');
+} else {
+  const metaContent = cspMetaTags[0].match(/\bcontent\s*=\s*(["'])(.*?)\1/i);
+  if (!metaContent) {
+    failures.push('The Content-Security-Policy meta element must have a content value.');
+  } else if (cspMatches.length === 1 && metaContent[2] !== cspMatches[0][1]) {
+    failures.push('The index.html CSP meta policy must exactly match the _headers CSP policy.');
+  }
+}
+
 if (cspMatches.length !== 1) {
   failures.push('Content-Security-Policy must be present exactly once.');
 }
