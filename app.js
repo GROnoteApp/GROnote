@@ -738,28 +738,11 @@
                 document.head.appendChild(script);
             });
 
-            try {
-                await loadScript('./vendor/supabase-sdk?v=2.120.0');
-                return true;
-            } catch (sameOriginError) {
-                // Keep independent CDN fallbacks for resilience if the first-party
-                // Pages Function or its upstream package source is temporarily down.
-                try {
-                    await loadScript('https://unpkg.com/@supabase/supabase-js@2.120.0', 10000);
-                    return true;
-                } catch (unpkgError) {
-                    try {
-                        const sdk = await import('https://esm.sh/@supabase/supabase-js@2.120.0?bundle');
-                        if (sdk && typeof sdk.createClient === 'function') {
-                            window.supabase = Object.assign({}, window.supabase || {}, { createClient: sdk.createClient });
-                            return true;
-                        }
-                        throw new Error('Supabase ESM bundle did not expose createClient');
-                    } catch (esmError) {
-                        throw new Error('Supabase SDK unavailable from the first-party route and approved browser CDNs');
-                    }
-                }
-            }
+            // The exact pinned SDK is supplied as a same-origin static build asset.
+            // Do not fall back to third-party runtime scripts: CSP intentionally
+            // restricts executable scripts to this origin.
+            await loadScript('./vendor/supabase-sdk.js?v=2.120.0');
+            return true;
         }
 
         // Initialize Supabase Client using the shared app configuration.

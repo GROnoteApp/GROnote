@@ -2,7 +2,7 @@ const CACHE_NAME = 'gronote-shell-v154';
 const APP_SHELL = [
     './',
     './index.html',
-    './vendor/supabase-sdk?v=2.120.0',
+    './vendor/supabase-sdk.js?v=2.120.0',
     './app.js?v=20261209-1',
     './scripts/auth-events.js?v=20261203-6',
     './scripts/inline-01.js?v=20261202-1',
@@ -78,7 +78,7 @@ const isExpectedAppShellContentType = (response, requestedUrl) => {
     try {
         const pathname = new URL(requestedUrl, self.location.href).pathname.toLowerCase();
         if (pathname.endsWith('.html') || pathname === '/') return contentType === 'text/html';
-        if (pathname.endsWith('.js') || pathname.endsWith('/vendor/supabase-sdk')) {
+        if (pathname.endsWith('.js')) {
             return ['application/javascript', 'text/javascript', 'application/ecmascript', 'text/ecmascript'].includes(contentType);
         }
         if (pathname.endsWith('.css')) return contentType === 'text/css';
