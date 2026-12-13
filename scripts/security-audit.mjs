@@ -4384,6 +4384,29 @@ for (const requirement of boundedUpstreamFetchRequirements) {
 }
 report('Bounded outbound HTTP timeout safeguards checked', boundedUpstreamFetchRequirements.length);
 
+const browserExternalRequestRequirements = [
+  {
+    label: 'bound the GitHub version lookup to ten seconds',
+    check: /fetch\('https:\/\/api\.github\.com\/repos\/GROnoteApp\/GROnote\/commits\?sha=main&per_page=1', \{[\s\S]*?signal: AbortSignal\.timeout\(10000\)/.test(app)
+  },
+  {
+    label: 'bound the privacy-preserving Pwned Passwords range lookup to ten seconds',
+    check: /fetch\('https:\/\/api\.pwnedpasswords\.com\/range\/' \+ hash\.slice\(0, 5\), \{[\s\S]*?signal: AbortSignal\.timeout\(10000\)/.test(app)
+  },
+  {
+    label: 'bound UK postcode lookups to ten seconds',
+    check: /fetch\('https:\/\/api\.postcodes\.io\/postcodes\/' \+ encodeURIComponent\(postcode\), \{\s*signal: AbortSignal\.timeout\(10000\)/.test(app)
+  },
+  {
+    label: 'bound each of the three browser-side Open-Meteo requests to ten seconds',
+    check: [...app.matchAll(/const url = 'https:\/\/api\.open-meteo\.com\/v1\/forecast\?[\s\S]{0,900}?const response = await fetch\(url, \{ signal: AbortSignal\.timeout\(10000\) \}\);/g)].length === 3
+  }
+];
+for (const requirement of browserExternalRequestRequirements) {
+  if (!requirement.check) failures.push('Browser-side external requests must ' + requirement.label + '.');
+}
+report('Browser-side external API request timeout safeguards checked', browserExternalRequestRequirements.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
