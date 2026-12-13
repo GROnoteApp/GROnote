@@ -76,6 +76,44 @@ for (const [directive, requiredValues] of Object.entries(requiredCspValues)) {
   }
 }
 
+// Pin every permitted CSP source to the application's reviewed dependency list.
+// Any new external origin or directive must be reviewed deliberately in this audit.
+const allowedCspSources = {
+  'default-src': ["'self'"],
+  'base-uri': ["'self'"],
+  'object-src': ["'none'"],
+  'form-action': ["'self'"],
+  'frame-src': ["'none'"],
+  'frame-ancestors': ["'none'"],
+  'script-src': ["'self'", 'https://cdn.jsdelivr.net', 'https://unpkg.com', 'https://esm.sh'],
+  'style-src': ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com', 'https://cdn.jsdelivr.net'],
+  'font-src': ["'self'", 'data:', 'https://cdnjs.cloudflare.com', 'https://cdn.jsdelivr.net'],
+  'img-src': ["'self'", 'data:', 'blob:', 'https://symklyxbcztdsmktvhgj.supabase.co', 'https://raw.githubusercontent.com', 'https://commons.wikimedia.org', 'https://upload.wikimedia.org'],
+  'connect-src': ["'self'", 'https://symklyxbcztdsmktvhgj.supabase.co', 'wss://symklyxbcztdsmktvhgj.supabase.co', 'https://api.open-meteo.com', 'https://api.postcodes.io', 'https://api.github.com', 'https://api.pwnedpasswords.com'],
+  'worker-src': ["'self'", 'blob:'],
+  'manifest-src': ["'self'"],
+  'upgrade-insecure-requests': []
+};
+
+for (const directive of csp.keys()) {
+  if (!Object.hasOwn(allowedCspSources, directive)) {
+    failures.push('CSP contains an unreviewed directive: ' + directive + '.');
+  }
+}
+
+for (const [directive, allowedValues] of Object.entries(allowedCspSources)) {
+  const actualValues = csp.get(directive);
+  if (!actualValues) {
+    failures.push('CSP is missing reviewed directive: ' + directive + '.');
+    continue;
+  }
+  for (const value of actualValues) {
+    if (!allowedValues.includes(value)) {
+      failures.push('CSP "' + directive + '" contains an unreviewed source: ' + value + '.');
+    }
+  }
+}
+
 if (!csp.has('upgrade-insecure-requests')) {
   failures.push('CSP must include upgrade-insecure-requests.');
 }
