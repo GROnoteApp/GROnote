@@ -123,7 +123,7 @@ Deno.serve(async (req: Request) => {
     // Find the device and its exact Govee SKU.
     const devicesResponse = await fetch(
       "https://openapi.api.govee.com/router/api/v1/user/devices",
-      { headers, signal: AbortSignal.timeout(GOVEE_FETCH_TIMEOUT_MS) },
+      { headers, redirect: "error", signal: AbortSignal.timeout(GOVEE_FETCH_TIMEOUT_MS) },
     );
 
     const devicesResult = await devicesResponse.json();
@@ -155,6 +155,7 @@ Deno.serve(async (req: Request) => {
       "https://openapi.api.govee.com/router/api/v1/device/state",
       {
         method: "POST",
+        redirect: "error",
         signal: AbortSignal.timeout(GOVEE_FETCH_TIMEOUT_MS),
         headers,
         body: JSON.stringify({
