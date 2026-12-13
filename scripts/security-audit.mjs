@@ -836,6 +836,7 @@ const supabaseSdkRouteSource = read('functions/vendor/supabase-sdk.js');
 const supabaseSdkRouteRequirements = [
   ['fetch only the exact pinned Supabase package URL', supabaseSdkRouteSource.includes("const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0';")],
   ['accept GET requests only', supabaseSdkRouteSource.includes("if (request.method !== 'GET')")],
+  ['bound the upstream CDN request with a finite timeout and abort signal', supabaseSdkRouteSource.includes('const SDK_FETCH_TIMEOUT_MS = 10_000;') && supabaseSdkRouteSource.includes('signal: AbortSignal.timeout(SDK_FETCH_TIMEOUT_MS)')],
   ['reject redirects outside the exact jsDelivr package version', supabaseSdkRouteSource.includes("finalUrl.origin !== 'https://cdn.jsdelivr.net'") && supabaseSdkRouteSource.includes("const allowedPath = '/npm/@supabase/supabase-js@2.120.0'") && supabaseSdkRouteSource.includes("finalUrl.pathname !== allowedPath") && supabaseSdkRouteSource.includes("allowedPath + '/'")],
   ['require an upstream JavaScript response', supabaseSdkRouteSource.includes('!upstream.ok') && supabaseSdkRouteSource.includes("contentType.toLowerCase().includes('javascript')")],
   ['reject an oversized declared SDK response before reading its body', supabaseSdkRouteSource.includes('const MAX_SDK_BYTES = 2 * 1024 * 1024;') && supabaseSdkRouteSource.includes('contentLength > MAX_SDK_BYTES')],
