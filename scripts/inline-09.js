@@ -84,6 +84,7 @@
                 if (!feedbackToken) throw new Error('Please sign in again before sending feedback.');
                 const response = await fetch('https://symklyxbcztdsmktvhgj.supabase.co/functions/v1/send-app-feedback', {
                     method: 'POST',
+                    signal: AbortSignal.timeout(15000),
                     headers: {
                         'Content-Type': 'application/json',
                         'Authorization': 'Bearer ' + feedbackToken
