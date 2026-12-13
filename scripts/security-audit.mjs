@@ -769,7 +769,7 @@ requireCspSource('object-src', "'none'");
 requireCspSource('base-uri', "'self'");
 requireCspSource('form-action', "'self'");
 requireCspSource('script-src', "'self'");
-const allowedScriptSources = ["'self'", 'https://cdn.jsdelivr.net', 'https://unpkg.com', 'https://esm.sh'];
+const allowedScriptSources = ["'self'"];
 const exactCspSourceAllowlist = {
   'style-src': ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com', 'https://cdn.jsdelivr.net'],
   'font-src': ["'self'", 'data:', 'https://cdnjs.cloudflare.com', 'https://cdn.jsdelivr.net'],
@@ -824,31 +824,26 @@ const localScriptRefs = [
 for (const match of serviceWorker.matchAll(/\bimportScripts\s*\(([^)]*)\)/g)) {
   for (const source of match[1].matchAll(/["']([^"']+)["']/g)) localScriptRefs.push(source[1]);
 }
-const supabaseScriptMatch = html.match(/<script\b[^>]*\bsrc\s*=\s*["'](?:\.\/)?vendor\/supabase-sdk\?v=(\d+\.\d+\.\d+)["'][^>]*>/i);
+const supabaseScriptMatch = html.match(/<script\\b[^>]*\\bsrc\\s*=\\s*["'](?:\\.\\/)?vendor\\/supabase-sdk\\.js\\?v=(\\d+\\.\\d+\\.\\d+)["'][^>]*>/i);
 const supabaseVersion = supabaseScriptMatch?.[1] || '';
-const supabaseScriptUrl = supabaseVersion ? './vendor/supabase-sdk?v=' + supabaseVersion : '';
+const supabaseScriptUrl = supabaseVersion ? './vendor/supabase-sdk.js?v=' + supabaseVersion : '';
 if (!supabaseVersion) {
-  failures.push('Browser Supabase SDK must load from the pinned same-origin Pages Function route.');
+  failures.push('Browser Supabase SDK must load from the pinned same-origin static asset.');
 } else if (!serviceWorker.includes(supabaseScriptUrl)) {
-  failures.push('Service worker must cache the exact same pinned same-origin Supabase SDK route as index.html.');
+  failures.push('Service worker must cache the exact same pinned local Supabase SDK asset as index.html.');
 }
-const supabaseSdkRouteSource = read('functions/vendor/supabase-sdk.js');
-const supabaseSdkRouteRequirements = [
-  ['fetch only the exact pinned Supabase package URL', supabaseSdkRouteSource.includes("const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';")],
-  ['accept GET requests only', supabaseSdkRouteSource.includes("if (request.method !== 'GET')")],
-  ['bound the upstream CDN request with a finite timeout and abort signal', supabaseSdkRouteSource.includes('const SDK_FETCH_TIMEOUT_MS = 10_000;') && supabaseSdkRouteSource.includes('signal: AbortSignal.timeout(SDK_FETCH_TIMEOUT_MS)')],
-  ['reject every upstream redirect and use only the fixed version-pinned jsDelivr UMD URL without relying on runtime-specific Response.url', supabaseSdkRouteSource.includes("redirect: 'error'") && !supabaseSdkRouteSource.includes("redirect: 'follow'") && supabaseSdkRouteSource.includes("const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';") && !supabaseSdkRouteSource.includes('new URL(upstream.url)')],
-  ['require an upstream JavaScript response', supabaseSdkRouteSource.includes('!upstream.ok') && supabaseSdkRouteSource.includes("contentType.toLowerCase().includes('javascript')")],
-  ['reject an oversized declared SDK response before reading its body', supabaseSdkRouteSource.includes('const MAX_SDK_BYTES = 2 * 1024 * 1024;') && supabaseSdkRouteSource.includes('contentLength > MAX_SDK_BYTES')],
-  ['enforce the SDK response size limit while streaming and cancel oversized upstream bodies', supabaseSdkRouteSource.includes('const reader = upstream.body?.getReader();') && supabaseSdkRouteSource.includes('totalBytes += value.byteLength;') && supabaseSdkRouteSource.includes('totalBytes > MAX_SDK_BYTES') && supabaseSdkRouteSource.includes('await reader.cancel()')],
-  ['avoid caching upstream failures', supabaseSdkRouteSource.includes("'Cache-Control': 'no-store'")],
-  ['cache the immutable pinned SDK response', supabaseSdkRouteSource.includes('max-age=86400') && supabaseSdkRouteSource.includes('immutable')]
+const sdkBuildSource = read('scripts/build-site.mjs');
+const sdkBuildRequirements = [
+  ['fetch only the exact pinned Supabase UMD package URL', sdkBuildSource.includes('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js')],
+  ['reject redirects during the trusted build download', sdkBuildSource.includes("redirect: 'error'")],
+  ['validate JavaScript content type and a bounded response size', sdkBuildSource.includes('application/javascript') && sdkBuildSource.includes('2 * 1024 * 1024')],
+  ['verify the SDK client marker before writing the static asset', sdkBuildSource.includes('createClient') && sdkBuildSource.includes('supabase-sdk.js')],
+  ['write the SDK into the production output directory', sdkBuildSource.includes('vendor/supabase-sdk.js')]
 ];
-for (const [label, passed] of supabaseSdkRouteRequirements) {
-  if (!passed) failures.push('Same-origin Supabase SDK route must ' + label + '.');
+for (const [label, passed] of sdkBuildRequirements) {
+  if (!passed) failures.push('Build-time Supabase SDK supply-chain protection must ' + label + '.');
 }
-report('Same-origin Supabase SDK route safeguards checked', supabaseSdkRouteRequirements.length);
-report('Supabase JavaScript SDK version', supabaseVersion || 'not pinned');
+report('Build-time pinned Supabase SDK safeguards checked', sdkBuildRequirements.length);
 const edgeFunctionDependencyFiles = [
   'supabase/functions/admin-users/index.ts',
   'supabase/functions/send-app-feedback/index.ts',
@@ -1885,7 +1880,7 @@ for (const ref of localScriptRefs) {
   const { relative, resolved } = result;
   if (checkedRefs.has(relative)) continue;
   checkedRefs.add(relative);
-  if (!fs.existsSync(resolved)) failures.push('Local JavaScript reference does not exist: ' + ref);
+  if (!fs.existsSync(resolved) && relative !== 'vendor/supabase-sdk.js') failures.push('Local JavaScript reference does not exist: ' + ref);
 }
 report('Local JavaScript references checked', checkedRefs.size);
 
