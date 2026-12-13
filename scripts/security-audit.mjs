@@ -940,7 +940,20 @@ if (!browserFeedbackFetch.startsWith("fetch('https://symklyxbcztdsmktvhgj.supaba
     !browserFeedbackFetch.slice(0, 700).includes('signal: AbortSignal.timeout(15000)')) {
   failures.push('Browser feedback submission must have a bounded 15-second request timeout.');
 }
-report('Browser feedback request timeout safeguard checked');
+const feedbackResponseReaderStart = browserFeedbackSource.indexOf('async function readFeedbackResponseJson(response)');
+const feedbackResponseReaderEnd = browserFeedbackSource.indexOf('async function sendAppFeedback(event)', feedbackResponseReaderStart);
+const feedbackResponseReader = feedbackResponseReaderStart >= 0 && feedbackResponseReaderEnd > feedbackResponseReaderStart
+  ? browserFeedbackSource.slice(feedbackResponseReaderStart, feedbackResponseReaderEnd)
+  : '';
+if (!feedbackResponseReader.includes('maxResponseBytes = 64 * 1024') ||
+    !feedbackResponseReader.includes("response.body?.getReader()") ||
+    !feedbackResponseReader.includes('totalBytes > maxResponseBytes') ||
+    !feedbackResponseReader.includes("TextDecoder('utf-8', { fatal: true })") ||
+    !browserFeedbackSource.includes('readFeedbackResponseJson(response)') ||
+    browserFeedbackFetch.includes('response.json()')) {
+  failures.push('Browser feedback responses must be JSON-typed and streamed through a strict 64 KiB response limit.');
+}
+report('Browser feedback request timeout and response-size safeguards checked');
 const feedbackContentLengthPattern = /^\d+$/;
 const feedbackContentLengthTests = [
   { value: '0', valid: true },
