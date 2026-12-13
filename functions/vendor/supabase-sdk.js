@@ -1,4 +1,4 @@
-const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0';
+const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
 const MAX_SDK_BYTES = 2 * 1024 * 1024;
 const SDK_FETCH_TIMEOUT_MS = 10_000;
 
@@ -38,10 +38,10 @@ export async function onRequest({ request }) {
 
     const finalUrl = new URL(upstream.url);
     const contentType = upstream.headers.get('Content-Type') || '';
-    const allowedPath = '/npm/@supabase/supabase-js@2.120.0';
+    const allowedPath = '/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
 
-    // jsDelivr serves this UMD entry directly at the package root without a
-    // trailing slash. Accept that exact path and files below it, but nothing else.
+    // Pin the exact UMD file rather than the package root so the CDN does not
+    // need package-entry resolution or a redirect. No other path is accepted.
     if (!upstream.ok ||
         finalUrl.origin !== 'https://cdn.jsdelivr.net' ||
         (finalUrl.pathname !== allowedPath && !finalUrl.pathname.startsWith(allowedPath + '/')) ||
