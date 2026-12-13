@@ -147,6 +147,16 @@ const deleteCacheSafely = async cacheName => {
     }
 };
 
+const claimClientsSafely = async () => {
+    try {
+        await claimClientsSafely();
+        return true;
+    } catch {
+        // The active worker remains usable; clients can be claimed on a later navigation.
+        return false;
+    }
+};
+
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
         const cache = await openCacheSafely(CACHE_NAME);
