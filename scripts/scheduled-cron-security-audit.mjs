@@ -15,21 +15,21 @@ for (const { name, secret } of scheduledHandlers) {
   const section = config.match(new RegExp("\\[functions\\." + name + "\\]([\\s\\S]*?)(?=\\n\\[|$)"));
 
   assert.ok(section, name + " must have an explicit Supabase gateway configuration.");
-  assert.match(section[1], /^\\s*verify_jwt\\s*=\\s*false\\s*$/m,
+  assert.match(section[1], /^\s*verify_jwt\s*=\s*false\s*$/m,
     name + " must explicitly document that handler-level cron authentication replaces gateway JWT verification.");
   assert.ok(source.includes('import { isCronBearerAuthorized } from "../_shared/cron-auth.js";'),
     name + " must use the shared constant-time cron bearer verifier.");
   assert.ok(source.includes('Deno.env.get("' + secret + '")'),
     name + " must load its own dedicated server-side cron secret.");
-  assert.match(source, /cronSecret\\.length\\s*<\\s*32/,
+  assert.match(source, /cronSecret\.length\s*<\s*32/,
     name + " must reject missing or weak cron secrets before privileged work.");
   assert.ok(source.includes("isCronBearerAuthorized(req, cronSecret)"),
     name + " must verify the request using its dedicated cron secret.");
-  assert.match(source, /if\\s*\\(req\\.headers\\.has\\("Origin"\\)\\)/,
+  assert.match(source, /if\s*\(req\.headers\.has\("Origin"\)\)/,
     name + " must reject browser-originated requests.");
-  assert.match(source, /if\\s*\\(req\\.method\\s*!==\\s*"POST"\\)/,
+  assert.match(source, /if\s*\(req\.method\s*!==\s*"POST"\)/,
     name + " must accept POST requests only.");
-  assert.doesNotMatch(source, /console\\.(?:log|info|debug|warn|error)\\([^\\n]*(?:cronSecret|Authorization|serviceKey|SUPABASE_SERVICE_ROLE_KEY)/i,
+  assert.doesNotMatch(source, /console\.(?:log|info|debug|warn|error)\([^\n]*(?:cronSecret|Authorization|serviceKey|SUPABASE_SERVICE_ROLE_KEY)/i,
     name + " must not write cron credentials or service-role credentials to logs.");
 }
 
