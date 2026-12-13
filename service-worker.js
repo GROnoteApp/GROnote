@@ -147,6 +147,16 @@ const deleteCacheSafely = async cacheName => {
     }
 };
 
+const skipWaitingSafely = async () => {
+    try {
+        await skipWaitingSafely();
+        return true;
+    } catch {
+        // A failed early activation request should leave the installed worker waiting normally.
+        return false;
+    }
+};
+
 const claimClientsSafely = async () => {
     try {
         await self.clients.claim();
