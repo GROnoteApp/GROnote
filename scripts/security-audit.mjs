@@ -844,6 +844,13 @@ for (const [label, passed] of sdkBuildRequirements) {
   if (!passed) failures.push('Build-time Supabase SDK supply-chain protection must ' + label + '.');
 }
 report('Build-time pinned Supabase SDK safeguards checked', sdkBuildRequirements.length);
+const supabaseSdkLoaderSource = read('app.js');
+if (!supabaseSdkLoaderSource.includes("loadScript('./vendor/supabase-sdk.js?v=2.120.0')") ||
+    /https:\\/\\/(?:unpkg\\.com|esm\\.sh)\\/@supabase\\/supabase-js/i.test(supabaseSdkLoaderSource)) {
+  failures.push('Browser sign-in must load the pinned same-origin Supabase SDK without third-party runtime script fallbacks.');
+}
+report('Same-origin Supabase SDK browser loader checked');
+
 const edgeFunctionDependencyFiles = [
   'supabase/functions/admin-users/index.ts',
   'supabase/functions/send-app-feedback/index.ts',
