@@ -51,6 +51,8 @@ assert.equal(policy.isSafeInstallResponse(headerResponse(origin + '/index.html',
 assert.equal(policy.isSafeInstallResponse(headerResponse(origin + '/redirected.html', 'text/html'), './index.html'), false);
 assert.equal(policy.isSafeInstallResponse(headerResponse(origin + '/app.js', 'text/html'), './app.js'), false);
 assert.equal(policy.isSafeAppShellResponse(html, origin + '/index.html'), true);
+assert.equal(policy.isSafeAppShellResponse(headerResponse(origin + '/redirected.html', 'text/html'), origin + '/index.html'), false);
+assert.equal(policy.isSafeAppShellResponse(headerResponse(origin + '/index.html?token=secret', 'text/html'), origin + '/index.html'), false);
 assert.equal(policy.isSafeAppShellResponse(headerResponse(origin + '/index.html', 'text/html', { headers: { 'Cache-Control': 'private' } }), origin + '/index.html'), false);
 assert.equal(policy.isSafeAppShellResponse(headerResponse(origin + '/app.js', 'text/html'), origin + '/app.js'), false);
 
@@ -64,4 +66,4 @@ assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/index.html?token
 assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/app.js?v=20261209-1', mode: 'no-cors' }), true);
 assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/private-data.json', mode: 'no-cors' }), false);
 
-console.log('Service worker cache policy tests passed (24 assertions).');
+console.log('Service worker cache policy tests passed (26 assertions).');

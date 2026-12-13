@@ -1684,7 +1684,7 @@ const serviceWorkerCacheBoundaryRules = [
   },
   {
     label: 'cache only successful same-origin basic responses without private or no-store directives',
-    pattern: /const isSafeAppShellResponse = \(response, requestedUrl\) =>[\s\S]*?response\.type !== 'basic'[\s\S]*?new URL\(response\.url\)\.origin !== self\.location\.origin[\s\S]*?isExpectedAppShellContentType\(response, requestedUrl\)[\s\S]*?private\|no-store[\s\S]*?if \(isSafeAppShellResponse\(response, request\.url\)\)/
+    pattern: /const isSafeAppShellResponse = \(response, requestedUrl\) =>[\s\S]*?response\.type !== 'basic'[\s\S]*?requested\.origin !== self\.location\.origin[\s\S]*?requested\.href !== finalUrl\.href[\s\S]*?isExpectedAppShellContentType\(response, requestedUrl\)[\s\S]*?private\|no-store[\s\S]*?if \(isSafeAppShellResponse\(response, request\.url\)\)/
   },
   {
     label: 'validate CDN cache responses as successful, non-redirected CORS responses without private or no-store directives',

@@ -143,7 +143,10 @@ self.addEventListener('activate', event => {
 const isSafeAppShellResponse = (response, requestedUrl) => {
     if (!response || !response.ok || response.type !== 'basic' || !response.url) return false;
     try {
-        if (new URL(response.url).origin !== self.location.origin) return false;
+        const requested = new URL(requestedUrl, self.location.href);
+        const finalUrl = new URL(response.url);
+        // Do not cache same-origin redirects under the original request URL.
+        if (requested.origin !== self.location.origin || requested.href !== finalUrl.href) return false;
     } catch {
         return false;
     }
