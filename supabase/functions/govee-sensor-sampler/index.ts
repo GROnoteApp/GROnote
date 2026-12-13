@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
   const headers = { "Govee-API-Key": apiKey, "Content-Type": "application/json" };
 
   try {
-    const devicesResponse = await fetch("https://openapi.api.govee.com/router/api/v1/user/devices", { headers, signal: AbortSignal.timeout(GOVEE_FETCH_TIMEOUT_MS) });
+    const devicesResponse = await fetch("https://openapi.api.govee.com/router/api/v1/user/devices", { headers, redirect: "error", signal: AbortSignal.timeout(GOVEE_FETCH_TIMEOUT_MS) });
     const devicesResult = await devicesResponse.json();
     if (!devicesResponse.ok) {
       console.error("Govee device lookup failed with upstream status:", devicesResponse.status);
@@ -53,6 +53,7 @@ Deno.serve(async (req: Request) => {
 
     const stateResponse = await fetch("https://openapi.api.govee.com/router/api/v1/device/state", {
       method: "POST", headers,
+      redirect: "error",
       signal: AbortSignal.timeout(GOVEE_FETCH_TIMEOUT_MS),
       body: JSON.stringify({ requestId: crypto.randomUUID(), payload: { sku: device.sku, device: device.device } })
     });
