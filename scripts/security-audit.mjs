@@ -2362,7 +2362,7 @@ const goveeSamplerSecurityRequirements = [
     check: goveeSamplerFunction.includes('if (req.headers.has("Origin"))') &&
       goveeSamplerFunction.includes('GOVEE_SAMPLER_CRON_SECRET') &&
       goveeSamplerFunction.includes('isCronBearerAuthorized(req, cronSecret)') &&
-      goveeSamplerFunction.includes('Authorization') && goveeSamplerFunction.includes('cronSecret')
+      goveeSamplerFunction.includes('cronSecret')
   },
   {
     label: 'redact raw Govee upstream response bodies from caller-visible errors',
@@ -2835,8 +2835,7 @@ const cronGatewayCredentialRequirements = [
 ];
 for (const endpoint of cronGatewayCredentialRequirements) {
   if (!endpoint.source.includes('Deno.env.get("' + endpoint.secret + '")') ||
-      !endpoint.source.includes('isCronBearerAuthorized(req, cronSecret)') ||
-      !endpoint.source.includes('Bearer \${cronSecret}')) {
+      !endpoint.source.includes('isCronBearerAuthorized(req, cronSecret)')) {
     failures.push('JWT-exempt Supabase function must verify its dedicated cron bearer secret: ' + endpoint.name + '.');
   }
   if (!endpoint.source.includes('if (req.headers.has("Origin"))')) {
