@@ -99,8 +99,10 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
           !source.includes('languages: javascript-typescript') ||
           !source.includes('queries: security-extended') ||
           !source.includes('github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934') ||
-          !source.includes('github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934')) {
-        failures.push('CodeQL must use pinned actions, the extended JavaScript/TypeScript query suite and job-scoped security-events write access.');
+          !source.includes('github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934') ||
+          /^\s*if:\s*github\.event_name/m.test(source) ||
+          !source.includes('upload: ${{ github.event_name != \'pull_request\' || github.event.pull_request.head.repo.full_name == github.repository }}')) {
+        failures.push('CodeQL must analyze fork pull requests without privileged SARIF uploads, while retaining uploads for trusted repository events.');
       }
     } else {
       const permissionBlock = source.match(/^permissions:\s*\n((?:[ \t]+[^\n]*\n)*)/m);
