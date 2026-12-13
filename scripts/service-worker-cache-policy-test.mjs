@@ -84,7 +84,7 @@ cacheStorage.open = async () => { throw new Error('Storage unavailable'); };
 assert.equal(await policy.openCacheSafely('test-cache'), null);
 const successfulCacheRead = await policy.matchCacheSafely('/index.html');
 assert.equal(successfulCacheRead.cached, true);
-assert.equal(await policy.matchCacheSafely('/index.html', cached => cached === successfulCacheRead), successfulCacheRead);
+assert.equal(await policy.matchCacheSafely('/index.html', cached => cached.cached === true), successfulCacheRead);
 assert.equal(await policy.matchCacheSafely('/index.html', () => false), null);
 cacheStorage.match = async () => { throw new Error('Storage unavailable'); };
 assert.equal(await policy.matchCacheSafely('/index.html'), null);
