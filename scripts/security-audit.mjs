@@ -1680,7 +1680,7 @@ const normalizedServiceWorker = serviceWorker.replace(/\s+/g, ' ');
 const serviceWorkerCacheBoundaryRules = [
   {
     label: 'apply response safety checks during initial app-shell installation',
-    pattern: /const isSafeInstallResponse = \(response, requestedUrl\) =>[\s\S]*?requested\.href !== finalUrl\.href[\s\S]*?private\|no-store[\s\S]*?if \(isSafeInstallResponse\(response, resource\)\)\s*\{\s*await cache\.put\(request, response\);/
+    pattern: /const isSafeInstallResponse = \(response, requestedUrl\) =>[\s\S]*?requested\.href !== finalUrl\.href[\s\S]*?private\|no-store[\s\S]*?if \(isSafeInstallResponse\(response, resource\)\)\s*\{\s*await putCacheSafely\(cache, request, response\);/
   },
   {
     label: 'cache only successful same-origin basic responses without private or no-store directives',
