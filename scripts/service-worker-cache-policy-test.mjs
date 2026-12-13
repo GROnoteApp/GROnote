@@ -29,6 +29,7 @@ const headerResponse = (url, type, options) => {
   value.headers.get = name => value.headers.getValue?.(name) ?? value.headers.get(name);
   const entries = new Map(Object.entries({ 'Content-Type': type, ...(options?.headers || {}) }));
   value.headers = { get: name => entries.get(name) ?? null };
+  value.clone = () => value;
   return value;
 };
 await policy.fetchWithoutRedirects('/index.html', { cache: 'no-cache', redirect: 'follow' });
