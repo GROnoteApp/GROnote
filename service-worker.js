@@ -147,6 +147,16 @@ const deleteCacheSafely = async cacheName => {
     }
 };
 
+const claimClientsSafely = async () => {
+    try {
+        await self.clients.claim();
+        return true;
+    } catch {
+        // The active worker remains usable; clients can be claimed on a later navigation.
+        return false;
+    }
+};
+
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
         const cache = await openCacheSafely(CACHE_NAME);
@@ -172,7 +182,7 @@ self.addEventListener('activate', event => {
         await Promise.allSettled(keys
             .filter(key => (key.startsWith('sugar-bush-shell-') || key.startsWith('florascan-shell-') || key.startsWith('gronote-shell-')) && key !== CACHE_NAME)
             .map(key => deleteCacheSafely(key)));
-        await self.clients.claim();
+        await claimClientsSafely();
     })());
 });
 

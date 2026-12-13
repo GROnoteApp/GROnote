@@ -12,7 +12,7 @@ const self = {
 };
 const cacheStorage = { open: async () => ({ name: 'test-cache' }), match: async () => ({ cached: true }) };
 const context = { self, URL, Request, AbortSignal, console, caches: cacheStorage };
-vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, putCacheSafely, openCacheSafely, matchCacheSafely, listCachesSafely, deleteCacheSafely, isApprovedAppShellRequest };', context);
+vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, putCacheSafely, openCacheSafely, matchCacheSafely, listCachesSafely, deleteCacheSafely, claimClientsSafely, isApprovedAppShellRequest };', context);
 const policy = context.policy;
 
 const response = (url, type, options = {}) => ({
@@ -83,10 +83,13 @@ cacheStorage.delete = async name => name === 'gronote-shell-old';
 assert.equal(await policy.deleteCacheSafely('gronote-shell-old'), true);
 cacheStorage.delete = async () => { throw new Error('Storage unavailable'); };
 assert.equal(await policy.deleteCacheSafely('gronote-shell-old'), false);
+assert.equal(await policy.claimClientsSafely(), true);
+self.clients.claim = async () => { throw new Error('Client claim unavailable'); };
+assert.equal(await policy.claimClientsSafely(), false);
 
 const successfulCacheWrite = await policy.putCacheSafely({ put: async () => {} }, {}, {});
 assert.equal(successfulCacheWrite, true);
 const failedCacheWrite = await policy.putCacheSafely({ put: async () => { throw new Error('QuotaExceededError'); } }, {}, {});
 assert.equal(failedCacheWrite, false);
 
-console.log('Service worker cache policy tests passed (32 assertions).');
+console.log('Service worker cache policy tests passed (38 assertions).');

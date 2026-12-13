@@ -1696,7 +1696,11 @@ const serviceWorkerCacheBoundaryRules = [
   },
   {
     label: 'make service-worker cache listing and stale-cache deletion non-fatal during activation',
-    pattern: /const listCachesSafely = async \(\) =>[\s\S]*?await caches\.keys\(\)[\s\S]*?catch[\s\S]*?return \[\][\s\S]*?const deleteCacheSafely = async cacheName =>[\s\S]*?await caches\.delete\(cacheName\)[\s\S]*?catch[\s\S]*?return false[\s\S]*?const keys = await listCachesSafely\(\)[\s\S]*?Promise\.allSettled\(keys[\s\S]*?deleteCacheSafely\(key\)\)[\s\S]*?await self\.clients\.claim\(\)/ 
+    pattern: /const listCachesSafely = async \(\) =>[\s\S]*?await caches\.keys\(\)[\s\S]*?catch[\s\S]*?return \[\][\s\S]*?const deleteCacheSafely = async cacheName =>[\s\S]*?await caches\.delete\(cacheName\)[\s\S]*?catch[\s\S]*?return false[\s\S]*?const keys = await listCachesSafely\(\)[\s\S]*?Promise\.allSettled\(keys[\s\S]*?deleteCacheSafely\(key\)\)[\s\S]*?await claimClientsSafely\(\)/ 
+  },
+  {
+    label: 'make service-worker client claiming best-effort so claim failures do not reject activation',
+    pattern: /const claimClientsSafely = async \(\) =>[\s\S]*?await self\.clients\.claim\(\)[\s\S]*?catch[\s\S]*?return false[\s\S]*?await claimClientsSafely\(\)/
   },
   {
     label: 'ignore non-GET requests',
@@ -1799,9 +1803,9 @@ for (const requirement of serviceWorkerCdnContentTypeRequirements) {
 report('Service worker CDN content-type validation safeguards checked', serviceWorkerCdnContentTypeRequirements.length);
 
 const serviceWorkerBoundaryAuditTests = [
-  { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 6 },
-  { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 9 },
-  { source: "if (request.method !== 'GET') return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;", expected: 8 }
+  { source: "if (request.method !== 'GET') return; if (!isAppOrigin && !isPublicLibrary) return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return; // Never cache Supabase API/auth/storage responses", expected: 7 },
+  { source: "if (!isAppOrigin && !isPublicLibrary) return;", expected: 10 },
+  { source: "if (request.method !== 'GET') return; if (isAppOrigin && request.mode !== 'navigate' && request.destination === '') return;", expected: 9 }
 ];
 for (const test of serviceWorkerBoundaryAuditTests) {
   const detected = serviceWorkerCacheBoundaryRules.filter(rule => !rule.pattern.test(test.source)).length;
