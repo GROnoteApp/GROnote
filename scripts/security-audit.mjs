@@ -3398,9 +3398,13 @@ const usernameLoginSecurityRequirements = [
       !usernameLoginSecuritySource.includes('listUsers(')
   },
   {
-    label: 'perform a password grant with a reserved invalid address for unknown usernames',
-    check: usernameLoginSecuritySource.includes('gronote-login@invalid.invalid') &&
-      usernameLoginSecuritySource.includes('/auth/v1/token?grant_type=password')
+    label: 'perform the same Auth user lookup and password grant for known and unknown usernames',
+    check: usernameLoginSecuritySource.includes('const authLookupUserId = usernameRow?.user_id || "00000000-0000-4000-8000-000000000001"') &&
+      usernameLoginSecuritySource.includes('admin.auth.admin.getUserById(authLookupUserId)') &&
+      usernameLoginSecuritySource.includes('gronote-login@invalid.invalid') &&
+      usernameLoginSecuritySource.includes('/auth/v1/token?grant_type=password') &&
+      usernameLoginSecuritySource.indexOf('admin.auth.admin.getUserById(authLookupUserId)') <
+        usernameLoginSecuritySource.indexOf('/auth/v1/token?grant_type=password')
   },
   {
     label: 'return a generic credential failure without exposing Auth response details',
