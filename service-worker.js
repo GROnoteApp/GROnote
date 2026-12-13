@@ -122,9 +122,11 @@ const openCacheSafely = async cacheName => {
     }
 };
 
-const matchCacheSafely = async request => {
+const matchCacheSafely = async (request, isSafe = () => true) => {
     try {
-        return await caches.match(request);
+        const cached = await caches.match(request);
+        // Cache contents are untrusted until the same response policy used for network writes accepts them.
+        return cached && isSafe(cached, request.url || request) ? cached : null;
     } catch {
         // Treat cache read failures as misses and allow the network path to continue.
         return null;
@@ -302,8 +304,8 @@ self.addEventListener('fetch', event => {
                 }
                 return response;
             } catch (error) {
-                return (await matchCacheSafely(request)) ||
-                    (request.mode === 'navigate' ? await matchCacheSafely('./index.html') : null) ||
+                return (await matchCacheSafely(request, isSafeAppShellResponse)) ||
+                    (request.mode === 'navigate' ? await matchCacheSafely('./index.html', isSafeAppShellResponse) : null) ||
                     Response.error();
             }
         })());
@@ -312,7 +314,7 @@ self.addEventListener('fetch', event => {
 
     // Public CDN libraries can use cache-first with background refresh.
     event.respondWith((async () => {
-        const cached = await matchCacheSafely(request);
+        const cached = await matchCacheSafely(request, isSafePublicLibraryResponse);
         if (cached) {
             fetchWithoutRedirects(request, { signal: AbortSignal.timeout(10000) }).then(async response => {
                 if (isSafePublicLibraryResponse(response, request.url)) {
