@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
+const RESEND_FETCH_TIMEOUT_MS = 15_000;
 const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: {
@@ -95,6 +96,7 @@ Deno.serve(async (req: Request) => {
 
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.timeout(RESEND_FETCH_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${resendKey}`,
         "Content-Type": "application/json",
