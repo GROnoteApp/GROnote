@@ -12,19 +12,16 @@ vm.runInNewContext(helperSource + "\nthis.readFeedbackResponseJson = readFeedbac
 const readJson = sandbox.readFeedbackResponseJson;
 const normalized = async response => JSON.parse(JSON.stringify(await readJson(response)));
 
-assert.deepEqual(
-  normalized(new Response('{"ok":true}', {
-    headers: { "content-type": "application/json; charset=utf-8" }
-  })))),
-  { ok: true }
-);
+assert.deepEqual(await normalized(new Response('{"ok":true}', {
+  headers: { "content-type": "application/json; charset=utf-8" }
+})), { ok: true });
 assert.deepEqual(await normalized(new Response('{"ok":true}', {
   headers: { "content-type": "text/html" }
 })), {});
-assert.deepEqual(await readJson(new Response('{"ok":true}', {
+assert.deepEqual(await normalized(new Response('{"ok":true}', {
   headers: { "content-type": "application/json", "content-length": "70000" }
 })), {});
-assert.deepEqual(await readJson(new Response('{"ok":true}', {
+assert.deepEqual(await normalized(new Response('{"ok":true}', {
   headers: { "content-type": "application/json", "content-length": "invalid" }
 })), {});
 assert.deepEqual(await normalized(new Response("{invalid", {
