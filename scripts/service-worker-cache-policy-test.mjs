@@ -84,6 +84,8 @@ cacheStorage.open = async () => { throw new Error('Storage unavailable'); };
 assert.equal(await policy.openCacheSafely('test-cache'), null);
 const successfulCacheRead = await policy.matchCacheSafely('/index.html');
 assert.equal(successfulCacheRead.cached, true);
+assert.equal(await policy.matchCacheSafely('/index.html', cached => cached === successfulCacheRead), successfulCacheRead);
+assert.equal(await policy.matchCacheSafely('/index.html', () => false), null);
 cacheStorage.match = async () => { throw new Error('Storage unavailable'); };
 assert.equal(await policy.matchCacheSafely('/index.html'), null);
 cacheStorage.keys = async () => ['gronote-shell-old', 'unrelated-cache'];
@@ -103,4 +105,4 @@ assert.equal(successfulCacheWrite, true);
 const failedCacheWrite = await policy.putCacheSafely({ put: async () => { throw new Error('QuotaExceededError'); } }, {}, {});
 assert.equal(failedCacheWrite, false);
 
-console.log('Service worker cache policy tests passed (44 assertions).');
+console.log('Service worker cache policy tests passed (46 assertions).');
