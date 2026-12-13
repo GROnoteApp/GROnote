@@ -150,4 +150,4 @@ assert.ok(publicLibraryFetch instanceof Promise);
 const publicLibraryNetworkResponse = await publicLibraryFetch;
 assert.equal(publicLibraryNetworkResponse.type, 'cors');
 assert.equal(fetchCalls.at(-1).options.redirect, 'error');
-\nconsole.log('Service worker cache policy tests passed (57 assertions).');
+console.log('Service worker cache policy tests passed (57 assertions).');
