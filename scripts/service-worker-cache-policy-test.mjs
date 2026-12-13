@@ -12,7 +12,7 @@ const self = {
 };
 const cacheStorage = { open: async () => ({ name: 'test-cache' }), match: async () => ({ cached: true }) };
 const context = { self, URL, Request, AbortSignal, console, caches: cacheStorage };
-vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, putCacheSafely, openCacheSafely, matchCacheSafely, isApprovedAppShellRequest };', context);
+vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, putCacheSafely, openCacheSafely, matchCacheSafely, listCachesSafely, deleteCacheSafely, isApprovedAppShellRequest };', context);
 const policy = context.policy;
 
 const response = (url, type, options = {}) => ({
@@ -75,6 +75,14 @@ const successfulCacheRead = await policy.matchCacheSafely('/index.html');
 assert.equal(successfulCacheRead.cached, true);
 cacheStorage.match = async () => { throw new Error('Storage unavailable'); };
 assert.equal(await policy.matchCacheSafely('/index.html'), null);
+cacheStorage.keys = async () => ['gronote-shell-old', 'unrelated-cache'];
+assert.deepEqual(Array.from(await policy.listCachesSafely()), ['gronote-shell-old', 'unrelated-cache']);
+cacheStorage.keys = async () => { throw new Error('Storage unavailable'); };
+assert.deepEqual(Array.from(await policy.listCachesSafely()), []);
+cacheStorage.delete = async name => name === 'gronote-shell-old';
+assert.equal(await policy.deleteCacheSafely('gronote-shell-old'), true);
+cacheStorage.delete = async () => { throw new Error('Storage unavailable'); };
+assert.equal(await policy.deleteCacheSafely('gronote-shell-old'), false);
 
 const successfulCacheWrite = await policy.putCacheSafely({ put: async () => {} }, {}, {});
 assert.equal(successfulCacheWrite, true);
