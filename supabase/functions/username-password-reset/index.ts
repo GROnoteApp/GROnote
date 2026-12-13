@@ -80,16 +80,20 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (lookupError) throw lookupError;
 
-    if (usernameRow?.user_id) {
-      const { data: userData, error: userError } = await admin.auth.admin.getUserById(usernameRow.user_id);
-      if (userError) throw userError;
-      const email = userData.user?.email;
-      if (email) {
-        const publicClient = createClient(url, anon, { auth: { autoRefreshToken: false, persistSession: false } });
-        const { error } = await publicClient.auth.resetPasswordForEmail(email, { redirectTo });
-        if (error) throw error;
-      }
-    }
+    // Perform the same Auth user lookup and password-reset request whether or
+    // not the username exists. A reserved .invalid address cannot receive mail,
+    // but avoids skipping the provider request for unknown usernames.
+    const isKnownUsername = Boolean(usernameRow?.user_id);
+    const resetLookupUserId = usernameRow?.user_id || "00000000-0000-4000-8000-000000000001";
+    const { data: userData, error: userError } = await admin.auth.admin.getUserById(resetLookupUserId);
+    const email = !userError && typeof userData?.user?.email === "string"
+      ? userData.user.email
+      : "";
+    const resetEmail = email || "gronote-password-reset@invalid.invalid";
+    const publicClient = createClient(url, anon, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { error: resetError } = await publicClient.auth.resetPasswordForEmail(resetEmail, { redirectTo });
+    if (resetError) throw resetError;
+    if (isKnownUsername && userError) throw userError;
 
     // Keep the response identical whether or not the username exists.
     return reply({ requested: true }, 200, requestOrigin);
