@@ -70,9 +70,9 @@ let downloadCount = 0;
 
 for (const file of workflowFiles) {
   const path = join(workflowRoot, file);
-  const lines = readFileSync(path, "utf8").split("\\n");
+  const lines = readFileSync(path, "utf8").split("\n");
   for (let index = 0; index < lines.length; index++) {
-    const match = lines[index].match(/^(\\s*)-\\s*uses:\\s*actions\\/(upload|download)-artifact@/i);
+    const match = lines[index].match(/^(\\s*)uses:\\s*actions\\/(upload|download)-artifact@/i);
     if (!match) continue;
 
     const kind = match[2].toLowerCase();
@@ -83,7 +83,7 @@ for (const file of workflowFiles) {
       if (line.trim() && line.match(/^ */)[0].length <= indent && /^\\s*-\\s/.test(line)) break;
       end++;
     }
-    const block = lines.slice(index + 1, end).join("\\n");
+    const block = lines.slice(index + 1, end).join("\n");
     const result = inspectArtifactStep(kind, block);
     const location = path + ":" + (index + 1);
     for (const issue of result.violations) violations.push(location + " " + issue + ".");
@@ -100,7 +100,7 @@ assert.ok(workflowFiles.length > 0, "No GitHub Actions workflow files were found
 assert.ok(uploadCount > 0, "No artifact uploads were found; audit cannot silently pass an empty set.");
 assert.ok(downloadCount > 0, "No artifact downloads were found; audit cannot silently pass an empty set.");
 assert.deepEqual(violations, [],
-  "GitHub Actions artifact boundary violations were found.\\n" + violations.join("\\n"));
+  "GitHub Actions artifact boundary violations were found.\\n" + violations.join("\n"));
 
 console.log("GitHub Actions artifact boundary audit passed (" +
   uploadCount + " uploads; " + downloadCount + " downloads; " +
