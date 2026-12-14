@@ -4086,9 +4086,15 @@ const userContentHtmlRequirements = [
       app.includes("const safeUserEmail = escapeFloraAdminText(user.email || '')")
   },
   {
-    label: 'escape growing-location names in option values, labels and data attributes',
-    check: app.includes("'<option value=\"' + escapeHtml(location) + '\">' + escapeHtml(location) + '</option>'") &&
-      app.includes("'\" data-location-filter=\"' + escapeHtml(item.value) + '\">' +")
+    label: 'build growing-location options and filter tabs with safe DOM APIs and textContent',
+    check: app.includes('plantSelect.replaceChildren(...options);') &&
+      app.includes('filterSelect.replaceChildren(...options);') &&
+      app.includes('locationTabs.replaceChildren(...locationItems.map(item => {') &&
+      app.includes('option.textContent = location;') &&
+      app.includes('button.textContent = item.label;') &&
+      !app.includes('plantSelect.innerHTML') &&
+      !app.includes('filterSelect.innerHTML') &&
+      !app.includes('locationTabs.innerHTML')
   },
   {
     label: 'escape Govee connection error details before inserting them into HTML',
