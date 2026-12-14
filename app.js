@@ -1492,7 +1492,7 @@
                         // Fresh sign-in and its MFA challenge are owned by handleSupabaseLogin.
                         // Processing the same session here can race the MFA gate and leave the
                         // login button waiting on overlapping auth-state work.
-                        if (floraExplicitLoginInProgress && session?.user) return;
+                        if (floraExplicitLoginInProgress) return;
                         const restoreGeneration = ++floraAuthRestoreGeneration;
                         const restoringUserId = session?.user?.id || null;
                         if (event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow) {
@@ -1548,7 +1548,6 @@
                             const locationsTask = fetchPlantLocationsFromCloudOrLocal();
                             await plantsTask;
                             if (restoreGeneration !== floraAuthRestoreGeneration || currentUser?.id !== restoringUserId) return;
-                            localStorage.setItem('flora_last_user_id', currentUser.id);
                             renderPlants();
                             // Keep location reconciliation, profile enrichment and offline uploads
                             // out of the first-render and navigation paths.
