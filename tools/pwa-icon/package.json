@@ -1,0 +1,8 @@
+{
+  "name": "gronote-pwa-icon-renderer",
+  "version": "1.0.0",
+  "private": true,
+  "devDependencies": {
+    "sharp": "0.35.6"
+  }
+}

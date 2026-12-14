@@ -1,0 +1,32 @@
+# Scheduled and browser-facing handlers authenticate requests inside the function.
+[functions.send-feed-reminders]
+verify_jwt = false
+
+[functions.weekly-govee-summary]
+verify_jwt = false
+
+[functions.govee-sensor-sampler]
+verify_jwt = false
+
+[functions.weekly-outdoor-weather]
+verify_jwt = false
+
+# These endpoints enforce their own authentication or rate-limit policy.
+[functions.username-login]
+verify_jwt = false
+
+[functions.username-password-reset]
+verify_jwt = false
+
+[functions.send-app-feedback]
+verify_jwt = false
+
+# All remaining deployed handlers retain Supabase gateway JWT verification.
+[functions.admin-users]
+verify_jwt = true
+
+[functions.govee-sensor]
+verify_jwt = true
+
+[functions.send-welcome-email]
+verify_jwt = true

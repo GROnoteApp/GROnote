@@ -1,0 +1,46 @@
+name: GROnote security audit
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-audit-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-security-audit:
+    name: Static security and build checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install build dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Audit pinned npm dependency tree
+        run: npm audit --audit-level=moderate
+
+      - name: Audit locked PWA icon renderer dependencies
+        run: npm audit --prefix tools/pwa-icon --audit-level=moderate
+
+      - name: Run static security audit
+        run: npm run security:audit
+
+      - name: Verify production build
+        run: npm run build
