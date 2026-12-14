@@ -1421,6 +1421,9 @@
                         }
                         const mfaOk = await ensureGROnoteMfaVerified();
                         if (!mfaOk) return;
+                        // A newer sign-out, account switch or auth event may have arrived
+                        // while the MFA check was pending. Do not activate this stale session.
+                        if (restoreGeneration !== floraAuthRestoreGeneration) return;
                         currentUser = session.user;
                         startGROnoteIdleProtection();
                         const emailInput = document.getElementById('setting-login-email');
