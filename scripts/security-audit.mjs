@@ -400,8 +400,8 @@ const locationSettingsEnd = app.indexOf('async function fetchPlantLocationsFromC
 const locationSettingsBlock = locationSettingsStart >= 0 && locationSettingsEnd > locationSettingsStart
   ? app.slice(locationSettingsStart, locationSettingsEnd)
   : '';
-if (!locationSettingsBlock || /\\son(?:click|change|keydown)\\s*=/i.test(locationSettingsBlock) ||
-    /\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.write/.test(locationSettingsBlock) ||
+if (!locationSettingsBlock || /\son(?:click|change|keydown)\s*=/i.test(locationSettingsBlock) ||
+    /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/.test(locationSettingsBlock) ||
     !['rename', 'type', 'remove', 'postcode', 'postcode-lock'].every(action =>
       locationSettingsBlock.includes("dataset.locationSettingsAction = '" + action + "'"))) {
   failures.push('Growing Location settings controls must use safe DOM construction and delegated data actions.');
