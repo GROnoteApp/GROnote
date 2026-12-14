@@ -4954,19 +4954,38 @@
             // Apply the critical layout inline so the popup remains visible even if
             // mobile Tailwind styles are delayed or overridden by app containers.
             overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;height:100vh;height:100dvh;min-height:100%;padding:16px;background:rgba(20,35,25,.58);';
-            overlay.innerHTML = `
-                <div role="dialog" aria-modal="true" aria-labelledby="plant-location-added-title"
-                     style="display:block;position:relative;box-sizing:border-box;width:100%;max-width:360px;max-height:calc(100% - 32px);overflow-y:auto;border:1px solid rgba(41,75,52,.2);border-radius:18px;background:#fffef9;padding:24px;text-align:center;color:#294b34;box-shadow:0 20px 50px rgba(0,0,0,.28);">
-                    <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#e8efe5] text-[#294b34]">
-                        <i class="fa-solid fa-check text-xl" aria-hidden="true"></i>
-                    </div>
-                    <h3 id="plant-location-added-title" class="text-lg font-semibold text-[#294b34]">Location added</h3>
-                    <p class="mt-2 text-sm text-slate-600">“${escapeHtml(locationName)}” has been added to your growing locations.</p>
-                    <button type="button" data-location-popup-close
-                            class="mt-5 w-full rounded-xl bg-[#294b34] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#203d2a] focus:outline-none focus:ring-2 focus:ring-[#294b34] focus:ring-offset-2">
-                        Done
-                    </button>
-                </div>`;
+
+            const dialog = document.createElement('div');
+            dialog.setAttribute('role', 'dialog');
+            dialog.setAttribute('aria-modal', 'true');
+            dialog.setAttribute('aria-labelledby', 'plant-location-added-title');
+            dialog.style.cssText = 'display:block;position:relative;box-sizing:border-box;width:100%;max-width:360px;max-height:calc(100% - 32px);overflow-y:auto;border:1px solid rgba(41,75,52,.2);border-radius:18px;background:#fffef9;padding:24px;text-align:center;color:#294b34;box-shadow:0 20px 50px rgba(0,0,0,.28);';
+
+            const iconContainer = document.createElement('div');
+            iconContainer.className = 'mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#e8efe5] text-[#294b34]';
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-check text-xl';
+            icon.setAttribute('aria-hidden', 'true');
+            iconContainer.append(icon);
+
+            const heading = document.createElement('h3');
+            heading.id = 'plant-location-added-title';
+            heading.className = 'text-lg font-semibold text-[#294b34]';
+            heading.textContent = 'Location added';
+
+            const message = document.createElement('p');
+            message.className = 'mt-2 text-sm text-slate-600';
+            message.textContent = '“' + String(locationName || '') + '” has been added to your growing locations.';
+
+            const doneButton = document.createElement('button');
+            doneButton.type = 'button';
+            doneButton.setAttribute('data-location-popup-close', '');
+            doneButton.className = 'mt-5 w-full rounded-xl bg-[#294b34] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#203d2a] focus:outline-none focus:ring-2 focus:ring-[#294b34] focus:ring-offset-2';
+            doneButton.textContent = 'Done';
+
+            dialog.append(iconContainer, heading, message, doneButton);
+            overlay.append(dialog);
+
             const close = () => {
                 overlay.remove();
                 document.removeEventListener('keydown', onKeyDown);
@@ -4975,7 +4994,7 @@
                 if (event.key === 'Escape') close();
             };
             overlay.addEventListener('click', event => {
-                if (event.target === overlay || event.target.closest('[data-location-popup-close]')) close();
+                if (event.target === overlay || (event.target instanceof Element && event.target.closest('[data-location-popup-close]'))) close();
             });
             document.addEventListener('keydown', onKeyDown);
             document.body.appendChild(overlay);
