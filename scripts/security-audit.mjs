@@ -401,8 +401,10 @@ const locationSettingsBlock = locationSettingsStart >= 0 && locationSettingsEnd 
   ? app.slice(locationSettingsStart, locationSettingsEnd)
   : '';
 if (!locationSettingsBlock || /\son(?:click|change|keydown)\s*=/i.test(locationSettingsBlock) ||
-    !['rename', 'type', 'remove', 'postcode', 'postcode-lock'].every(action => locationSettingsBlock.includes('data-location-settings-action="' + action + '"'))) {
-  failures.push('Growing Location settings controls must use data actions instead of inline event handlers.');
+    /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/.test(locationSettingsBlock) ||
+    !['rename', 'type', 'remove', 'postcode', 'postcode-lock'].every(action =>
+      locationSettingsBlock.includes("dataset.locationSettingsAction = '" + action + "'"))) {
+  failures.push('Growing Location settings controls must use safe DOM construction and delegated data actions.');
 }
 if (!locationSettingsBlock.includes("settingsList.addEventListener('change'") ||
     !locationSettingsBlock.includes("settingsList.addEventListener('keydown'") ||
@@ -411,7 +413,7 @@ if (!locationSettingsBlock.includes("settingsList.addEventListener('change'") ||
     !locationSettingsBlock.includes('void renamePlantLocation(location, control.value)') ||
     !locationSettingsBlock.includes('void setPlantLocationType(location, control.value)') ||
     !locationSettingsBlock.includes('void saveOutdoorLocationPostcode(location, control.value)') ||
-    !locationSettingsBlock.includes('void removePlantLocation(index)') ||
+    !locationSettingsBlock.includes('void removePlantLocation(locationIndex)') ||
     !locationSettingsBlock.includes('void toggleOutdoorPostcodeLock(location)')) {
   failures.push('Growing Location settings actions must use validated delegated handlers.');
 }
