@@ -3948,8 +3948,9 @@ const authStateRaceRequirements = [
     check: app.includes('restoreClient.auth.onAuthStateChange((event, session) => {') && app.includes('setTimeout(() => {') && app.includes('}, 0);')
   },
   {
-    label: 'ignore queued INITIAL_SESSION events after authoritative startup restoration',
-    check: app.includes("event === 'INITIAL_SESSION') return;")
+    label: 'never allow an auth event value to bypass email verification and MFA checks',
+    check: authStateListenerSource.includes('if (supabaseClient !== restoreClient) return;') &&
+      !authStateListenerSource.includes("event === 'INITIAL_SESSION'")
   },
   {
     label: 'stop PASSWORD_RECOVERY auth events before MFA checks and normal account activation',
