@@ -25,6 +25,7 @@ const audits = [
   "scripts/admin-user-list-dom-render-audit.mjs",
   "scripts/growing-location-settings-dom-audit.mjs",
   "scripts/personal-plant-library-dom-render-audit.mjs",
+  "scripts/journal-photo-preview-dom-audit.mjs",
   "scripts/pdf-popup-opener-isolation-audit.mjs",
   "scripts/auth-log-redaction-audit.mjs",
   "scripts/edge-function-log-redaction-audit.mjs",

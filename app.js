@@ -8630,11 +8630,33 @@
             }
             journalPreviewUrls.forEach(url => URL.revokeObjectURL(url));
             journalPreviewUrls = [];
-            preview.innerHTML = journalSelectedFiles.map((file, index) => {
+            const previewItems = journalSelectedFiles.map((file, index) => {
                 const url = URL.createObjectURL(file);
                 journalPreviewUrls.push(url);
-                return '<div class="relative"><img src="' + url + '" alt="Selected journal photo ' + (index + 1) + '" class="w-16 h-16 object-cover rounded-lg border border-slate-200 dark:border-slate-700"><button type="button" data-journal-photo-remove="' + index + '" aria-label="Remove photo ' + (index + 1) + '" title="Remove photo" class="absolute -top-2 -right-2 w-6 h-6 min-h-0 rounded-full bg-slate-800 text-white text-xs shadow"><i class="fa-solid fa-xmark"></i></button></div>';
-            }).join('');
+
+                const item = document.createElement('div');
+                item.className = 'relative';
+
+                const image = document.createElement('img');
+                image.src = url;
+                image.alt = 'Selected journal photo ' + (index + 1);
+                image.className = 'w-16 h-16 object-cover rounded-lg border border-slate-200 dark:border-slate-700';
+
+                const removeButton = document.createElement('button');
+                removeButton.type = 'button';
+                removeButton.setAttribute('data-journal-photo-remove', String(index));
+                removeButton.setAttribute('aria-label', 'Remove photo ' + (index + 1));
+                removeButton.title = 'Remove photo';
+                removeButton.className = 'absolute -top-2 -right-2 w-6 h-6 min-h-0 rounded-full bg-slate-800 text-white text-xs shadow';
+
+                const removeIcon = document.createElement('i');
+                removeIcon.className = 'fa-solid fa-xmark';
+                removeIcon.setAttribute('aria-hidden', 'true');
+                removeButton.append(removeIcon);
+                item.append(image, removeButton);
+                return item;
+            });
+            preview.replaceChildren(...previewItems);
             if (count) count.textContent = journalSelectedFiles.length + ' of 4 photos selected';
         }
 
