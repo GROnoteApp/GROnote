@@ -441,9 +441,18 @@ if (!journalPhotoPreview || journalPhotoPreview.includes('onclick=') ||
   failures.push('Journal photo preview removal must use a delegated handler with a validated array index.');
 }
 
-const journalLocationMenuLine = app.split(/\r?\n/).find(line => line.includes('locationMenu.innerHTML = plantLocations.map')) || '';
-if (!journalLocationMenuLine || journalLocationMenuLine.includes('onclick=') || !journalLocationMenuLine.includes('data-journal-location')) {
-  failures.push('Journal location options must use escaped data attributes instead of inline click handlers.');
+const journalLocationRendererStart = app.indexOf('locationMenu.replaceChildren(...plantLocations.map(location => {');
+const journalLocationRendererEnd = app.indexOf('journalLocationButton.disabled = false;', journalLocationRendererStart);
+const journalLocationRenderer = journalLocationRendererStart >= 0 && journalLocationRendererEnd > journalLocationRendererStart
+  ? app.slice(journalLocationRendererStart, journalLocationRendererEnd)
+  : '';
+if (!journalLocationRenderer ||
+    !journalLocationRenderer.includes("document.createElement('button')") ||
+    !journalLocationRenderer.includes('option.dataset.journalLocation = location;') ||
+    !journalLocationRenderer.includes('option.textContent = location;') ||
+    journalLocationRenderer.includes('innerHTML') ||
+    journalLocationRenderer.includes('escapeHtml(location)')) {
+  failures.push('Journal location options must be constructed with DOM APIs and textContent, not HTML string interpolation.');
 }
 if (!app.includes("const option = event.target?.closest?.('#journal-plant-location-menu [data-journal-location]');") ||
     !app.includes("selectJournalLocation(option.getAttribute('data-journal-location') || '');")) {
@@ -470,13 +479,18 @@ if (!plantRenderSetup.includes("container.addEventListener('error'") ||
   failures.push('Plant card photo fallback must use a delegated, validated error listener.');
 }
 
-const libraryAlphabetLines = app.split(/\r?\n/);
-const libraryAlphabetMenuIndex = libraryAlphabetLines.findIndex(line => line.includes("alphabet.innerHTML = ['ALL', ...letters]"));
-const libraryAlphabetMenuMarkup = libraryAlphabetMenuIndex >= 0
-  ? libraryAlphabetLines.slice(libraryAlphabetMenuIndex, libraryAlphabetMenuIndex + 4).join('\n')
+const libraryAlphabetRendererStart = app.indexOf("alphabet.replaceChildren(...['ALL', ...letters].map(letter => {");
+const libraryAlphabetRendererEnd = app.indexOf("alphabet.classList.toggle('hidden'", libraryAlphabetRendererStart);
+const libraryAlphabetRenderer = libraryAlphabetRendererStart >= 0 && libraryAlphabetRendererEnd > libraryAlphabetRendererStart
+  ? app.slice(libraryAlphabetRendererStart, libraryAlphabetRendererEnd)
   : '';
-if (!libraryAlphabetMenuMarkup || libraryAlphabetMenuMarkup.includes('onclick=') || !libraryAlphabetMenuMarkup.includes('data-my-plant-library-letter')) {
-  failures.push('Plant library alphabet options must use data attributes instead of inline click handlers.');
+if (!libraryAlphabetRenderer ||
+    !libraryAlphabetRenderer.includes("document.createElement('button')") ||
+    !libraryAlphabetRenderer.includes('button.dataset.myPlantLibraryLetter = letter;') ||
+    !libraryAlphabetRenderer.includes('button.textContent = letter === \'ALL\' ? \'All\' : letter;') ||
+    !libraryAlphabetRenderer.includes("button.setAttribute('aria-pressed', String(myPlantLibraryLetterFilter === letter));") ||
+    libraryAlphabetRenderer.includes('innerHTML')) {
+  failures.push('Plant library alphabet controls must use DOM APIs, data properties and textContent instead of HTML string interpolation.');
 }
 if (!app.includes("const control = event.target?.closest?.('#my-plant-library-az [data-my-plant-library-letter]');") ||
     !app.includes("setMyPlantLibraryLetter(letter);")) {
