@@ -8261,6 +8261,9 @@
 
             const printWindow = window.open('', '_blank');
             if (!printWindow) { alert('Your browser blocked the PDF window. Please allow pop-ups for GROnote and try again.'); return; }
+            // The print document contains trusted inline controls; detach it from
+            // the opener before writing so it cannot navigate or inspect GROnote.
+            printWindow.opener = null;
             const multisow = plant.multisow ? Number(plant.multisowPots || 0) + ' ' + (plant.multisowContainerType === 'plugs' ? 'Plugs' : 'Pots') + ' · ' + Number(plant.seedsPerPot || 0) + ' seeds per ' + (plant.multisowContainerType === 'plugs' ? 'Plug' : 'Pot') : '';
             const setupValue = setup.length ? esc(setup.join(' · ')) : '';
             const summary = [
