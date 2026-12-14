@@ -52,7 +52,7 @@ Deno.serve(async (req: Request) => {
   // The gateway JWT check stays disabled because pg_cron authenticates with
   // this dedicated secret, not a user JWT or the database service-role key.
   if (!(await isCronBearerAuthorized(req, cronSecret))) {
-    return jsonNoStore({ error: "Unauthorized" }, { status: 401 });
+    return jsonNoStore({ error: "Unauthorized" }, 401);
   }
 
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -71,7 +71,7 @@ Deno.serve(async (req: Request) => {
     .from("user_plant_locations").select("user_id, locations");
   if (locationsError) {
     console.error("Could not load outdoor locations for weekly weather summary. Error code:", safeErrorCode(locationsError));
-    return jsonNoStore({ error: "The weekly weather summary could not be completed." }, { status: 500 });
+    return jsonNoStore({ error: "The weekly weather summary could not be completed." }, 500);
   }
 
   let locationsProcessed = 0, logsCreated = 0, skippedLocations = 0;

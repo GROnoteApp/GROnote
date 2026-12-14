@@ -9,6 +9,10 @@ const scheduledHandlers = [
   { name: "weekly-outdoor-weather", secret: "FLORA_CRON_SECRET" }
 ];
 
+const invalidJsonNoStoreStatus = /jsonNoStore\(\s*\{[^{}]*\}\s*,\s*\{\s*status\s*:/;
+assert.match('jsonNoStore({ error: "Unauthorized" }, { status: 401)', invalidJsonNoStoreStatus,
+  "The response-status regression fixture must be detected.");
+
 for (const { name, secret } of scheduledHandlers) {
   const path = "supabase/functions/" + name + "/index.ts";
   const source = readFileSync(path, "utf8");
@@ -31,6 +35,8 @@ for (const { name, secret } of scheduledHandlers) {
     name + " must accept POST requests only.");
   assert.doesNotMatch(source, /console\.(?:log|info|debug|warn|error)\([^\n]*(?:cronSecret|Authorization)/i,
     name + " must not write cron credentials or service-role credentials to logs.");
+  assert.doesNotMatch(source, invalidJsonNoStoreStatus,
+    name + " must pass a numeric HTTP status to its jsonNoStore helper.");
 }
 
-console.log("All scheduled Edge Functions passed dedicated-secret, constant-time authentication, origin, method, gateway configuration and log-privacy checks (" + scheduledHandlers.length + " handlers).");
+console.log("All scheduled Edge Functions passed dedicated-secret, constant-time authentication, origin, method, gateway configuration, log-privacy and response-status checks (" + scheduledHandlers.length + " handlers).");
