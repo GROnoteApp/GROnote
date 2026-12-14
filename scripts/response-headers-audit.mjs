@@ -181,14 +181,82 @@ console.log('  Additional defensive response headers checked: ' + requiredHeader
 console.log('  Header policy allow/deny boundary self-tests: ' + headerPolicyCases.length);
 console.log('  CSP directives and source-policy boundaries checked: ' + Object.keys(requiredCspValues).length);
 
-// Permissions Policy is a structured allowlist: preserve the app's two
-// required device capabilities while keeping microphone and clipboard reads disabled.
+// Permissions Policy is a strict allowlist. Check every directive and value,
+// not merely the presence of a few required entries: an added capability must
+// receive an explicit review before it can pass CI.
 const permissionsPolicyMatches = [...source.matchAll(/^\s*Permissions-Policy:\s*(.*?)\s*$/gmi)];
-const requiredPermissions = ['camera=(self)', 'geolocation=(self)', 'microphone=()', 'clipboard-read=()', 'clipboard-write=(self)'];
+const expectedPermissions = new Map([
+  ['camera', ['self']],
+  ['geolocation', ['self']],
+  ['microphone', []],
+  ['clipboard-read', []],
+  ['clipboard-write', ['self']],
+  ['accelerometer', []],
+  ['ambient-light-sensor', []],
+  ['autoplay', []],
+  ['battery', []],
+  ['bluetooth', []],
+  ['browsing-topics', []],
+  ['display-capture', []],
+  ['encrypted-media', []],
+  ['gamepad', []],
+  ['gyroscope', []],
+  ['hid', []],
+  ['idle-detection', []],
+  ['magnetometer', []],
+  ['midi', []],
+  ['payment', []],
+  ['screen-wake-lock', []],
+  ['serial', []],
+  ['speaker-selection', []],
+  ['usb', []],
+  ['xr-spatial-tracking', []]
+]);
+
+const parsePermissionsPolicy = value => {
+  const directives = new Map();
+  for (const item of value.split(',')) {
+    const match = item.trim().match(/^([a-z][a-z0-9-]*)=\(([^)]*)\)$/);
+    if (!match || directives.has(match[1])) return null;
+    const allowlist = match[2].trim() ? match[2].trim().split(/\s+/) : [];
+    if (allowlist.some(entry => entry !== 'self')) return null;
+    directives.set(match[1], allowlist);
+  }
+  return directives;
+};
+
+const matchesExpectedPermissions = value => {
+  const actual = parsePermissionsPolicy(value);
+  if (!actual || actual.size !== expectedPermissions.size) return false;
+  for (const [directive, expected] of expectedPermissions) {
+    const received = actual.get(directive);
+    if (!received || received.length !== expected.length ||
+        expected.some((entry, index) => received[index] !== entry)) return false;
+  }
+  return true;
+};
+
 if (permissionsPolicyMatches.length !== 1 ||
-    requiredPermissions.some(value => !permissionsPolicyMatches[0][1].split(',').map(item => item.trim()).includes(value))) {
-  failures.push('Permissions-Policy must be present exactly once and preserve the reviewed device/clipboard restrictions.');
+    !matchesExpectedPermissions(permissionsPolicyMatches[0][1])) {
+  failures.push('Permissions-Policy must exactly match the reviewed directive allowlist and values.');
 }
+
+const permissionsPolicyCases = [
+  { value: 'camera=(self), geolocation=(self), microphone=()', allowed: false },
+  { value: 'camera=(self), geolocation=(self), microphone=(), payment=(self)', allowed: false },
+  { value: 'camera=(), geolocation=(self), microphone=()', allowed: false },
+  { value: 'camera=(self), camera=(), geolocation=(self)', allowed: false },
+  { value: 'camera=(self), geolocation=(self), microphone=(), clipboard-read=()', allowed: false },
+  { value: 'camera=(self), geolocation=(self), microphone=(), clipboard-read=(), clipboard-write=(self), accelerometer=(), ambient-light-sensor=(), autoplay=(), battery=(), bluetooth=(), browsing-topics=(), display-capture=(), encrypted-media=(), gamepad=(), gyroscope=(), hid=(), idle-detection=(), magnetometer=(), midi=(), payment=(), screen-wake-lock=(), serial=(), speaker-selection=(), usb=(), xr-spatial-tracking=()', allowed: true }
+];
+
+for (const test of permissionsPolicyCases) {
+  if (matchesExpectedPermissions(test.value) !== test.allowed) {
+    failures.push('Permissions-Policy allow/deny boundary self-test failed.');
+    break;
+  }
+}
+console.log('  Permissions Policy allow/deny boundary self-tests: ' + permissionsPolicyCases.length);
 
 if (failures.length) {
   console.error('Response-header audit failures:');
