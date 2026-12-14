@@ -4,19 +4,19 @@ import assert from 'node:assert/strict';
 const app = fs.readFileSync('app.js', 'utf8');
 
 const cardStart = app.indexOf('const cardMarkup = (p, groupLocation');
-const cardEnd = app.indexOf('// The Compost bin is grouped by each plant\'s sowing year.', cardStart);
+const cardEnd = app.indexOf('// The Compost bin is grouped by each plant\\'s sowing year.', cardStart);
 assert.ok(cardStart >= 0 && cardEnd > cardStart, 'Plant-card renderer boundaries must remain valid.');
 const card = app.slice(cardStart, cardEnd);
 
 for (const [label, requirement] of [
-  ['plant identifier', 'data-gronote-journal-plant-id="${escapeHtml(String(p.id))}"'],
-  ['accessible plant name', 'aria-label="Open growth journal for ${escapeHtml(p.name)}"'],
-  ['plant name', '${escapeHtml(p.name)}'],
-  ['variety', '${escapeHtml(p.variety || \'Standard Variety\')}'],
-  ['notes', '${escapeHtml(p.notes || \'No notes added.\')}'],
-  ['growing medium', '${escapeHtml(p.medium || \'Not specified\')}'],
-  ['setup details', '${escapeHtml(setupLabel)}'],
-  ['sowing date', '${escapeHtml(p.date || \'Not set\')}'],
+  ['plant identifier', 'data-gronote-journal-plant-id="\${escapeHtml(String(p.id))}"'],
+  ['accessible plant name', 'aria-label="Open growth journal for \${escapeHtml(p.name)}"'],
+  ['plant name', '\${escapeHtml(p.name)}'],
+  ['variety', \`\${escapeHtml(p.variety || 'Standard Variety')}\`],
+  ['notes', \`\${escapeHtml(p.notes || 'No notes added.')}\`],
+  ['growing medium', \`\${escapeHtml(p.medium || 'Not specified')}\`],
+  ['setup details', '\${escapeHtml(setupLabel)}'],
+  ['sowing date', \`\${escapeHtml(p.date || 'Not set')}\`],
   ['plant photo URL', 'safePlantPhotoUrl(p.customIconUrl)'],
   ['photo URL attribute', 'escapeHtml(plantPhotoUrl)'],
   ['feed reminder date', 'escapeHtml(reminderLabel)']
@@ -29,18 +29,18 @@ assert.ok(card.includes('Number(p.remainingSeeds)'), 'Remaining seed counts must
 assert.ok(card.includes('Number(p.multisowPots || 0)'), 'Multisow counts must remain numeric before rendering.');
 
 const locationStart = app.indexOf('container.innerHTML = orderedLocations.map((location, locationIndex) => {');
-const locationEnd = app.indexOf('if (orderedLocations.includes(\'Grow Tent\')) loadGoveeReading();', locationStart);
+const locationEnd = app.indexOf("if (orderedLocations.includes('Grow Tent')) loadGoveeReading();", locationStart);
 assert.ok(locationStart >= 0 && locationEnd > locationStart, 'Growing Location renderer boundaries must remain valid.');
 const locations = app.slice(locationStart, locationEnd);
 
 for (const [label, requirement] of [
-  ['location heading', '${escapeHtml(location)}'],
-  ['weather data attribute', 'data-location="\' + escapeHtml(location)'],
-  ['details toggle data attribute', 'data-location="${escapeHtml(location)}"'],
-  ['details toggle accessible label', 'location details for ${escapeHtml(location)}'],
-  ['view toggle accessible label', 'aria-label="${escapeHtml(location)} plant view"'],
+  ['location heading', '\${escapeHtml(location)}'],
+  ['weather data attribute', "data-location=\\"' + escapeHtml(location)"],
+  ['details toggle data attribute', 'data-location="\${escapeHtml(location)}"'],
+  ['details toggle accessible label', 'location details for \${escapeHtml(location)}'],
+  ['view toggle accessible label', 'aria-label="\${escapeHtml(location)} plant view"'],
   ['equipment summary label', 'escapeHtml(item)'],
-  ['equipment edit data attribute', 'data-location="\' + escapeHtml(location)'],
+  ['equipment edit data attribute', "data-location=\\"' + escapeHtml(location)"],
   ['saved location description', 'escapeHtml(String(locationDetails[location])'],
   ['plant cards', 'cards.map(plant => cardMarkup(plant, location))']
 ]) {
