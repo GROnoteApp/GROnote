@@ -4,6 +4,13 @@ const failures = [];
 const headersPath = new URL('../_headers', import.meta.url);
 const source = fs.readFileSync(headersPath, 'utf8');
 const requiredHeaders = [
+  ['Strict-Transport-Security', 'max-age=31536000'],
+  ['X-Content-Type-Options', 'nosniff'],
+  ['X-Frame-Options', 'DENY'],
+  ['Cross-Origin-Resource-Policy', 'same-origin'],
+  ['Cross-Origin-Opener-Policy', 'same-origin'],
+  ['Origin-Agent-Cluster', '?1'],
+  ['Referrer-Policy', 'strict-origin-when-cross-origin'],
   ['X-Permitted-Cross-Domain-Policies', 'none'],
   ['X-DNS-Prefetch-Control', 'off']
 ];
@@ -16,14 +23,27 @@ for (const [name, expected] of requiredHeaders) {
 }
 
 const headerPolicyCases = [
+  { name: 'Strict-Transport-Security', value: 'max-age=31536000', allowed: true },
+  { name: 'Strict-Transport-Security', value: 'max-age=0', allowed: false },
+  { name: 'X-Content-Type-Options', value: 'nosniff', allowed: true },
+  { name: 'X-Content-Type-Options', value: 'sniff', allowed: false },
+  { name: 'X-Frame-Options', value: 'DENY', allowed: true },
+  { name: 'X-Frame-Options', value: 'SAMEORIGIN', allowed: false },
+  { name: 'Cross-Origin-Resource-Policy', value: 'same-origin', allowed: true },
+  { name: 'Cross-Origin-Resource-Policy', value: 'cross-origin', allowed: false },
+  { name: 'Cross-Origin-Opener-Policy', value: 'same-origin', allowed: true },
+  { name: 'Cross-Origin-Opener-Policy', value: 'unsafe-none', allowed: false },
+  { name: 'Origin-Agent-Cluster', value: '?1', allowed: true },
+  { name: 'Origin-Agent-Cluster', value: '?0', allowed: false },
+  { name: 'Referrer-Policy', value: 'strict-origin-when-cross-origin', allowed: true },
+  { name: 'Referrer-Policy', value: 'unsafe-url', allowed: false },
   { name: 'X-Permitted-Cross-Domain-Policies', value: 'none', allowed: true },
   { name: 'X-Permitted-Cross-Domain-Policies', value: 'all', allowed: false },
   { name: 'X-DNS-Prefetch-Control', value: 'off', allowed: true },
   { name: 'X-DNS-Prefetch-Control', value: 'on', allowed: false }
 ];
-const isExpectedPolicy = test =>
-  (test.name === 'X-Permitted-Cross-Domain-Policies' && test.value === 'none') ||
-  (test.name === 'X-DNS-Prefetch-Control' && test.value === 'off');
+const expectedHeaderPolicies = new Map(requiredHeaders);
+const isExpectedPolicy = test => expectedHeaderPolicies.get(test.name) === test.value;
 
 for (const test of headerPolicyCases) {
   if (isExpectedPolicy(test) !== test.allowed) {
@@ -160,6 +180,15 @@ console.log('GROnote response-header hardening audit');
 console.log('  Additional defensive response headers checked: ' + requiredHeaders.length);
 console.log('  Header policy allow/deny boundary self-tests: ' + headerPolicyCases.length);
 console.log('  CSP directives and source-policy boundaries checked: ' + Object.keys(requiredCspValues).length);
+
+// Permissions Policy is a structured allowlist: preserve the app's two
+// required device capabilities while keeping microphone and clipboard reads disabled.
+const permissionsPolicyMatches = [...source.matchAll(/^\s*Permissions-Policy:\s*(.*?)\s*$/gmi)];
+const requiredPermissions = ['camera=(self)', 'geolocation=(self)', 'microphone=()', 'clipboard-read=()', 'clipboard-write=(self)'];
+if (permissionsPolicyMatches.length !== 1 ||
+    requiredPermissions.some(value => !permissionsPolicyMatches[0][1].split(',').map(item => item.trim()).includes(value))) {
+  failures.push('Permissions-Policy must be present exactly once and preserve the reviewed device/clipboard restrictions.');
+}
 
 if (failures.length) {
   console.error('Response-header audit failures:');
