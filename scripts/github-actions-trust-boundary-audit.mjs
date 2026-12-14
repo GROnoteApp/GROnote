@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-const privilegedEventPattern = /^\\s*(?:workflow_run|issue_comment|pull_request_review|pull_request_review_comment|discussion|discussion_comment)\s*:/m;
+const privilegedEventPattern = /^\s*(?:workflow_run|issue_comment|pull_request_review|pull_request_review_comment|discussion|discussion_comment)\s*:/m;
 const privilegedEventFixtures = [
   { source: "on:\n  push:\n  pull_request:\n", rejected: false },
   { source: "on:\n  schedule:\n  workflow_dispatch:\n", rejected: false },
