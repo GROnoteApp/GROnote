@@ -4264,7 +4264,16 @@
             }
 
             if (!rows.length) {
-                list.innerHTML = '<div class="py-4 text-center"><p class="text-sm font-medium text-slate-700 dark:text-slate-200">Your library is empty</p><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Add a plant above to get started.</p></div>';
+                const empty = document.createElement('div');
+                empty.className = 'py-4 text-center';
+                const title = document.createElement('p');
+                title.className = 'text-sm font-medium text-slate-700 dark:text-slate-200';
+                title.textContent = 'Your library is empty';
+                const description = document.createElement('p');
+                description.className = 'mt-1 text-xs text-slate-500 dark:text-slate-400';
+                description.textContent = 'Add a plant above to get started.';
+                empty.append(title, description);
+                list.replaceChildren(empty);
                 return;
             }
 
@@ -4280,28 +4289,83 @@
                 .sort((a, b) => a.name.localeCompare(b.name));
 
             if (!visibleGroups.length) {
-                list.innerHTML = '<div class="py-4 text-center text-sm text-slate-500 dark:text-slate-400">No plants under ' + escapeHtml(myPlantLibraryLetterFilter) + '.</div>';
+                const empty = document.createElement('div');
+                empty.className = 'py-4 text-center text-sm text-slate-500 dark:text-slate-400';
+                empty.textContent = 'No plants under ' + myPlantLibraryLetterFilter + '.';
+                list.replaceChildren(empty);
                 return;
             }
 
-            list.innerHTML = visibleGroups.map(group =>
-                '<div class="py-2 border-b border-slate-100 dark:border-slate-700 last:border-0">' +
-                    '<div class="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-1">' + escapeHtml(group.name) + '</div>' +
-                    '<div class="space-y-0">' +
-                        group.entries.map(row =>
-                            '<div class="plant-library-row flex items-center justify-between gap-1 py-0 rounded-lg ' + (selectedMyPlantLibraryRow === row.rowIndex ? 'bg-emerald-50 dark:bg-emerald-900/20' : '') + '">' +
-                                '<button type="button" data-my-plant-library-action="select" data-my-plant-library-index="' + row.rowIndex + '" aria-pressed="' + (selectedMyPlantLibraryRow === row.rowIndex) + '" class="text-left text-sm text-slate-600 dark:text-slate-300 min-w-0 flex-1 truncate px-1 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-600 rounded">' +
-                                    (row.variety ? escapeHtml(row.variety) : '<span class="italic text-slate-400">No variety</span>') +
-                                '</button>' +
-                                (selectedMyPlantLibraryRow === row.rowIndex ? '<span class="flex items-center gap-1 flex-shrink-0">' +
-                                    '<button type="button" data-my-plant-library-action="edit" data-my-plant-library-index="' + row.rowIndex + '" aria-label="Edit ' + escapeHtml(row.name) + (row.variety ? ' - ' + escapeHtml(row.variety) : '') + '" title="Edit" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-emerald-900 dark:text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-700"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>' +
-                                    '<button type="button" data-my-plant-library-action="delete" data-my-plant-library-index="' + row.rowIndex + '" aria-label="Delete ' + escapeHtml(row.name) + (row.variety ? ' - ' + escapeHtml(row.variety) : '') + '" title="Delete" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-[#B0466C] dark:text-rose-300 focus:outline-none focus:ring-2 focus:ring-rose-500"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>' +
-                                '</span>' : '') +
-                            '</div>'
-                        ).join('') +
-                    '</div>' +
-                '</div>'
-            ).join('');
+            const groupElements = visibleGroups.map(group => {
+                const groupElement = document.createElement('div');
+                groupElement.className = 'py-2 border-b border-slate-100 dark:border-slate-700 last:border-0';
+
+                const heading = document.createElement('div');
+                heading.className = 'text-sm font-semibold text-slate-800 dark:text-slate-100 mb-1';
+                heading.textContent = group.name;
+
+                const entries = document.createElement('div');
+                entries.className = 'space-y-0';
+                const entryElements = group.entries.map(row => {
+                    const rowElement = document.createElement('div');
+                    rowElement.className = 'plant-library-row flex items-center justify-between gap-1 py-0 rounded-lg ' +
+                        (selectedMyPlantLibraryRow === row.rowIndex ? 'bg-emerald-50 dark:bg-emerald-900/20' : '');
+
+                    const selectButton = document.createElement('button');
+                    selectButton.type = 'button';
+                    selectButton.setAttribute('data-my-plant-library-action', 'select');
+                    selectButton.setAttribute('data-my-plant-library-index', String(row.rowIndex));
+                    selectButton.setAttribute('aria-pressed', String(selectedMyPlantLibraryRow === row.rowIndex));
+                    selectButton.className = 'text-left text-sm text-slate-600 dark:text-slate-300 min-w-0 flex-1 truncate px-1 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-600 rounded';
+                    if (row.variety) {
+                        selectButton.textContent = row.variety;
+                    } else {
+                        const noVariety = document.createElement('span');
+                        noVariety.className = 'italic text-slate-400';
+                        noVariety.textContent = 'No variety';
+                        selectButton.append(noVariety);
+                    }
+                    rowElement.append(selectButton);
+
+                    if (selectedMyPlantLibraryRow === row.rowIndex) {
+                        const actions = document.createElement('span');
+                        actions.className = 'flex items-center gap-1 flex-shrink-0';
+                        const displayName = row.name + (row.variety ? ' - ' + row.variety : '');
+
+                        const editButton = document.createElement('button');
+                        editButton.type = 'button';
+                        editButton.setAttribute('data-my-plant-library-action', 'edit');
+                        editButton.setAttribute('data-my-plant-library-index', String(row.rowIndex));
+                        editButton.setAttribute('aria-label', 'Edit ' + displayName);
+                        editButton.title = 'Edit';
+                        editButton.className = 'w-8 h-8 inline-flex items-center justify-center rounded-lg text-emerald-900 dark:text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-700';
+                        const editIcon = document.createElement('i');
+                        editIcon.className = 'fa-solid fa-pen';
+                        editIcon.setAttribute('aria-hidden', 'true');
+                        editButton.append(editIcon);
+
+                        const deleteButton = document.createElement('button');
+                        deleteButton.type = 'button';
+                        deleteButton.setAttribute('data-my-plant-library-action', 'delete');
+                        deleteButton.setAttribute('data-my-plant-library-index', String(row.rowIndex));
+                        deleteButton.setAttribute('aria-label', 'Delete ' + displayName);
+                        deleteButton.title = 'Delete';
+                        deleteButton.className = 'w-8 h-8 inline-flex items-center justify-center rounded-lg text-[#B0466C] dark:text-rose-300 focus:outline-none focus:ring-2 focus:ring-rose-500';
+                        const deleteIcon = document.createElement('i');
+                        deleteIcon.className = 'fa-solid fa-trash-can';
+                        deleteIcon.setAttribute('aria-hidden', 'true');
+                        deleteButton.append(deleteIcon);
+
+                        actions.append(editButton, deleteButton);
+                        rowElement.append(actions);
+                    }
+                    return rowElement;
+                });
+                entries.replaceChildren(...entryElements);
+                groupElement.append(heading, entries);
+                return groupElement;
+            });
+            list.replaceChildren(...groupElements);
         }
 
         function getDesktopStartupTab() {
