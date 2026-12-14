@@ -1,0 +1,35 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const app = fs.readFileSync('app.js', 'utf8');
+const start = app.indexOf('function setupAutocomplete()');
+const end = app.indexOf('function selectPlantName(', start);
+assert.ok(start >= 0 && end > start, 'Plant autocomplete implementation must exist.');
+const source = app.slice(start, end);
+
+assert.ok(!/\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.write/.test(source),
+  'Plant autocomplete must not parse saved account data as HTML.');
+
+for (const requirement of [
+  'function getPlantSuggestionLibrary()',
+  'String(plant.name).trim()',
+  'String(value || \'\').trim()',
+  'function getSuggestedVarieties(plantName)',
+  'varietyDropdown.replaceChildren()',
+  'nameDropdown.replaceChildren()',
+  'const option = document.createElement(\'button\')',
+  'option.textContent = varName',
+  'label.textContent = item.name',
+  'count.textContent = item.varieties.length + \' saved varieties\'',
+  'option.addEventListener(\'click\', () => selectVarietyName(varName))',
+  'option.addEventListener(\'click\', () => selectPlantName(item.name))',
+  '.slice(0, 10)',
+  'window.matchMedia(\'(max-width: 639px)\').matches'
+]) {
+  assert.ok(source.includes(requirement), 'Missing autocomplete DOM boundary requirement: ' + requirement);
+}
+assert.ok(source.includes('varieties: [...new Map('),
+  'Saved variety values must be normalized and de-duplicated before rendering.');
+assert.ok(source.includes('if (isMobileView && (!selectedName || !exactLibraryPlant))'),
+  'Mobile variety suggestions must remain gated to an exact saved plant name.');
+console.log('Plant autocomplete DOM boundary audit passed.');
