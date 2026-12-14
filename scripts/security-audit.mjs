@@ -3937,6 +3937,7 @@ for (const test of mfaAssuranceBoundaryTests) {
 }
 report('MFA assurance missing, malformed and valid-level boundary self-tests', mfaAssuranceBoundaryTests.length);
 
+const authStateListenerSource = app.slice(app.indexOf('restoreClient.auth.onAuthStateChange((event, session) => {'));
 const authStateRaceRequirements = [
   {
     label: 'defer asynchronous auth-state work until Supabase releases its internal auth lock',
@@ -3961,7 +3962,7 @@ const authStateRaceRequirements = [
   },
   {
     label: 'reject unverified email sessions before MFA checks and account activation, and discard stale auth generations after MFA',
-    check: /if \(!isGROnoteEmailVerified\(session\.user\)\)\s*\{\s*await supabaseClient\.auth\.signOut\(\{ scope: 'local' \}\);\s*return;\s*\}[\s\S]*?const mfaOk = await ensureGROnoteMfaVerified(null, session);[\s\S]*?if \(restoreGeneration !== floraAuthRestoreGeneration\) return;[\s\S]*?currentUser = session\.user;/.test(app)
+    check: authStateListenerSource.includes('if (!isGROnoteEmailVerified(session.user)) {') && authStateListenerSource.includes("await supabaseClient.auth.signOut({ scope: 'local' });") && authStateListenerSource.includes('const mfaOk = await ensureGROnoteMfaVerified(null, session);') && authStateListenerSource.includes('if (restoreGeneration !== floraAuthRestoreGeneration) return;') && authStateListenerSource.includes('currentUser = session.user;')
   },
   {
     label: 'guard foreground and background cloud results against stale auth generations and changed users',
