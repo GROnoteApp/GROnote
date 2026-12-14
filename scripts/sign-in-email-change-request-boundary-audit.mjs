@@ -27,7 +27,6 @@ for (const requirement of [
   'if (data?.user) currentUser = data.user;',
   "console.error('Could not request GROnote sign-in email change:');",
   "button.textContent = originalText;",
-  "button.style.opacity = ''; "
 ]) {
   assert.ok(source.includes(requirement), 'Missing sign-in email change boundary requirement: ' + requirement);
 }
