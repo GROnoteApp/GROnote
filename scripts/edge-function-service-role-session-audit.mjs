@@ -14,9 +14,9 @@ for (const path of entries) {
   const source = readFileSync(path, "utf8");
   if (!source.includes('Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")')) continue;
 
-  const calls = [...source.matchAll(/createClient\\([\\s\\S]*?\\);/g)].map(match => match[0]);
+  const calls = [...source.matchAll(/createClient\([\s\S]*?\);/g)].map(match => match[0]);
   const privilegedCalls = calls.filter(call => {
-    const args = call.match(/^createClient\\(\\s*[^,]+,\\s*([A-Za-z_$][\\w$]*)/s);
+    const args = call.match(/^createClient\(\s*[^,]+,\s*([A-Za-z_$][\w$]*)/s);
     return args && /^(?:service|serviceKey|serviceRoleKey)$/.test(args[1]);
   });
   assert.ok(privilegedCalls.length > 0,
@@ -24,9 +24,9 @@ for (const path of entries) {
 
   for (const call of privilegedCalls) {
     checked++;
-    assert.match(call, /auth\\s*:\\s*\\{[^}]*persistSession\\s*:\\s*false/,
+    assert.match(call, /auth\s*:\s*\{[^}]*persistSession\s*:\s*false/,
       path + " must disable session persistence on every service-role Supabase client.");
-    assert.match(call, /auth\\s*:\\s*\\{[^}]*autoRefreshToken\\s*:\\s*false/,
+    assert.match(call, /auth\s*:\s*\{[^}]*autoRefreshToken\s*:\s*false/,
       path + " must disable automatic token refresh on every service-role Supabase client.");
   }
 }
@@ -42,8 +42,8 @@ const fixtures = [
 ];
 for (const fixture of fixtures) {
   const call = fixture.source;
-  const safe = /auth\\s*:\\s*\\{[^}]*persistSession\\s*:\\s*false/.test(call) &&
-    /auth\\s*:\\s*\\{[^}]*autoRefreshToken\\s*:\\s*false/.test(call);
+  const safe = /auth\s*:\s*\{[^}]*persistSession\s*:\s*false/.test(call) &&
+    /auth\s*:\s*\{[^}]*autoRefreshToken\s*:\s*false/.test(call);
   assert.equal(safe, fixture.safe, "Service-role client session-isolation self-test failed.");
 }
 
