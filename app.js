@@ -1487,7 +1487,7 @@
                         // calls cannot deadlock the SIGNED_IN event that is completing login.
                         setTimeout(() => {
                             (async () => {
-                        // Ignore INITIAL_SESSION: startup restoration owns the initial snapshot.
+                        // Every auth-state event, including the initial snapshot, must pass through the same email and MFA checks.
                         if (supabaseClient !== restoreClient) return;
                         // The MFA gate is keyed to the authenticated user and Supabase session.
                         // A SIGNED_IN event can safely share an in-flight verification with the
