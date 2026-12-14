@@ -25,7 +25,7 @@ for (const file of workflowFiles) {
 
     checkoutCount++;
     const indent = match[1].length;
-    const stepIndent = Math.max(0, indent - 2);
+    const stepIndent = indent;
     let end = index + 1;
     while (end < lines.length) {
       const line = lines[end];
