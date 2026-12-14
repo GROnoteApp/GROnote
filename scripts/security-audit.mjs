@@ -1987,14 +1987,14 @@ const nutrientProductRender = app.slice(
 );
 if (!nutrientBrandRender.includes('brandSelect.replaceChildren(...brandOptions)') ||
     !nutrientBrandRender.includes('option.textContent = brand.brand') ||
-    /\\.innerHTML\\s*=|insertAdjacentHTML/.test(nutrientBrandRender)) {
+    /\.innerHTML\s*=|insertAdjacentHTML/.test(nutrientBrandRender)) {
   failures.push('Nutrient brand options must use DOM elements and textContent rather than HTML strings.');
 }
 if (!nutrientProductRender.includes('productList.replaceChildren(...productRows)') ||
     !nutrientProductRender.includes('productName.textContent = product.name') ||
     !nutrientProductRender.includes("dosage.textContent = 'Rec: ' + product.dosage") ||
     !nutrientProductRender.includes('checkbox.value = product.name') ||
-    /\\.innerHTML\\s*=|insertAdjacentHTML/.test(nutrientProductRender)) {
+    /\.innerHTML\s*=|insertAdjacentHTML/.test(nutrientProductRender)) {
   failures.push('Nutrient product rows must use DOM elements, control properties and textContent rather than HTML strings.');
 }
 report('Nutrient picker safe DOM rendering checks', 2);
