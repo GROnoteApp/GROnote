@@ -11,7 +11,7 @@ assert.ok(!/\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.wr
   'Growing-location settings must not parse HTML strings.');
 for (const requirement of [
   "nameInput.value = location",
-  "nameInput.dataset.location = location",
+  "nameInput.dataset.locationIndex = String(locationIndex)",
   "nameInput.dataset.locationSettingsAction = 'rename'",
   "typeSelect.dataset.locationSettingsAction = 'type'",
   "indoorOption.textContent = 'Indoor'",
@@ -33,5 +33,7 @@ assert.ok(source.includes("settingsList.addEventListener('change'"));
 assert.ok(source.includes("settingsList.addEventListener('keydown'"));
 assert.ok(source.includes("settingsList.addEventListener('click'"));
 assert.ok(source.includes('plantLocations.includes(location)'));
+assert.ok(source.includes('Number.isInteger(locationIndex)'));
+assert.ok(!source.includes('dataset.location = location'));
 
 console.log('Growing-location settings DOM rendering audit passed.');
