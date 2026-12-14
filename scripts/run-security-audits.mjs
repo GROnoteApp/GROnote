@@ -25,6 +25,7 @@ const audits = [
   "scripts/govee-reading-dom-boundary-audit.mjs",
   "scripts/auth-overlay-dom-boundary-audit.mjs",
   "scripts/profile-username-update-boundary-audit.mjs",
+  "scripts/sign-in-email-change-request-boundary-audit.mjs",
   "scripts/scanner-ui-dom-boundary-audit.mjs",
   "scripts/plant-autocomplete-dom-boundary-audit.mjs",
   "scripts/plant-photo-dom-render-audit.mjs",
