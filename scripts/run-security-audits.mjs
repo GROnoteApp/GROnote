@@ -28,6 +28,7 @@ const audits = [
   "scripts/journal-photo-preview-dom-audit.mjs",
   "scripts/multisow-container-dom-render-audit.mjs",
   "scripts/nutrient-catalog-dom-render-audit.mjs",
+  "scripts/location-added-confirmation-dom-audit.mjs",
   "scripts/pdf-popup-opener-isolation-audit.mjs",
   "scripts/auth-log-redaction-audit.mjs",
   "scripts/edge-function-log-redaction-audit.mjs",
