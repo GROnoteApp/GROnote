@@ -3939,6 +3939,10 @@ const authStateRaceRequirements = [
     check: app.includes("if (event === 'INITIAL_SESSION') return;")
   },
   {
+    label: 'stop PASSWORD_RECOVERY auth events before MFA checks and normal account activation',
+    check: /if \(event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow\) \{[\s\S]*?resetFloraAccountStateForSignedOut\(\);[\s\S]*?updateAuthUI\(false\);[\s\S]*?completeSupabasePasswordRecovery\(\);[\s\S]*?return;\s*\}[\s\S]*?if \(isFloraInviteFlow\)/.test(app)
+  },
+  {
     label: 'avoid overlapping the explicit login flow with duplicate SIGNED_IN auth-state processing',
     check: app.includes('if (floraExplicitLoginInProgress && session?.user) return;')
   },
