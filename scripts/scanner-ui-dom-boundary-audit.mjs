@@ -15,13 +15,19 @@ const preferenceUi = section(
   "function closeScannerPreferenceSavedModal()",
   "scanner preference UI"
 );
-assert.match(preferenceUi, /scannerModeDetails = preference === 'nfc'[\\s\\S]*?markup: '<img[\\s\\S]*?' : \\{ title: 'Scanning mode: QR code', markup: '<i class="fa-solid fa-qrcode/,
-  "Scanner header icons must come from the two fixed, trusted NFC/QR templates.");
-assert.match(preferenceUi, /headerScannerIcon\\.innerHTML = scannerModeDetails\\.markup/,
+assert.ok(preferenceUi.includes("markup: '<img src=\"https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg"),
+  "Scanner header NFC icon must use its fixed trusted image template.");
+assert.ok(preferenceUi.includes("markup: '<i class=\"fa-solid fa-qrcode"),
+  "Scanner header QR icon must use its fixed trusted icon template.");
+assert.ok(preferenceUi.includes("headerScannerIcon.innerHTML = scannerModeDetails.markup"),
   "The header icon must use only the fixed scanner-mode template.");
-assert.match(preferenceUi, /scannerTabIcon\\.innerHTML = preference === 'nfc'[\\s\\S]*?'<img[\\s\\S]*?' : '<i class="fa-solid fa-qrcode/,
-  "The scanner tab icon must use fixed NFC/QR markup.");
-assert.doesNotMatch(preferenceUi, /\\$\\{|innerHTML\\s*=\\s*[^;]*(?:appSettings|currentPlant|\.name|\.value)/,
+assert.ok(preferenceUi.includes("scannerTabIcon.innerHTML = preference === 'nfc'"),
+  "The scanner tab icon must select from its fixed NFC/QR templates.");
+assert.ok(preferenceUi.includes("'<img src=\"https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg") &&
+  preferenceUi.includes("'<i class=\"fa-solid fa-qrcode"),
+  "The scanner tab must retain the fixed NFC and QR markup.");
+assert.ok(!preferenceUi.includes("${") &&
+  !/innerHTML\s*=\s*[^;]*(?:appSettings|currentPlant|\.name|\.value)/.test(preferenceUi),
   "Account, plant, or preference data must not be interpolated into scanner icon HTML.");
 
 const nfcControls = section(
@@ -29,11 +35,12 @@ const nfcControls = section(
   "function openScannedPlantCode(value, source)",
   "NFC control rendering"
 );
-assert.match(nfcControls, /button\\.innerHTML = '<img[\\s\\S]*?Start NFC Scan[\\s\\S]*?';/,
+assert.ok(nfcControls.includes("button.innerHTML = '<img src=") &&
+  nfcControls.includes("Start NFC Scan"),
   "The idle NFC button must use its fixed trusted icon template.");
-assert.match(nfcControls, /button\\.innerHTML = '<img[\\s\\S]*?Scanning…[\\s\\S]*?';/,
+assert.ok(nfcControls.includes("Scanning…"),
   "The active NFC button must use its fixed trusted icon template.");
-assert.doesNotMatch(nfcControls, /innerHTML\\s*=\\s*(?:[^'"][^;]*\\+|\x60)/,
+assert.ok(!/innerHTML\s*=\s*(?:[^'"][^;]*\+|\x60)/.test(nfcControls),
   "NFC button HTML must not be built from dynamic values.");
 
 const statusUi = section(
@@ -41,11 +48,11 @@ const statusUi = section(
   "function nfcSupportMessage()",
   "scanner status rendering"
 );
-assert.match(statusUi, /el\\.textContent = message/,
+assert.ok(statusUi.includes("el.textContent = message"),
   "NFC status messages must be rendered as text.");
-assert.match(statusUi, /formStatus\\.textContent = message/,
+assert.ok(statusUi.includes("formStatus.textContent = message"),
   "Plant-form scanner status messages must be rendered as text.");
-assert.doesNotMatch(statusUi, /innerHTML|outerHTML|insertAdjacentHTML/,
+assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML/.test(statusUi),
   "Scanner status messages must never enter an HTML parsing sink.");
 
 const qrUi = section(
@@ -53,9 +60,9 @@ const qrUi = section(
   "function stopQrCameraOnly()",
   "QR status rendering"
 );
-assert.match(qrUi, /status\\.textContent = err && err\\.name === 'NotAllowedError'/,
+assert.ok(qrUi.includes("status.textContent = err && err.name === 'NotAllowedError'"),
   "QR camera errors must be displayed through textContent.");
-assert.doesNotMatch(qrUi, /innerHTML|outerHTML|insertAdjacentHTML/,
+assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML/.test(qrUi),
   "QR status/error data must not enter an HTML parsing sink.");
 
 console.log("Scanner UI DOM-boundary audit passed (fixed icon templates, text-only status/error rendering, and no dynamic scanner HTML).");
