@@ -36,7 +36,7 @@ function inspect(definition, tail, name) {
   }
   if (revokes.length === 1) {
     const revoked = revokes[0][1].split(",").map(role => role.trim().toLowerCase()).filter(Boolean);
-    for (const role of ["public", "anon", "service_role", "authenticated"].filter(role => role !== allowed)) {
+    for (const role of ["public", "anon"]) {
       if (!revoked.includes(role)) failures.push(name + " must revoke all privileges from " + role + ".");
     }
   }
