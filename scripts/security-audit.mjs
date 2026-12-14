@@ -3904,7 +3904,7 @@ const clientMfaAssuranceRequirements = [
   },
   {
     label: 'enforce MFA before accepting an online restored session',
-    check: /const mfaOk = await ensureGROnoteMfaVerified\(\);[\s\S]*?if \(!mfaOk\)\s*\{[\s\S]*?session = null;[\s\S]*?currentUser = null;/.test(app)
+    check: /const mfaOk = await ensureGROnoteMfaVerified\(null, session\);[\s\S]*?if \(!mfaOk\)\s*\{[\s\S]*?session = null;[\s\S]*?currentUser = null;/.test(app)
   }
 ];
 for (const requirement of clientMfaAssuranceRequirements) {
