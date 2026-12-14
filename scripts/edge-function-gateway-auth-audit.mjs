@@ -70,7 +70,7 @@ for (const name of disabledGatewayJwt) {
 
 for (const name of discoveredFunctions) {
   const section = config.match(new RegExp("^\\[functions\\." + name + "\\]([\\s\\S]*?)(?=^\\[|$)", "m"));
-  if (section && /verify_jwt\\s*=\\s*false/.test(section[1])) {
+  if (section && /verify_jwt\s*=\s*false/.test(section[1])) {
     assert.ok(Object.hasOwn(policies, name), name + " must be explicitly reviewed before gateway JWT verification is disabled.");
   }
 }
