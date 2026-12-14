@@ -7,7 +7,7 @@ const end = app.indexOf("\n            } else {", start);
 assert.ok(start >= 0 && end > start, 'Compost year filter renderer must exist.');
 const source = app.slice(start, end);
 
-assert.ok(!/\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.write/.test(source),
+assert.ok(!['.innerHTML =', '.outerHTML =', 'insertAdjacentHTML', 'document.write('].some(sink => source.includes(sink)),
   'Compost year filters must not parse HTML strings.');
 for (const requirement of [
   "const yearOptions = [{ value: '', label: 'All years' }",
