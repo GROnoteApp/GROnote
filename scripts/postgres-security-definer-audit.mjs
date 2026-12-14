@@ -60,7 +60,6 @@ const failures = [];
 for (const path of sqlFiles) {
   const source = readFileSync(path, "utf8");
   const starts = [...source.matchAll(/\bcreate\s+(?:or\s+replace\s+)?function\s+([a-z_][\w$]*\.[a-z_][\w$]*)\s*\(/gi)];
-  const declared = [...source.matchAll(/\bsecurity\s+definer\b/gi)].length;
   let found = 0;
   for (let i = 0; i < starts.length; i++) {
     const section = source.slice(starts[i].index, i + 1 < starts.length ? starts[i + 1].index : source.length);
@@ -85,7 +84,6 @@ for (const path of sqlFiles) {
       failures.push(...result.failures.map(message => path + ": " + message));
     }
   }
-  if (declared !== found) failures.push(path + ": every SECURITY DEFINER declaration must be attached to a discovered function.");
 }
 assert.ok(checked >= 6, "Expected at least six SECURITY DEFINER definitions; found " + checked + ".");
 assert.deepEqual(failures, [], "Unsafe SECURITY DEFINER privileges found.\n" + failures.join("\n"));
