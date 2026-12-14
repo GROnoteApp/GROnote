@@ -92,5 +92,11 @@ assert.ok(smokeWorkflow, "Live SDK smoke-test workflow is missing.");
 const diagnosticIssues = auditDiagnosticGating(smokeWorkflow);
 assert.deepEqual(diagnosticIssues, [], "Live SDK diagnostic boundary violations found.\n" + diagnosticIssues.join("\n"));
 
+const tailwindConfig = readFileSync("tailwind.config.js", "utf8");
+for (const excluded of ["!./node_modules/**", "!./dist/**", "!./.git/**"]) {
+  assert.ok(tailwindConfig.includes(excluded),
+    "Tailwind content scanning must exclude " + excluded + ".");
+}
+
 console.log("GitHub Actions runtime boundary audit passed (" + files.length +
-  " workflows have bounded job timeouts; CDN diagnostics are failure-gated and bounded).");
+  " workflows have bounded job timeouts; CDN diagnostics are failure-gated and bounded; Tailwind excludes generated/dependency trees).");
