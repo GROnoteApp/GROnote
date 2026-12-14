@@ -183,7 +183,7 @@ console.log('  CSP directives and source-policy boundaries checked: ' + Object.k
 
 // Permissions Policy is a structured allowlist: preserve the app's two
 // required device capabilities while keeping microphone and clipboard reads disabled.
-const permissionsPolicyMatches = [...source.matchAll(/^\\s*Permissions-Policy:\\s*(.*?)\\s*$/gmi)];
+const permissionsPolicyMatches = [...source.matchAll(/^\s*Permissions-Policy:\s*(.*?)\s*$/gmi)];
 const requiredPermissions = ['camera=(self)', 'geolocation=(self)', 'microphone=()', 'clipboard-read=()', 'clipboard-write=(self)'];
 if (permissionsPolicyMatches.length !== 1 ||
     requiredPermissions.some(value => !permissionsPolicyMatches[0][1].split(',').map(item => item.trim()).includes(value))) {
