@@ -7,7 +7,7 @@ const end = app.indexOf('async function fetchPlantLocationsFromCloudOrLocal()', 
 assert.ok(start >= 0 && end > start, 'Growing-location settings renderer must exist.');
 const source = app.slice(start, end);
 
-assert.ok(!/\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.write/.test(source),
+assert.ok(!/\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/.test(source),
   'Growing-location settings must not parse HTML strings.');
 for (const requirement of [
   "nameInput.value = location",
