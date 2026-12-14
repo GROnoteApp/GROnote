@@ -1488,7 +1488,7 @@
                         setTimeout(() => {
                             (async () => {
                         // Ignore INITIAL_SESSION: startup restoration owns the initial snapshot.
-                        if (supabaseClient !== restoreClient || event === 'INITIAL_SESSION') return;
+                        if (supabaseClient !== restoreClient) return;
                         // The MFA gate is keyed to the authenticated user and Supabase session.
                         // A SIGNED_IN event can safely share an in-flight verification with the
                         // explicit login flow instead of bypassing this listener's security checks.
