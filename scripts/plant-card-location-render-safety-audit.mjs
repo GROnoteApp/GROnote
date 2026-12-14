@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const app = fs.readFileSync('app.js', 'utf8');
 
 const cardStart = app.indexOf('const cardMarkup = (p, groupLocation');
-const cardEnd = app.indexOf('// The Compost bin is grouped by each plant\'s sowing year.', cardStart);
+const cardEnd = app.indexOf('// The Compost bin is grouped by each plant\'s sowing year', cardStart);
 assert.ok(cardStart >= 0 && cardEnd > cardStart, 'Plant-card renderer boundaries must remain valid.');
 const card = app.slice(cardStart, cardEnd);
 
@@ -23,7 +23,7 @@ for (const [label, requirement] of [
 ]) {
   assert.ok(card.includes(requirement), 'Plant-card rendering must safely handle ' + label + '.');
 }
-assert.ok(!/\\sonclick\\s*=/i.test(card), 'Plant cards must not introduce inline event handlers.');
+assert.ok(!/\sonclick\s*=/i.test(card), 'Plant cards must not introduce inline event handlers.');
 assert.ok(card.includes('Number(p.quantity || 1)'), 'Plant quantity must remain numeric before rendering.');
 assert.ok(card.includes('Number(p.remainingSeeds)'), 'Remaining seed counts must remain numeric before rendering.');
 assert.ok(card.includes('Number(p.multisowPots || 0)'), 'Multisow counts must remain numeric before rendering.');
@@ -46,7 +46,7 @@ for (const [label, requirement] of [
 ]) {
   assert.ok(locations.includes(requirement), 'Growing Location rendering must safely handle ' + label + '.');
 }
-assert.ok(!/\\sonclick\\s*=/i.test(locations), 'Growing Location controls must not use inline event handlers.');
+assert.ok(!/\sonclick\s*=/i.test(locations), 'Growing Location controls must not use inline event handlers.');
 
 const delegationStart = app.indexOf('// Delegate Growing Locations controls and accept only currently configured locations.');
 const delegationEnd = app.indexOf('// Current outdoor conditions from Open-Meteo', delegationStart);
