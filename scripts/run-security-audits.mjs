@@ -19,6 +19,7 @@ const audits = [
   "scripts/edge-function-service-role-session-audit.mjs",
   "scripts/security-audit.mjs",
   "scripts/growth-log-html-escape-test.mjs",
+  "scripts/plant-photo-dom-render-audit.mjs",
   "scripts/auth-log-redaction-audit.mjs",
   "scripts/edge-function-log-redaction-audit.mjs",
   "scripts/service-worker-cache-policy-test.mjs",

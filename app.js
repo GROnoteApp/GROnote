@@ -5682,15 +5682,27 @@
             emptyEl.classList.add('hidden');
             emptyEl.style.display = 'none';
 
+        function createPlantPhotoFallbackElement() {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'w-full h-full flex items-center justify-center text-slate-300';
+            const fallbackImage = document.createElement('img');
+            fallbackImage.src = './Leaf-Stamp-Logo-Dark-Green.png';
+            fallbackImage.alt = '';
+            fallbackImage.setAttribute('aria-hidden', 'true');
+            fallbackImage.className = 'w-full h-full object-contain';
+            wrapper.appendChild(fallbackImage);
+            return wrapper;
+        }
+
         async function refreshPlantCardPhoto(image) {
             if (!image || image.dataset.refreshAttempted === 'true') {
-                if (image) image.outerHTML = '<div class="w-full h-full flex items-center justify-center text-slate-300"><img src="./Leaf-Stamp-Logo-Dark-Green.png" alt="" aria-hidden="true" class="w-full h-full object-contain" /></div>';
+                if (image) image.replaceWith(createPlantPhotoFallbackElement());
                 return;
             }
             image.dataset.refreshAttempted = 'true';
             const plant = plants.find(item => String(item.id) === String(image.dataset.plantId));
             if (!plant || !plant.customIconPath) {
-                image.outerHTML = '<div class="w-full h-full flex items-center justify-center text-slate-300"><img src="./Leaf-Stamp-Logo-Dark-Green.png" alt="" aria-hidden="true" class="w-full h-full object-contain" /></div>';
+                image.replaceWith(createPlantPhotoFallbackElement());
                 return;
             }
             try {
@@ -5701,7 +5713,7 @@
                 image.src = freshUrl;
             } catch (error) {
                 console.error('Could not refresh plant card photo:');
-                image.outerHTML = '<div class="w-full h-full flex items-center justify-center text-slate-300"><img src="./Leaf-Stamp-Logo-Dark-Green.png" alt="" aria-hidden="true" class="w-full h-full object-contain" /></div>';
+                image.replaceWith(createPlantPhotoFallbackElement());
             }
         }
 
@@ -8917,7 +8929,13 @@
                 const safePhotoUrl = safePlantPhotoUrl(photoUrl);
                 if (!safePhotoUrl) throw new Error('The selected plant photo URL was not valid.');
                 const container = document.getElementById('journal-icon-container');
-                if (container) container.innerHTML = '<img src="' + escapeHtml(safePhotoUrl) + '" alt="' + escapeHtml(plant.name) + ' plant photo" class="w-full h-full object-cover rounded-xl">';
+                if (container) {
+                    const photoImage = document.createElement('img');
+                    photoImage.src = safePhotoUrl;
+                    photoImage.alt = plant.name + ' plant photo';
+                    photoImage.className = 'w-full h-full object-cover rounded-xl';
+                    container.replaceChildren(photoImage);
+                }
                 renderPlants();
                 closeJournalPlantIconModal();
             } catch (error) {
@@ -8974,7 +8992,7 @@
                     if (!synced) throw new Error('The plant photo removal could not be synced.');
                 }
                 const container = document.getElementById('journal-icon-container');
-                if (container) container.innerHTML = '<div class="w-full h-full flex items-center justify-center text-slate-300"><img src="./Leaf-Stamp-Logo-Dark-Green.png" alt="" aria-hidden="true" class="w-full h-full object-contain" /></div>';
+                if (container) container.replaceChildren(createPlantPhotoFallbackElement());
                 renderPlants();
                 closeJournalPlantIconModal();
             } catch (error) {
