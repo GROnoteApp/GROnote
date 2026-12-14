@@ -85,7 +85,9 @@ function parseWorkflowPermissions(source, file) {
     const start = jobStarts[jobIndex].index;
     const end = jobIndex + 1 < jobStarts.length ? jobStarts[jobIndex + 1].index : lines.length;
     const jobLines = lines.slice(start, end);
-    const permissionLine = jobLines.findIndex(line => /^    permissions:\s*(?:\{\s*\})?\s*$/.test(line));
+    // Match every permissions form, including inline write-all or read-all,
+    // so shorthand grants cannot bypass the reviewed exception list.
+    const permissionLine = jobLines.findIndex(line => /^    permissions:\s*.*$/.test(line));
     const key = file + ":" + jobStarts[jobIndex].name;
     const expected = reviewedJobPermissions.get(key);
 
