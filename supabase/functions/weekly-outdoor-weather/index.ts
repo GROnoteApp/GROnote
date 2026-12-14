@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
     return jsonNoStore({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
+  const supabase = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   // The run on Monday summarises the previous, fully completed Monday-Sunday week.
   const today = new Date();
   const thisMonday = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
