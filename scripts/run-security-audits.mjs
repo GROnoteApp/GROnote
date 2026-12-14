@@ -1,0 +1,80 @@
+import { spawn } from "node:child_process";
+
+const audits = [
+  "scripts/npm-lifecycle-script-audit.mjs",
+  "scripts/npm-lockfile-integrity-audit.mjs",
+  "scripts/github-actions-shell-context-audit.mjs",
+  "scripts/github-actions-trust-boundary-audit.mjs",
+  "scripts/github-actions-action-pinning-audit.mjs",
+  "scripts/github-actions-job-permissions-audit.mjs",
+  "scripts/security-audit.mjs",
+  "scripts/growth-log-html-escape-test.mjs",
+  "scripts/auth-log-redaction-audit.mjs",
+  "scripts/edge-function-log-redaction-audit.mjs",
+  "scripts/service-worker-cache-policy-test.mjs",
+  "scripts/picker-handler-audit.mjs",
+  "scripts/response-headers-audit.mjs",
+  "scripts/rate-limit-migration-audit.mjs",
+  "scripts/rate-limit-cleanup-audit.mjs",
+  "scripts/rate-limit-cleanup-sampling-audit.mjs",
+  "scripts/cron-auth-audit.mjs",
+  "scripts/upstream-json-response-audit.mjs",
+  "scripts/request-body-timeout-audit.mjs",
+  "scripts/password-reset-enumeration-audit.mjs",
+  "scripts/feedback-response-size-audit.mjs",
+  "scripts/username-login-enumeration-audit.mjs",
+  "scripts/feed-reminder-cron-secret-audit.mjs",
+  "scripts/scheduled-cron-security-audit.mjs",
+  "scripts/edge-function-gateway-auth-audit.mjs"
+];
+
+const concurrency = 4;
+const results = new Array(audits.length);
+let nextIndex = 0;
+
+function runAudit(script) {
+  return new Promise(resolve => {
+    const child = spawn(process.execPath, [script], {
+      cwd: process.cwd(),
+      stdio: ["ignore", "pipe", "pipe"],
+      env: process.env
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", chunk => { stdout += chunk; });
+    child.stderr.on("data", chunk => { stderr += chunk; });
+    child.on("error", error => resolve({ script, code: 1, stdout, stderr: stderr + error.message }));
+    child.on("close", code => resolve({ script, code: code ?? 1, stdout, stderr }));
+  });
+}
+
+async function worker() {
+  while (true) {
+    const index = nextIndex++;
+    if (index >= audits.length) return;
+    results[index] = await runAudit(audits[index]);
+  }
+}
+
+console.log("Running " + audits.length + " independent security audits with up to " + concurrency + " concurrent processes.");
+await Promise.all(Array.from({ length: concurrency }, () => worker()));
+
+let failures = 0;
+for (const result of results) {
+  console.log();
+  console.log("--- " + result.script + " (" + (result.code === 0 ? "PASS" : "FAIL") + ") ---");
+  if (result.stdout.trim()) process.stdout.write(result.stdout.endsWith(String.fromCharCode(10)) ? result.stdout : result.stdout + String.fromCharCode(10));
+  if (result.stderr.trim()) process.stderr.write(result.stderr.endsWith(String.fromCharCode(10)) ? result.stderr : result.stderr + String.fromCharCode(10));
+  if (result.code !== 0) failures++;
+}
+
+console.log();
+console.log("Security audit batch: " + (audits.length - failures) + "/" + audits.length + " passed.");
+if (failures) {
+  console.error(failures + " security audit(s) failed.");
+  process.exitCode = 1;
+} else {
+  console.log("All security audits passed.");
+}

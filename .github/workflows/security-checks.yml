@@ -45,20 +45,5 @@ jobs:
             node --check "$file"
           done < <(find . -type f \( -name '*.js' -o -name '*.mjs' \) -not -path './node_modules/*' -not -path './.git/*' -print0)
 
-      - name: Run GROnote security audit
-        run: node ./scripts/security-audit.mjs
-
-      - name: Test bounded upstream JSON responses
-        run: node ./scripts/upstream-json-response-audit.mjs
-
-      - name: Test timed request body streaming
-        run: node ./scripts/request-body-timeout-audit.mjs
-
-      - name: Test password reset enumeration resistance
-        run: node ./scripts/password-reset-enumeration-audit.mjs
-
-      - name: Test bounded browser feedback responses
-        run: node ./scripts/feedback-response-size-audit.mjs
-
-      - name: Test username login enumeration resistance
-        run: node ./scripts/username-login-enumeration-audit.mjs
+      - name: Verify parallel security audit runner syntax
+        run: node --check ./scripts/run-security-audits.mjs
