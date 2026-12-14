@@ -3953,7 +3953,7 @@ const authStateRaceRequirements = [
   },
   {
     label: 'avoid overlapping the explicit login flow with duplicate SIGNED_IN auth-state processing',
-    check: app.includes('if (floraExplicitLoginInProgress && session?.user) return;')
+    check: app.includes('if (floraExplicitLoginInProgress) return;') && !app.includes('if (floraExplicitLoginInProgress && session?.user) return;')
   },
   {
     label: 'invalidate previous async auth work and capture the incoming user id for each event',
