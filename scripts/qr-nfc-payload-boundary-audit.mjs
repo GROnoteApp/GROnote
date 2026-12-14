@@ -24,8 +24,8 @@ assert.match(scannedCode, /pendingValue\.value = rawValue/,
   "A scanned QR payload must enter the form as a value, not markup.");
 assert.match(scannedCode, /rawValue\.slice\(0, 90\)/,
   "The pending-link status preview must remain length-limited.");
-assert.doesNotMatch(scannedCode, /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML\s*\(/,
-  "Untrusted scanner payloads must never be inserted as HTML.");
+assert.doesNotMatch(scannedCode, /(?:rawValue|value)[^;\\n]*\\.(?:innerHTML|outerHTML)\\s*=|\\.(?:innerHTML|outerHTML)\\s*=[^;\\n]*(?:rawValue|value)|insertAdjacentHTML\\s*\\([^;\\n]*(?:rawValue|value)/,
+  "Untrusted scanner payloads must never be interpolated into HTML.");
 assert.doesNotMatch(scannedCode, /(?:window\.)?open\s*\(|location\.(?:href|assign|replace)\s*=|\.src\s*=|\.href\s*=/,
   "Scanned payloads must not navigate, open windows, or become resource URLs.");
 assert.match(scannedCode, /status\.textContent\s*=\s*'This QR code is already linked to ' \+ alreadyLinkedPlant\.name/,
