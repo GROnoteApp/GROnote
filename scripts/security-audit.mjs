@@ -417,6 +417,20 @@ if (!locationSettingsBlock.includes("settingsList.addEventListener('change'") ||
     !locationSettingsBlock.includes('void toggleOutdoorPostcodeLock(location)')) {
   failures.push('Growing Location settings actions must use validated delegated handlers.');
 }
+const multisowRendererStart = app.indexOf('function renderMultisowContainerRows(plant)');
+const multisowRendererEnd = app.indexOf('function toggleGerminationSection()', multisowRendererStart);
+const multisowRenderer = multisowRendererStart >= 0 && multisowRendererEnd > multisowRendererStart
+  ? app.slice(multisowRendererStart, multisowRendererEnd)
+  : '';
+if (!multisowRenderer ||
+    /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/.test(multisowRenderer) ||
+    !multisowRenderer.includes('heading.textContent = data.label + \' \' + state.index') ||
+    !multisowRenderer.includes("germinationInput.setAttribute('data-ms-germ', String(state.index))") ||
+    !multisowRenderer.includes("removedInput.setAttribute('data-ms-thin', String(state.index))") ||
+    !multisowRenderer.includes('host.replaceChildren(...rows)')) {
+  failures.push('Multi-sow tracking rows must use safe DOM construction and preserve validated numeric controls.');
+}
+
 const locationDetailsModalStart = app.indexOf('function openPlantLocationDetailsModal');
 const locationDetailsModalEnd = app.indexOf('function handlePlantLocationDetailsEscape', locationDetailsModalStart);
 const locationDetailsModal = locationDetailsModalStart >= 0 && locationDetailsModalEnd > locationDetailsModalStart
