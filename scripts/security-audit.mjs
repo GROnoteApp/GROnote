@@ -1985,15 +1985,19 @@ const nutrientProductRender = app.slice(
   app.indexOf('function handleNutrientBrandChange'),
   app.indexOf('function restoreNutrientsForSelectedBrand')
 );
-if (!nutrientBrandRender.includes('escapeHtml(b.brand)')) {
-  failures.push('Nutrient brand option values and labels must be HTML-escaped before rendering.');
+if (!nutrientBrandRender.includes('brandSelect.replaceChildren(...brandOptions)') ||
+    !nutrientBrandRender.includes('option.textContent = brand.brand') ||
+    /\.innerHTML\s*=|insertAdjacentHTML/.test(nutrientBrandRender)) {
+  failures.push('Nutrient brand options must use DOM elements and textContent rather than HTML strings.');
 }
-for (const required of ['escapeHtml(p.name)', 'escapeHtml(p.dosage)']) {
-  if (!nutrientProductRender.includes(required)) {
-    failures.push('Nutrient product labels, values and dosage text must be HTML-escaped before rendering: ' + required);
-  }
+if (!nutrientProductRender.includes('productList.replaceChildren(...productRows)') ||
+    !nutrientProductRender.includes('productName.textContent = product.name') ||
+    !nutrientProductRender.includes("dosage.textContent = 'Rec: ' + product.dosage") ||
+    !nutrientProductRender.includes('checkbox.value = product.name') ||
+    /\.innerHTML\s*=|insertAdjacentHTML/.test(nutrientProductRender)) {
+  failures.push('Nutrient product rows must use DOM elements, control properties and textContent rather than HTML strings.');
 }
-report('Nutrient picker HTML-escaping checks', 3);
+report('Nutrient picker safe DOM rendering checks', 2);
 
 
 const localResourceRefs = [

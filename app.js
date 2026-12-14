@@ -7642,11 +7642,15 @@
             const brandSelect = document.getElementById('nutrient-brand-select');
             if (!brandSelect) return;
 
-            brandSelect.innerHTML = `<option value="">-- Choose Brand --</option>` +
-                NUTRIENT_BRANDS_LIBRARY.map(b => {
-                    const safeBrand = escapeHtml(b.brand);
-                    return `<option value="${safeBrand}">${safeBrand}</option>`;
-                }).join('');
+            const brandOptions = [document.createElement('option'), ...NUTRIENT_BRANDS_LIBRARY.map(brand => {
+                const option = document.createElement('option');
+                option.value = brand.brand;
+                option.textContent = brand.brand;
+                return option;
+            })];
+            brandOptions[0].value = '';
+            brandOptions[0].textContent = '-- Choose Brand --';
+            brandSelect.replaceChildren(...brandOptions);
 
             handleNutrientBrandChange();
         }
@@ -7654,6 +7658,7 @@
         function handleNutrientBrandChange() {
             const brandName = document.getElementById('nutrient-brand-select').value;
             const productList = document.getElementById('nutrient-product-list');
+            if (!productList) return;
 
             // In edit mode, save the brand currently displayed into the journal text
             // before switching the picker to another brand.
@@ -7663,36 +7668,66 @@
             window.nutrientEditorActiveBrand = brandName || '';
 
             if (!brandName) {
-                productList.innerHTML = `<p class="text-[11px] text-slate-400 italic px-1">Select a brand first</p>`;
+                const empty = document.createElement('p');
+                empty.className = 'text-[11px] text-slate-400 italic px-1';
+                empty.textContent = 'Select a brand first';
+                productList.replaceChildren(empty);
                 return;
             }
 
-            const brandObj = NUTRIENT_BRANDS_LIBRARY.find(b => b.brand === brandName);
+            const brandObj = NUTRIENT_BRANDS_LIBRARY.find(brand => brand.brand === brandName);
             if (!brandObj) return;
 
-            productList.innerHTML = brandObj.products.map((p, i) => {
-                const safeProductName = escapeHtml(p.name);
-                const safeDosage = escapeHtml(p.dosage);
-                return `
-                <div class="p-1.5  dark: rounded flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 dark:border-slate-700/50 last:border-0">
-                    <label class="flex items-start space-x-2 cursor-pointer text-xs flex-1 min-w-0">
-                        <input type="checkbox" name="nutrient-product-check" value="${safeProductName}" class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
-                        <div class="min-w-0">
-                            <div class="font-semibold text-slate-800 dark:text-slate-200 text-[11px] truncate">${safeProductName}</div>
-                            <div class="text-[10px] text-slate-400 truncate">Rec: ${safeDosage}</div>
-                        </div>
-                    </label>
-                    <div class="flex items-center space-x-1 flex-shrink-0 pl-6 sm:pl-0">
-                        <input type="number" step="0.1" min="0" id="dose-val-${i}" placeholder="Amt" class="w-14 px-1.5 py-0.5 text-right rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px]">
-                        <select id="dose-unit-${i}" class="text-[10px] py-0.5 px-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-slate-600 dark:text-slate-300">
-                            <option value="ml">ml</option>
-                            <option value="ml/L">ml/L</option>
-                            <option value="tsp">tsp</option>
-                        </select>
-                    </div>
-                </div>
-            `;
-            }).join('');
+            const productRows = brandObj.products.map((product, index) => {
+                const row = document.createElement('div');
+                row.className = 'p-1.5  dark: rounded flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 dark:border-slate-700/50 last:border-0';
+
+                const label = document.createElement('label');
+                label.className = 'flex items-start space-x-2 cursor-pointer text-xs flex-1 min-w-0';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.name = 'nutrient-product-check';
+                checkbox.value = product.name;
+                checkbox.className = 'mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500';
+
+                const productDetails = document.createElement('div');
+                productDetails.className = 'min-w-0';
+                const productName = document.createElement('div');
+                productName.className = 'font-semibold text-slate-800 dark:text-slate-200 text-[11px] truncate';
+                productName.textContent = product.name;
+                const dosage = document.createElement('div');
+                dosage.className = 'text-[10px] text-slate-400 truncate';
+                dosage.textContent = 'Rec: ' + product.dosage;
+                productDetails.append(productName, dosage);
+                label.append(checkbox, productDetails);
+
+                const controls = document.createElement('div');
+                controls.className = 'flex items-center space-x-1 flex-shrink-0 pl-6 sm:pl-0';
+
+                const amount = document.createElement('input');
+                amount.type = 'number';
+                amount.step = '0.1';
+                amount.min = '0';
+                amount.id = 'dose-val-' + index;
+                amount.placeholder = 'Amt';
+                amount.className = 'w-14 px-1.5 py-0.5 text-right rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px]';
+
+                const unit = document.createElement('select');
+                unit.id = 'dose-unit-' + index;
+                unit.className = 'text-[10px] py-0.5 px-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-slate-600 dark:text-slate-300';
+                ['ml', 'ml/L', 'tsp'].forEach(value => {
+                    const option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    unit.append(option);
+                });
+
+                controls.append(amount, unit);
+                row.append(label, controls);
+                return row;
+            });
+            productList.replaceChildren(...productRows);
             restoreNutrientsForSelectedBrand(brandObj);
         }
 
