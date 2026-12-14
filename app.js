@@ -7106,19 +7106,74 @@
             const host = document.getElementById('multisow-container-rows');
             if (!host || !plant) return;
             const data = getMultisowContainerStates(plant);
-            host.innerHTML = data.states.map(state => {
+            const rows = data.states.map(state => {
                 const remaining = Math.max(0, state.germinated - state.thinned);
                 const seedsLeftToGerminate = Math.max(0, Number(plant.seedsPerPot) - state.germinated);
                 const seedLimit = seedsLeftToGerminate;
-                const germinationField = seedLimit > 0
-                    ? '<label class="text-[9px] font-normal leading-3" style="color:#000000 !important;font-weight:400 !important">Germinated<input aria-label="Newly germinated in ' + escapeHtml(data.label) + ' ' + state.index + '" data-ms-germ="' + state.index + '" type="number" min="0" max="' + seedLimit + '" step="1" inputmode="numeric" placeholder="0" class="mt-0.5 w-full rounded-md border border px-1.5 py-1 text-xs text-emerald-950" style="border-color:#e2e8f0 !important;background-color:#ffffff;color:#294b34"></label>'
-                    : '<span class="multisow-complete text-[9px] font-medium text-center" style="color:#000000 !important">Complete</span>';
-                return '<div class="grid grid-cols-[minmax(0,1fr)_4.25rem_4.25rem] items-center gap-2 rounded-lg border px-2 py-2" style="border-color:#e2e8f0 !important;background-color:#f4f5ee !important;background:#f4f5ee !important">' +
-                    '<div class="min-w-0"><strong class="block truncate text-xs font-semibold text-emerald-900">' + escapeHtml(data.label) + ' ' + state.index + '</strong>' +
-                    '<span class="block truncate text-[9px] leading-3 text-emerald-800" style="color:#294b34">Seedlings ' + remaining + (seedsLeftToGerminate > 0 ? ' · Left to germinate ' + seedsLeftToGerminate : '') + '</span></div>' +
-                    germinationField +
-                    '<label class="text-[9px] font-normal leading-3" style="color:#000000 !important;font-weight:400 !important">Removed<input aria-label="Removed from ' + escapeHtml(data.label) + ' ' + state.index + '" data-ms-thin="' + state.index + '" type="number" min="0" max="' + remaining + '" step="1" inputmode="numeric" placeholder="0" class="mt-0.5 w-full rounded-md border border px-1.5 py-1 text-xs text-emerald-950" style="border-color:#e2e8f0 !important;background-color:#ffffff;color:#294b34"></label></div>';
-            }).join('');
+
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-[minmax(0,1fr)_4.25rem_4.25rem] items-center gap-2 rounded-lg border px-2 py-2';
+                row.style.cssText = 'border-color:#e2e8f0 !important;background-color:#f4f5ee !important;background:#f4f5ee !important';
+
+                const summary = document.createElement('div');
+                summary.className = 'min-w-0';
+                const heading = document.createElement('strong');
+                heading.className = 'block truncate text-xs font-semibold text-emerald-900';
+                heading.textContent = data.label + ' ' + state.index;
+                const status = document.createElement('span');
+                status.className = 'block truncate text-[9px] leading-3 text-emerald-800';
+                status.style.color = '#294b34';
+                status.textContent = 'Seedlings ' + remaining +
+                    (seedsLeftToGerminate > 0 ? ' · Left to germinate ' + seedsLeftToGerminate : '');
+                summary.append(heading, status);
+
+                const germinationControl = seedLimit > 0
+                    ? document.createElement('label')
+                    : document.createElement('span');
+                if (seedLimit > 0) {
+                    germinationControl.className = 'text-[9px] font-normal leading-3';
+                    germinationControl.style.cssText = 'color:#000000 !important;font-weight:400 !important';
+                    germinationControl.append(document.createTextNode('Germinated'));
+
+                    const germinationInput = document.createElement('input');
+                    germinationInput.setAttribute('aria-label', 'Newly germinated in ' + data.label + ' ' + state.index);
+                    germinationInput.setAttribute('data-ms-germ', String(state.index));
+                    germinationInput.type = 'number';
+                    germinationInput.min = '0';
+                    germinationInput.max = String(seedLimit);
+                    germinationInput.step = '1';
+                    germinationInput.inputMode = 'numeric';
+                    germinationInput.placeholder = '0';
+                    germinationInput.className = 'mt-0.5 w-full rounded-md border border px-1.5 py-1 text-xs text-emerald-950';
+                    germinationInput.style.cssText = 'border-color:#e2e8f0 !important;background-color:#ffffff;color:#294b34';
+                    germinationControl.append(germinationInput);
+                } else {
+                    germinationControl.className = 'multisow-complete text-[9px] font-medium text-center';
+                    germinationControl.style.color = '#000000';
+                    germinationControl.textContent = 'Complete';
+                }
+
+                const removedControl = document.createElement('label');
+                removedControl.className = 'text-[9px] font-normal leading-3';
+                removedControl.style.cssText = 'color:#000000 !important;font-weight:400 !important';
+                removedControl.append(document.createTextNode('Removed'));
+                const removedInput = document.createElement('input');
+                removedInput.setAttribute('aria-label', 'Removed from ' + data.label + ' ' + state.index);
+                removedInput.setAttribute('data-ms-thin', String(state.index));
+                removedInput.type = 'number';
+                removedInput.min = '0';
+                removedInput.max = String(remaining);
+                removedInput.step = '1';
+                removedInput.inputMode = 'numeric';
+                removedInput.placeholder = '0';
+                removedInput.className = 'mt-0.5 w-full rounded-md border border px-1.5 py-1 text-xs text-emerald-950';
+                removedInput.style.cssText = 'border-color:#e2e8f0 !important;background-color:#ffffff;color:#294b34';
+                removedControl.append(removedInput);
+
+                row.append(summary, germinationControl, removedControl);
+                return row;
+            });
+            host.replaceChildren(...rows);
         }
 
         function toggleGerminationSection() {
