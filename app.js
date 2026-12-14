@@ -1428,7 +1428,19 @@
                     if (floraExplicitLoginInProgress && session?.user) return;
                     const restoreGeneration = ++floraAuthRestoreGeneration;
                     const restoringUserId = session?.user?.id || null;
-                    if (event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow) setTimeout(() => completeSupabasePasswordRecovery(), 0);
+                    if (event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow) {
+                        // Recovery sessions must never pass through the normal MFA/login
+                        // restoration path or activate the gardener's account in this tab.
+                        currentUser = null;
+                        stopGROnoteIdleProtection();
+                        resetFloraAccountStateForSignedOut();
+                        plants = [];
+                        renderPlants();
+                        updateAuthUI(false);
+                        updateSyncBadge('cloud', 'Password Reset');
+                        setTimeout(() => completeSupabasePasswordRecovery(), 0);
+                        return;
+                    }
                     if (isFloraInviteFlow) {
                         // Invite-only auth storage means this session can only belong to the invited user.
                         // Never load gardener data until registration has completed and the normal app opens.
