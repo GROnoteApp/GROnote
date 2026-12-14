@@ -4569,11 +4569,11 @@ const liveSdkSmokeWorkflow = read('.github/workflows/live-sdk-smoke.yml');
 const liveSdkSmokeRequirements = [
   {
     label: 'bound production SDK and diagnostic requests with an abort timeout',
-    check: (liveSdkSmokeWorkflow.match(/AbortSignal\\.timeout\\(10_000\\)/g) || []).length === 2
+    check: (liveSdkSmokeWorkflow.match(/AbortSignal\.timeout\(10_000\)/g) || []).length === 2
   },
   {
     label: 'reject redirects for both production and diagnostic SDK requests',
-    check: (liveSdkSmokeWorkflow.match(/redirect:\\s*'error'/g) || []).length === 2
+    check: (liveSdkSmokeWorkflow.match(/redirect:\s*'error'/g) || []).length === 2
   },
   {
     label: 'stream and cap production SDK and upstream diagnostic response bodies',
