@@ -12,6 +12,7 @@ const audits = [
   "scripts/github-actions-ci-efficiency-audit.mjs",
   "scripts/github-actions-runtime-boundary-audit.mjs",
   "scripts/edge-function-outbound-fetch-audit.mjs",
+  "scripts/edge-function-outbound-destination-audit.mjs",
   "scripts/security-audit.mjs",
   "scripts/growth-log-html-escape-test.mjs",
   "scripts/auth-log-redaction-audit.mjs",
