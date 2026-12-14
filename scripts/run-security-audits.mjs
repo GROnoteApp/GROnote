@@ -20,7 +20,7 @@ const audits = [
   "scripts/security-audit.mjs",
   "scripts/growth-log-html-escape-test.mjs",
   "scripts/journal-log-render-safety-audit.mjs",
-  "scripts/plant-card-location-render-safety-audit.mjs",
+  "scripts/plant-card-location-render-safety-audit.mjs",\n  "scripts/qr-nfc-payload-boundary-audit.mjs",
   "scripts/plant-photo-dom-render-audit.mjs",
   "scripts/dom-data-driven-location-controls-audit.mjs",
   "scripts/dom-location-selects-and-tabs-audit.mjs",
