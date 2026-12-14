@@ -31,12 +31,8 @@ jobs:
           node-version: 22
           package-manager-cache: false
 
-      - name: Install build dependency
-        run: npm ci --ignore-scripts --no-audit --no-fund
-
-      - name: Build production assets
-        run: npm run build
-
+      # Dependency installation and production build run in security-audit.yml.
+      # Keep this required check focused on syntax so CI does not repeat the same work.
       - name: Check JavaScript syntax
         shell: bash
         run: |
