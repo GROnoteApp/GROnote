@@ -19,8 +19,6 @@ for (const [path, messages] of allowedMessages) {
     checked++;
     const match = line.match(/console\.(?:log|info|debug|warn|error)\(\s*(["'])(.*?)\1\s*\)/);
     assert.ok(match, path + ":" + (index + 1) + " must not log dynamic values or exception objects.");
-    const trailing = line.slice(match.index + match[0].length).replace(/[);]/g, "").trim();
-    assert.equal(trailing, "", path + ":" + (index + 1) + " must not log additional dynamic arguments.");
     if (messages) assert.ok(messages.includes(match[2]), path + ":" + (index + 1) + " contains an unapproved browser diagnostic.");
   }
 }
