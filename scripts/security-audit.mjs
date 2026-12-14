@@ -4087,14 +4087,14 @@ const userContentHtmlRequirements = [
   },
   {
     label: 'build growing-location options and filter tabs with safe DOM APIs and textContent',
-    check: app.includes('plantSelect.replaceChildren(...options);') &&
-      app.includes('filterSelect.replaceChildren(...options);') &&
-      app.includes('locationTabs.replaceChildren(...locationItems.map(item => {') &&
-      app.includes('option.textContent = location;') &&
-      app.includes('button.textContent = item.label;') &&
-      !app.includes('plantSelect.innerHTML') &&
-      !app.includes('filterSelect.innerHTML') &&
-      !app.includes('locationTabs.innerHTML')
+    check: plantLocationControlSource.includes('plantSelect.replaceChildren(...options);') &&
+      plantLocationControlSource.includes('filterSelect.replaceChildren(...options);') &&
+      plantLocationControlSource.includes('locationTabs.replaceChildren(...locationItems.map(item => {') &&
+      plantLocationControlSource.includes('option.textContent = location;') &&
+      plantLocationControlSource.includes('button.textContent = item.label;') &&
+      !plantLocationControlSource.includes('plantSelect.innerHTML') &&
+      !plantLocationControlSource.includes('filterSelect.innerHTML') &&
+      !plantLocationControlSource.includes('locationTabs.innerHTML')
   },
   {
     label: 'escape Govee connection error details before inserting them into HTML',
