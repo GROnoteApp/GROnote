@@ -36,6 +36,7 @@ const audits = [
   "scripts/feed-reminder-cron-secret-audit.mjs",
   "scripts/scheduled-cron-security-audit.mjs",
   "scripts/edge-function-gateway-auth-audit.mjs",
+  "scripts/database-bootstrap-rls-audit.mjs",
   "scripts/postgres-security-definer-audit.mjs"
 ];
 
