@@ -3948,8 +3948,8 @@ const authStateRaceRequirements = [
       app.includes('const restoringUserId = session?.user?.id || null;')
   },
   {
-    label: 'reject unverified email sessions before MFA checks and account activation',
-    check: /if \(!isGROnoteEmailVerified\(session\.user\)\)\s*\{\s*await supabaseClient\.auth\.signOut\(\{ scope: 'local' \}\);\s*return;\s*\}[\s\S]*?const mfaOk = await ensureGROnoteMfaVerified\(\);[\s\S]*?currentUser = session\.user;/.test(app)
+    label: 'reject unverified email sessions before MFA checks and account activation, and discard stale auth generations after MFA',
+    check: /if \(!isGROnoteEmailVerified\(session\.user\)\)\s*\{\s*await supabaseClient\.auth\.signOut\(\{ scope: 'local' \}\);\s*return;\s*\}[\s\S]*?const mfaOk = await ensureGROnoteMfaVerified\(\);[\s\S]*?if \(restoreGeneration !== floraAuthRestoreGeneration\) return;[\s\S]*?currentUser = session\.user;/.test(app)
   },
   {
     label: 'guard foreground and background cloud results against stale auth generations and changed users',
