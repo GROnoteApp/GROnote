@@ -4615,8 +4615,9 @@
                 settingsList.addEventListener('change', event => {
                     const control = event.target instanceof Element ? event.target.closest('[data-location-settings-action]') : null;
                     if (!control || !settingsList.contains(control)) return;
-                    const location = control.getAttribute('data-location') || '';
-                    if (!location || !plantLocations.includes(location)) return;
+                    const locationIndex = Number(control.dataset.locationIndex);
+                    if (!Number.isInteger(locationIndex) || locationIndex < 0 || locationIndex >= plantLocations.length) return;
+                    const location = plantLocations[locationIndex];
                     const action = control.getAttribute('data-location-settings-action');
                     if (action === 'rename' && control instanceof HTMLInputElement) void renamePlantLocation(location, control.value);
                     else if (action === 'type' && control instanceof HTMLSelectElement) void setPlantLocationType(location, control.value);
@@ -4632,15 +4633,16 @@
                 settingsList.addEventListener('click', event => {
                     const control = event.target instanceof Element ? event.target.closest('button[data-location-settings-action]') : null;
                     if (!control || !settingsList.contains(control)) return;
-                    const location = control.getAttribute('data-location') || '';
-                    if (!location || !plantLocations.includes(location)) return;
+                    const locationIndex = Number(control.dataset.locationIndex);
+                    if (!Number.isInteger(locationIndex) || locationIndex < 0 || locationIndex >= plantLocations.length) return;
+                    const location = plantLocations[locationIndex];
                     const action = control.getAttribute('data-location-settings-action');
-                    if (action === 'remove') { const index = plantLocations.indexOf(location); if (index >= 0) void removePlantLocation(index); }
+                    if (action === 'remove') void removePlantLocation(locationIndex);
                     else if (action === 'postcode-lock') void toggleOutdoorPostcodeLock(location);
                 });
             }
             if (settingsList) {
-                const locationRows = plantLocations.map(location => {
+                const locationRows = plantLocations.map((location, locationIndex) => {
                     const row = document.createElement('div');
                     row.className = 'flex flex-col gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-3';
 
@@ -4652,7 +4654,7 @@
                     nameInput.maxLength = 80;
                     nameInput.value = location;
                     nameInput.setAttribute('aria-label', 'Location name');
-                    nameInput.dataset.location = location;
+                    nameInput.dataset.locationIndex = String(locationIndex);
                     nameInput.dataset.locationSettingsAction = 'rename';
                     nameInput.className = 'min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-medium';
 
@@ -4662,7 +4664,7 @@
                     const typeSelect = document.createElement('select');
                     typeSelect.setAttribute('aria-label', 'Type for ' + location);
                     typeSelect.dataset.locationSettingsAction = 'type';
-                    typeSelect.dataset.location = location;
+                    typeSelect.dataset.locationIndex = String(locationIndex);
                     typeSelect.className = 'rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs';
 
                     const indoorOption = document.createElement('option');
@@ -4678,7 +4680,7 @@
                     const removeButton = document.createElement('button');
                     removeButton.type = 'button';
                     removeButton.dataset.locationSettingsAction = 'remove';
-                    removeButton.dataset.location = location;
+                    removeButton.dataset.locationIndex = String(locationIndex);
                     removeButton.className = 'flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-slate-500   dark: dark:';
                     removeButton.setAttribute('aria-label', 'Delete location');
                     removeButton.title = 'Delete location';
@@ -4705,7 +4707,7 @@
                         postcodeInput.maxLength = 12;
                         postcodeInput.autocomplete = 'postal-code';
                         postcodeInput.placeholder = 'e.g. WR14 2XX';
-                        postcodeInput.dataset.location = location;
+                        postcodeInput.dataset.locationIndex = String(locationIndex);
                         postcodeInput.dataset.locationSettingsAction = 'postcode';
                         postcodeInput.disabled = locationPostcodeLocks[location] !== false;
                         postcodeInput.className = 'min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60';
@@ -4713,7 +4715,7 @@
                         const lockButton = document.createElement('button');
                         lockButton.type = 'button';
                         lockButton.dataset.locationSettingsAction = 'postcode-lock';
-                        lockButton.dataset.location = location;
+                        lockButton.dataset.locationIndex = String(locationIndex);
                         const unlocked = locationPostcodeLocks[location] === false;
                         lockButton.className = 'flex h-9 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 ' + (unlocked ? 'text-amber-600  dark:' : 'text-slate-500  dark:');
                         lockButton.setAttribute('aria-label', unlocked ? 'Lock postcode input' : 'Unlock postcode input');
