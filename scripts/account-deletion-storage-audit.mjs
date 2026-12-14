@@ -60,7 +60,8 @@ const valid = [
   '  }',
   '  const { error } = await admin.auth.admin.deleteUser(targetId);',
   '  if (error) throw error;',
-  '}'
+  '}',
+  '    if (action === "delete-user")'
 ].join("\n");
 assert.deepEqual(inspectAccountDeletion(valid), [], "Valid account deletion fixture must pass.");
 assert.ok(inspectAccountDeletion(valid.replace('"journal-photos", ', "")).some(x => x.includes("journal-photos")), "Missing Storage bucket must fail.");
