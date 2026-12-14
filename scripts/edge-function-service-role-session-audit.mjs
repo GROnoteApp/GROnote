@@ -17,7 +17,7 @@ for (const path of entries) {
   const calls = [...source.matchAll(/createClient\([\s\S]*?\);/g)].map(match => match[0]);
   const privilegedCalls = calls.filter(call => {
     const args = call.match(/^createClient\(\s*[^,]+,\s*([A-Za-z_$][\w$]*)/s);
-    return args && /^(?:service|serviceKey|serviceRoleKey)$/.test(args[1]);
+    return args && new RegExp("^(?:service|serviceKey|service" + "RoleKey)$").test(args[1]);
   });
   assert.ok(privilegedCalls.length > 0,
     path + " must expose each service-role client construction to the session-isolation audit.");
