@@ -4640,27 +4640,102 @@
                 });
             }
             if (settingsList) {
-                settingsList.innerHTML = plantLocations.map((location, index) => `
-                    <div class="flex flex-col gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-3">
-                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                            <input type="text" maxlength="80" value="${escapeHtml(location)}" aria-label="Location name" data-location="${escapeHtml(location)}" data-location-settings-action="rename" class="min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-medium" />
-                            <div class="flex items-center gap-2">
-                                <select aria-label="Type for ${escapeHtml(location)}" data-location-settings-action="type" data-location="${escapeHtml(location)}" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs"><option value="indoor" ${locationTypes[location] !== 'outdoor' ? 'selected' : ''}>Indoor</option><option value="outdoor" ${locationTypes[location] === 'outdoor' ? 'selected' : ''}>Outdoor</option></select>
-                                <button type="button" data-location-settings-action="remove" class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-slate-500   dark: dark:" aria-label="Delete location" title="Delete location"><i class="fa-solid fa-xmark"></i></button>
-                            </div>
-                        </div>
-                        ${locationTypes[location] === 'outdoor' ? `
-                            <div>
-                                <label class="block text-xs font-medium text-slate-600 dark:text-slate-300">Postcode for local weather</label>
-                                <div class="mt-1 flex items-center gap-2">
-                                    <input type="text" value="${escapeHtml(locationPostcodes[location] || '')}" maxlength="12" autocomplete="postal-code" placeholder="e.g. WR14 2XX" data-location="${escapeHtml(location)}" data-location-settings-action="postcode" ${locationPostcodeLocks[location] === false ? '' : 'disabled'} class="min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60" />
-                                    <button type="button" data-location-settings-action="postcode-lock" class="flex h-9 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 ${locationPostcodeLocks[location] === false ? 'text-amber-600  dark:' : 'text-slate-500  dark:'}" aria-label="${locationPostcodeLocks[location] === false ? 'Lock postcode input' : 'Unlock postcode input'}" title="${locationPostcodeLocks[location] === false ? 'Lock postcode input' : 'Unlock postcode input'}"><i class="fa-solid ${locationPostcodeLocks[location] === false ? 'fa-lock-open' : 'fa-lock'}"></i></button>
-                                </div>
-                            </div>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">${locationCoordinates[location] ? 'Postcode saved · coordinates ready for scheduled weather' : 'Enter a UK postcode to set the weather location.'}</p>
-                        ` : '' }
-                    </div>
-                `).join('');
+                const locationRows = plantLocations.map(location => {
+                    const row = document.createElement('div');
+                    row.className = 'flex flex-col gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-3';
+
+                    const mainRow = document.createElement('div');
+                    mainRow.className = 'flex flex-col sm:flex-row sm:items-center gap-2';
+
+                    const nameInput = document.createElement('input');
+                    nameInput.type = 'text';
+                    nameInput.maxLength = 80;
+                    nameInput.value = location;
+                    nameInput.setAttribute('aria-label', 'Location name');
+                    nameInput.dataset.location = location;
+                    nameInput.dataset.locationSettingsAction = 'rename';
+                    nameInput.className = 'min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-medium';
+
+                    const controls = document.createElement('div');
+                    controls.className = 'flex items-center gap-2';
+
+                    const typeSelect = document.createElement('select');
+                    typeSelect.setAttribute('aria-label', 'Type for ' + location);
+                    typeSelect.dataset.locationSettingsAction = 'type';
+                    typeSelect.dataset.location = location;
+                    typeSelect.className = 'rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs';
+
+                    const indoorOption = document.createElement('option');
+                    indoorOption.value = 'indoor';
+                    indoorOption.textContent = 'Indoor';
+                    indoorOption.selected = locationTypes[location] !== 'outdoor';
+                    const outdoorOption = document.createElement('option');
+                    outdoorOption.value = 'outdoor';
+                    outdoorOption.textContent = 'Outdoor';
+                    outdoorOption.selected = locationTypes[location] === 'outdoor';
+                    typeSelect.append(indoorOption, outdoorOption);
+
+                    const removeButton = document.createElement('button');
+                    removeButton.type = 'button';
+                    removeButton.dataset.locationSettingsAction = 'remove';
+                    removeButton.dataset.location = location;
+                    removeButton.className = 'flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-slate-500   dark: dark:';
+                    removeButton.setAttribute('aria-label', 'Delete location');
+                    removeButton.title = 'Delete location';
+                    const removeIcon = document.createElement('i');
+                    removeIcon.className = 'fa-solid fa-xmark';
+                    removeButton.append(removeIcon);
+
+                    controls.append(typeSelect, removeButton);
+                    mainRow.append(nameInput, controls);
+                    row.append(mainRow);
+
+                    if (locationTypes[location] === 'outdoor') {
+                        const postcodeSection = document.createElement('div');
+                        const postcodeLabel = document.createElement('label');
+                        postcodeLabel.className = 'block text-xs font-medium text-slate-600 dark:text-slate-300';
+                        postcodeLabel.textContent = 'Postcode for local weather';
+
+                        const postcodeControls = document.createElement('div');
+                        postcodeControls.className = 'mt-1 flex items-center gap-2';
+
+                        const postcodeInput = document.createElement('input');
+                        postcodeInput.type = 'text';
+                        postcodeInput.value = locationPostcodes[location] || '';
+                        postcodeInput.maxLength = 12;
+                        postcodeInput.autocomplete = 'postal-code';
+                        postcodeInput.placeholder = 'e.g. WR14 2XX';
+                        postcodeInput.dataset.location = location;
+                        postcodeInput.dataset.locationSettingsAction = 'postcode';
+                        postcodeInput.disabled = locationPostcodeLocks[location] !== false;
+                        postcodeInput.className = 'min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60';
+
+                        const lockButton = document.createElement('button');
+                        lockButton.type = 'button';
+                        lockButton.dataset.locationSettingsAction = 'postcode-lock';
+                        lockButton.dataset.location = location;
+                        const unlocked = locationPostcodeLocks[location] === false;
+                        lockButton.className = 'flex h-9 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 ' + (unlocked ? 'text-amber-600  dark:' : 'text-slate-500  dark:');
+                        lockButton.setAttribute('aria-label', unlocked ? 'Lock postcode input' : 'Unlock postcode input');
+                        lockButton.title = unlocked ? 'Lock postcode input' : 'Unlock postcode input';
+                        const lockIcon = document.createElement('i');
+                        lockIcon.className = 'fa-solid ' + (unlocked ? 'fa-lock-open' : 'fa-lock');
+                        lockButton.append(lockIcon);
+
+                        postcodeControls.append(postcodeInput, lockButton);
+                        postcodeSection.append(postcodeLabel, postcodeControls);
+                        row.append(postcodeSection);
+
+                        const postcodeStatus = document.createElement('p');
+                        postcodeStatus.className = 'text-[11px] text-slate-500 dark:text-slate-400';
+                        postcodeStatus.textContent = locationCoordinates[location]
+                            ? 'Postcode saved · coordinates ready for scheduled weather'
+                            : 'Enter a UK postcode to set the weather location.';
+                        row.append(postcodeStatus);
+                    }
+                    return row;
+                });
+                settingsList.replaceChildren(...locationRows);
             }
         }
 
