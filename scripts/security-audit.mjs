@@ -246,9 +246,17 @@ const npmLockRequirements = [
       !npmAuditWorkflow.includes('npm install --package-lock=false')
   },
   {
-    label: 'use npm ci for the production build and syntax workflow',
-    check: npmBuildWorkflow.includes('npm ci --ignore-scripts --no-audit --no-fund') &&
-      !npmBuildWorkflow.includes('npm install --package-lock=false')
+    label: 'use npm ci and run the production build in the primary security workflow',
+    check: npmAuditWorkflow.includes('npm ci --ignore-scripts --no-audit --no-fund') &&
+      npmAuditWorkflow.includes('npm run build') &&
+      !npmAuditWorkflow.includes('npm install --package-lock=false')
+  },
+  {
+    label: 'keep the syntax workflow free of duplicate dependency installation and production builds',
+    check: !npmBuildWorkflow.includes('npm ci --ignore-scripts') &&
+      !npmBuildWorkflow.includes('npm run build') &&
+      npmBuildWorkflow.includes('Check JavaScript syntax') &&
+      npmBuildWorkflow.includes('node --check')
   },
   {
     label: 'run npm audit against the locked dependency tree at moderate severity',
@@ -268,7 +276,7 @@ const npmLockRequirements = [
     check: npmPackagesWithInstallScripts.every(([name, metadata]) =>
       name === 'node_modules/fsevents' && metadata.optional === true) &&
       npmAuditWorkflow.includes('npm ci --ignore-scripts') &&
-      npmBuildWorkflow.includes('npm ci --ignore-scripts')
+      pwaIconWorkflowForNpm.includes('npm ci --ignore-scripts')
   },
   {
     label: 'pin the PWA icon renderer to the reviewed sharp version',
