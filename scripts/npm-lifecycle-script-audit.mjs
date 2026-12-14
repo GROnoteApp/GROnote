@@ -92,7 +92,11 @@ const safeLockfile = {
 assert.deepEqual(validateLockfile(safeLockfile, "package-lock.json"),
   ["node_modules/fsevents"]);
 const unsafeLockfile = structuredClone(safeLockfile);
-unsafeLockfile.packages["node_modules/other"].hasInstallScript = true;
+unsafeLockfile.packages["node_modules/other"] = {
+  hasInstallScript: true,
+  optional: true,
+  os: ["linux"]
+};
 assert.throws(() => validateLockfile(unsafeLockfile, "package-lock.json"));
 const nonOptionalFsevents = structuredClone(safeLockfile);
 nonOptionalFsevents.packages["node_modules/fsevents"].optional = false;
