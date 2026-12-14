@@ -39,7 +39,7 @@ Deno.serve(async (req: Request) => {
   if (!(await isCronBearerAuthorized(req, cronSecret))) return jsonNoStore({ error: "Unauthorized" }, 401);
   if (!resendKey) return jsonNoStore({ error: "Email delivery is not configured" }, 503);
 
-  const supabase = createClient(supabaseUrl, serviceKey);
+  const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: reminders, error } = await supabase.from("feed_reminders")
     .select("id, user_id, plant_id, log_id, plant_name, feed_details, notification_email, scheduled_at, scheduled_date, repeat_interval, repeat_unit")
     .is("sent_at", null).lte("scheduled_at", new Date().toISOString())
