@@ -417,6 +417,20 @@ if (!locationSettingsBlock.includes("settingsList.addEventListener('change'") ||
     !locationSettingsBlock.includes('void toggleOutdoorPostcodeLock(location)')) {
   failures.push('Growing Location settings actions must use validated delegated handlers.');
 }
+const compostYearTabsStart = app.indexOf('const compostYears =');
+const compostYearTabsEnd = app.indexOf("locationTabs.replaceChildren(...yearItems.map(item => {", compostYearTabsStart);
+const compostYearTabs = compostYearTabsStart >= 0 && compostYearTabsEnd > compostYearTabsStart
+  ? app.slice(compostYearTabsStart, app.indexOf("} else {", compostYearTabsEnd))
+  : '';
+if (!compostYearTabs ||
+    compostYearTabs.includes('locationTabs.innerHTML') ||
+    !compostYearTabs.includes('locationTabs.replaceChildren(...yearItems.map(item => {') ||
+    !compostYearTabs.includes('button.dataset.archiveYear = item.value;') ||
+    !compostYearTabs.includes('button.textContent = item.label;') ||
+    !compostYearTabs.includes("button.setAttribute('aria-pressed', String(active));")) {
+  failures.push('Compost year filter tabs must use DOM buttons, data properties and textContent.');
+}
+
 const locationAddedPopupStart = app.indexOf('function showPlantLocationAddedPopup(locationName)');
 const locationAddedPopupEnd = app.indexOf('async function addPlantLocation()', locationAddedPopupStart);
 const locationAddedPopup = locationAddedPopupStart >= 0 && locationAddedPopupEnd > locationAddedPopupStart
