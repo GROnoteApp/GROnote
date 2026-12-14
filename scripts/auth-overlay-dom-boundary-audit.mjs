@@ -23,7 +23,7 @@ assert.match(emailPending, /getElementById\('gronote-email-change-pending-login'
 assert.doesNotMatch(emailPending, /\$\{[^}]+\}/,
   "Email-change screen must not interpolate account or URL data into HTML.");
 
-const mfaStart = app.indexOf("async function verifyGROnoteMfa");
+const mfaStart = app.indexOf("async function ensureGROnoteMfaVerified");
 assert.notEqual(mfaStart, -1, "Missing MFA verification entry point.");
 const mfaOverlayStart = app.indexOf("overlay.innerHTML =", mfaStart);
 assert.notEqual(mfaOverlayStart, -1, "Missing MFA gate template.");
