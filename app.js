@@ -1579,7 +1579,9 @@
                     });
                 }
             }
-        }(value) {
+        }
+
+        function formatGROnoteSyncTime(value) {
             if (!value) return 'Not synced yet';
             const date = new Date(value);
             if (Number.isNaN(date.getTime())) return 'Not synced yet';
