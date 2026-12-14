@@ -4564,6 +4564,37 @@ if (!boundedJsonHelper.includes('response.body?.getReader()') ||
 }
 report('Bounded upstream JSON response safeguards checked', boundedUpstreamJsonRequirements.length + 1);
 
+
+const liveSdkSmokeWorkflow = read('.github/workflows/live-sdk-smoke.yml');
+const liveSdkSmokeRequirements = [
+  {
+    label: 'bound production SDK and diagnostic requests with an abort timeout',
+    check: (liveSdkSmokeWorkflow.match(/AbortSignal\\.timeout\\(10_000\\)/g) || []).length === 2
+  },
+  {
+    label: 'reject redirects for both production and diagnostic SDK requests',
+    check: (liveSdkSmokeWorkflow.match(/redirect:\\s*'error'/g) || []).length === 2
+  },
+  {
+    label: 'stream and cap production SDK and upstream diagnostic response bodies',
+    check: liveSdkSmokeWorkflow.includes('const maxSdkBytes = 2 * 1024 * 1024;') &&
+      liveSdkSmokeWorkflow.includes('const maxDiagnosticBytes = 1024 * 1024;') &&
+      liveSdkSmokeWorkflow.includes('response.body?.getReader()') &&
+      liveSdkSmokeWorkflow.includes('totalBytes > maxBytes') &&
+      liveSdkSmokeWorkflow.includes('totalBytes > maxDiagnosticBytes') &&
+      !liveSdkSmokeWorkflow.includes('await response.text()')
+  },
+  {
+    label: 'keep SDK smoke-test diagnostics limited to response metadata and a short bounded preview',
+    check: liveSdkSmokeWorkflow.includes('body.slice(0, 180)') &&
+      !liveSdkSmokeWorkflow.includes('console.log(body)')
+  }
+];
+for (const requirement of liveSdkSmokeRequirements) {
+  if (!requirement.check) failures.push('Live SDK smoke-test transport must ' + requirement.label + '.');
+}
+report('Live production SDK smoke-test timeout, redirect and response-size safeguards checked', liveSdkSmokeRequirements.length);
+
 // Finalization remains below every audit section so all failures affect CI.
 
 for (const warning of warnings) console.warn('WARNING: ' + warning);
