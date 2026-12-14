@@ -470,7 +470,7 @@ for (const [label, selector, placeholder] of [
 ]) {
   if (!plantLocationControlSource.includes(selector) ||
       !plantLocationControlSource.includes('option.textContent = location;') ||
-      !plantLocationControlSource.includes('options[0].textContent = \' ' + placeholder + '\';') ||
+      !plantLocationControlSource.includes("options[0].textContent = '" + placeholder + "';") ||
       plantLocationControlSource.includes(label === 'plant location selector' ? 'plantSelect.innerHTML' : 'filterSelect.innerHTML')) {
     failures.push(label + ' options must be built with DOM option elements and textContent.');
   }
