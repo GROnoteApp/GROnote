@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const app = fs.readFileSync('app.js', 'utf8');
 
 const cardStart = app.indexOf('const cardMarkup = (p, groupLocation');
-const cardEnd = app.indexOf('// The Compost bin is grouped by each plant\\'s sowing year.', cardStart);
+const cardEnd = app.indexOf('// The Compost bin is grouped by each plant\'s sowing year.', cardStart);
 assert.ok(cardStart >= 0 && cardEnd > cardStart, 'Plant-card renderer boundaries must remain valid.');
 const card = app.slice(cardStart, cardEnd);
 
