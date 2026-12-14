@@ -3977,7 +3977,7 @@ const authStateRaceRequirements = [
   },
   {
     label: 'catch deferred auth-state processing errors without leaving rejected promises unhandled',
-    check: app.includes("})().catch(error => console.error('GROnote auth-state processing failed:', error));")
+    check: app.includes("})().catch(() => console.error('GROnote auth-state processing failed.'));")
   }
 ];
 for (const requirement of authStateRaceRequirements) {

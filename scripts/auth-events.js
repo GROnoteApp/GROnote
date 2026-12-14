@@ -8,7 +8,7 @@
     const invoke = (name) => {
         const handler = window[name];
         if (typeof handler === 'function') handler();
-        else console.error('GROnote account handler is unavailable:', name);
+        else console.error('GROnote account handler is unavailable.');
     };
 
     const uiActions = {

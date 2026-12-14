@@ -20,6 +20,6 @@
             }
         } catch (error) {
             document.documentElement.classList.add('flora-auth-pending');
-            console.warn('Could not identify GROnote account setup navigation:', error);
+            console.warn('Could not identify GROnote account setup navigation.');
         }
     

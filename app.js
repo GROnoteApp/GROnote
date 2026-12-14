@@ -434,7 +434,7 @@
             try {
                 await waitForFloraStartup(initSupabaseClient(), 30000);
             } catch (authStartupError) {
-                console.error('GROnote account service startup timed out or failed:', authStartupError);
+                console.error('GROnote account service startup timed out or failed:');
                 // Keep the sign-in action available so a later submission can retry
                 // SDK initialisation instead of trapping mobile users on this screen.
                 if (!currentUser) setFloraLoginButtonState(!!supabaseClient, 'Login');
@@ -451,7 +451,7 @@
                             renderMyPlantLibrary();
                             updateSyncBadge('cloud', 'Cloud Connected');
                         }
-                    }).catch(error => console.warn('GROnote delayed cloud restore failed:', error));
+                    }).catch(error => console.warn('GROnote delayed cloud restore failed:'));
                 } else if (supabaseClient && navigator.onLine) {
                     updateSyncBadge('cloud', 'Checking Cloud Session…');
                 } else {
@@ -487,7 +487,7 @@
                 hideMobileWelcomeScreen();
             }
             } catch (startupError) {
-                console.error('GROnote startup failed:', startupError);
+                console.error('GROnote startup failed:');
                 // If any non-auth startup step fails, do not leave the whole app
                 // hidden behind the first-paint guard or mobile refresh overlay.
                 try {
@@ -501,10 +501,10 @@
                         renderPlants();
                         renderMyPlantLibrary();
                     } catch (renderRecoveryError) {
-                        console.error('GROnote garden render recovery failed:', renderRecoveryError);
+                        console.error('GROnote garden render recovery failed:');
                     }
                 } catch (recoveryError) {
-                    console.error('GROnote startup recovery failed:', recoveryError);
+                    console.error('GROnote startup recovery failed:');
                     document.documentElement.classList.remove('flora-auth-pending');
                     document.body.style.visibility = 'visible';
                 }
@@ -573,7 +573,7 @@
             const pending = getFloraSyncQueue();
             const { data, error } = await requestedClient.auth.getUser();
             if (!isRequestCurrent()) return null;
-            if (error) { console.error('Could not load cloud profile:', error); return false; }
+            if (error) { console.error('Could not load cloud profile:'); return false; }
             if (!data?.user || data.user.id !== requestedUserId) return null;
             currentUser = data.user;
             const metadata = currentUser.user_metadata || {};
@@ -599,7 +599,7 @@
                     if (!isRequestCurrent()) return null;
                     const { error: librarySaveError } = await requestedClient.auth.updateUser({ data: { personal_plant_library: library } });
                     if (!isRequestCurrent()) return null;
-                    if (librarySaveError) console.error('Could not initialise personal plant library:', librarySaveError);
+                    if (librarySaveError) console.error('Could not initialise personal plant library:');
                 }
                 setFloraAccountItem('flora_personal_plant_library', JSON.stringify(library));
                 renderMyPlantLibrary();
@@ -695,7 +695,7 @@
                 })
                 .subscribe((status) => {
                     if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-                        console.warn('Growing-location live sync connection:', status);
+                        console.warn('Growing-location live sync connection:');
                     }
                 });
 
@@ -755,7 +755,7 @@
                 try {
                     await ensureSupabaseSdk();
                 } catch (sdkLoadError) {
-                    console.error('GROnote could not load the Supabase SDK from the primary or fallback CDN:', sdkLoadError);
+                    console.error('GROnote could not load the Supabase SDK from the primary or fallback CDN:');
                 }
             }
 
@@ -795,7 +795,7 @@
                     setFloraLoginButtonState(true);
                     await checkSupabaseSession();
                 } catch (e) {
-                    console.error('Failed to init Supabase:', e);
+                    console.error('Failed to init Supabase:');
                     updateSyncBadge('local', 'Invalid Supabase Config');
                     // Keep the login action available after an initialisation failure.
                     // A user can retry the connection from the sign-in screen.
@@ -830,7 +830,7 @@
                 setFloraAccountItem('flora_settings', JSON.stringify(appSettings));
             } catch (error) {
                 if (!isRequestCurrent()) return;
-                console.warn('GROnote sign-in email refresh failed:', error);
+                console.warn('GROnote sign-in email refresh failed:');
             }
         }
 
@@ -874,7 +874,7 @@
                 await requestedClient.auth.signOut({ scope: 'local' });
             } catch (error) {
                 if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return;
-                console.warn('GROnote idle sign-out:', error);
+                console.warn('GROnote idle sign-out:');
             }
             // The auth-state listener may already have completed sign-out. If a
             // different account became active while sign-out was pending, never
@@ -1270,7 +1270,7 @@
                             console.info('GROnote recovered its persisted browser session for offline-only access.');
                         }
                     } catch (cacheError) {
-                        console.warn('GROnote could not read its persisted offline session:', cacheError);
+                        console.warn('GROnote could not read its persisted offline session:');
                     }
                 }
 
@@ -1287,7 +1287,7 @@
                     if (offlineSessionRestore) {
                         currentUser = session.user;
                         startGROnoteIdleProtection();
-                        console.info('GROnote restored the saved local session in offline-only mode.', sessionRestoreError || '');
+                        console.info('GROnote restored the saved local session in offline-only mode.');
                     } else {
                         const mfaOk = await ensureGROnoteMfaVerified();
                         if (!mfaOk) {
@@ -1313,7 +1313,7 @@
                 const isEmailChangeConfirmation = callbackQuery.get('email-change-confirmed') === '1';
                 if (isEmailChangeConfirmation) {
                     const { error: signOutError } = await supabaseClient.auth.signOut({ scope: 'local' });
-                    if (signOutError) console.warn('GROnote email-change confirmation sign-out:', signOutError);
+                    if (signOutError) console.warn('GROnote email-change confirmation sign-out:');
                     currentUser = null;
                     session = null;
                     window.history.replaceState({}, document.title, window.location.pathname);
@@ -1375,7 +1375,7 @@
                     const profileTask = loadBrandingSettingsFromCloud().then(isValid => {
                         if (isValid === false) handleInvalidRestoredSession(restoredUserId);
                     }).catch(error => {
-                        console.warn('GROnote profile refresh failed:', error);
+                        console.warn('GROnote profile refresh failed:');
                     });
                     const plantsTask = fetchPlantsFromCloudOrLocal();
                     const locationsTask = fetchPlantLocationsFromCloudOrLocal();
@@ -1392,7 +1392,7 @@
                         renderPlants();
                         const pendingSync = await syncPendingFloraChanges();
                         if (pendingSync && restoreGeneration === floraAuthRestoreGeneration) recordGROnoteCloudSync();
-                    }).catch(error => console.warn('GROnote background location refresh failed:', error));
+                    }).catch(error => console.warn('GROnote background location refresh failed:'));
                     }
                 } else {
                     currentUser = null;
@@ -1475,7 +1475,7 @@
                         const profileTask = loadBrandingSettingsFromCloud().then(isValid => {
                             if (isValid === false) handleInvalidRestoredSession(restoringUserId);
                         }).catch(error => {
-                            console.warn('GROnote profile refresh failed:', error);
+                            console.warn('GROnote profile refresh failed:');
                         });
                         const plantsTask = fetchPlantsFromCloudOrLocal();
                         const locationsTask = fetchPlantLocationsFromCloudOrLocal();
@@ -1491,7 +1491,7 @@
                             renderPlantLocationControls();
                             renderPlants();
                             return syncPendingFloraChanges();
-                        }).catch(error => console.warn('GROnote background location refresh failed:', error));
+                        }).catch(error => console.warn('GROnote background location refresh failed:'));
                     } else {
                         stopGROnoteIdleProtection();
                         currentUser = null;
@@ -1507,11 +1507,11 @@
                         updateAuthUI(false);
                         updateSyncBadge('cloud', 'Supabase Ready (Sign In)');
                     }
-                        })().catch(error => console.error('GROnote auth-state processing failed:', error));
+                        })().catch(() => console.error('GROnote auth-state processing failed.'));
                     }, 0);
                 });
             } catch (err) {
-                console.error("Session check error:", err);
+                console.error("Session check error:");
                 // Do not leave the page-wide signed-out visibility guard in a
                 // half-initialized state if session restoration fails. Keep the
                 // login panel available and restore the normal page controls.
@@ -1538,7 +1538,7 @@
                 bindGROnoteHeaderDetails();
         renderSettingsSyncDetails();
             } catch (error) {
-                console.warn('Could not save GROnote last-sync time:', error);
+                console.warn('Could not save GROnote last-sync time:');
             }
         }
 
@@ -1972,7 +1972,7 @@
                 showFloraInviteStatus('If an account exists for that email, a fresh password setup link has been sent. Check your inbox and spam folder, then open the newest email on this device.', false);
                 if (button) button.textContent = 'Email requested';
             } catch (error) {
-                console.error('Flora invitation recovery request failed:', error);
+                console.error('Flora invitation recovery request failed:');
                 showFloraInviteStatus('Could not send the password setup email: ' + (error.message || 'Please try again or contact your administrator.'), true);
                 if (button) { button.disabled = false; button.textContent = 'Email me a password setup link'; }
             }
@@ -2134,7 +2134,7 @@
                     body: {}
                 });
                 if (welcomeEmailError) {
-                    console.error('GROnote welcome email could not be sent:', welcomeEmailError);
+                    console.error('GROnote welcome email could not be sent:');
                 }
 
                 // Transfer only this invited user's session into the normal app storage namespace.
@@ -2244,7 +2244,7 @@
                 try {
                     await waitForFloraStartup(initSupabaseClient(), 30000);
                 } catch (startupError) {
-                    console.warn('GROnote sign-in retry could not initialise the account service:', startupError);
+                    console.warn('GROnote sign-in retry could not initialise the account service:');
                 }
                 if (!supabaseClient) {
                     setFloraLoginButtonState(false, 'Login');
@@ -2357,16 +2357,16 @@
                 void fetchPlantsFromCloudOrLocal().then(() => {
                     if (currentUser?.id !== loginUserId) return;
                     renderPlants();
-                }).catch(error => console.warn('GROnote post-login plant refresh failed:', error));
+                }).catch(error => console.warn('GROnote post-login plant refresh failed:'));
                 void fetchPlantLocationsFromCloudOrLocal().then(async () => {
                     if (currentUser?.id !== loginUserId) return;
                     renderPlantLocationControls();
                     renderPlants();
                     await syncPendingFloraChanges();
-                }).catch(error => console.warn('GROnote post-login location refresh failed:', error));
+                }).catch(error => console.warn('GROnote post-login location refresh failed:'));
                 return;
             } catch (error) {
-                console.error('GROnote sign-in failed:', error);
+                console.error('GROnote sign-in failed:');
                 alert('Sign in failed: ' + (error?.message || 'An unexpected error occurred. Please try again.'));
             } finally {
                 floraExplicitLoginInProgress = false;
@@ -2429,7 +2429,7 @@
             }
             const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
             if (error) {
-                console.error('Password change failed:', error);
+                console.error('Password change failed:');
                 alert('Could not change the password right now. Please try again later.');
                 return;
             }
@@ -2464,7 +2464,7 @@
                 }
                 alert('If an account exists for those details, Supabase will send a password-reset link. Check your inbox and spam folder.');
             } catch (error) {
-                console.error('Password reset request failed:', error);
+                console.error('Password reset request failed:');
                 alert('We could not process the password-reset request right now. Please try again later.');
             }
         }
@@ -2494,13 +2494,13 @@
             }
             const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
             if (error) {
-                console.error('Password recovery update failed:', error);
+                console.error('Password recovery update failed:');
                 alert('Could not update the password right now. Please try again later.');
                 return;
             }
             const { error: signOutError } = await supabaseClient.auth.signOut({ scope: 'local' });
             if (signOutError) {
-                console.warn('GROnote password recovery sign-out failed:', signOutError);
+                console.warn('GROnote password recovery sign-out failed:');
                 alert('Your password was updated, but GROnote could not close the recovery session. Please refresh and try signing in again.');
                 return;
             }
@@ -2633,7 +2633,7 @@
             try {
                 await supabaseClient.auth.signOut({ scope: 'local' });
             } catch (signOutError) {
-                console.warn('Local GROnote sign-out cleanup completed despite an auth error:', signOutError);
+                console.warn('Local GROnote sign-out cleanup completed despite an auth error:');
             } finally {
                 const emailInput = document.getElementById('auth-email');
                 const passwordInput = document.getElementById('auth-password');
@@ -2731,7 +2731,7 @@
                 const { data, error } = await requestedClient.storage.from(JOURNAL_PHOTO_BUCKET)
                     .createSignedUrl(path, JOURNAL_PHOTO_SIGNED_URL_TTL);
                 if (error) {
-                    console.error('Could not create journal photo URL:', error);
+                    console.error('Could not create journal photo URL:');
                     return '';
                 }
                 // A request started by a previous account must not repopulate its
@@ -3051,7 +3051,7 @@
                 return true;
             } catch (error) {
                 if (currentUser?.id === requestedUserId && supabaseClient === requestedClient) {
-                    console.error('GROnote sync is still pending:', error);
+                    console.error('GROnote sync is still pending:');
                     queue = getFloraSyncQueue();
                     queue.dirty = true;
                     queue.userId = requestedUserId;
@@ -3221,13 +3221,13 @@
                             saveLocalPlantsForCurrentUser(plants);
                             renderPlants();
                         } catch (enrichmentError) {
-                            console.warn('Plant cards loaded; optional journal/photo enrichment was unavailable:', enrichmentError);
+                            console.warn('Plant cards loaded; optional journal/photo enrichment was unavailable:');
                         }
                     })();
                     return;
                 } catch (err) {
                     if (!currentUser || currentUser.id !== requestedUserId) return;
-                    console.error("Cloud fetch failed; using only this account's local cache:", err);
+                    console.error("Cloud fetch failed; using only this account's local cache:");
                     plants = readOwnedCache();
                     updateSyncBadge('local', 'Cloud Read Failed · Local Cache');
                     return;
@@ -3278,7 +3278,7 @@
                 });
                 if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return false;
                 if (error) {
-                    console.error("Failed to sync plant to cloud:", error);
+                    console.error("Failed to sync plant to cloud:");
                     updateSyncBadge('local', 'Cloud Save Failed');
                     markFloraSyncPending();
                     alert("Your plant was saved on this device, but cloud sync failed: " + error.message + ". Check that the plants table has a location column and that your Supabase policies allow updates.");
@@ -3293,7 +3293,7 @@
                 updateSyncBadge('cloud', 'Cloud Synced');
                 return true;
             } catch (err) {
-                console.error("Failed to sync plant to cloud:", err);
+                console.error("Failed to sync plant to cloud:");
                 if (currentUser && currentUser.id === requestedUserId && supabaseClient === requestedClient) {
                     updateSyncBadge('local', 'Cloud Save Failed');
                     markFloraSyncPending();
@@ -3354,7 +3354,7 @@
                 assertDeleteAccount();
                 return true;
             } catch (err) {
-                console.error("Failed to delete plant and journal photos from cloud:", err);
+                console.error("Failed to delete plant and journal photos from cloud:");
                 return false;
             }
         }
@@ -3402,7 +3402,7 @@
                 if (error) throw error;
                 if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return false;
             } catch (err) {
-                console.error("Failed to sync log to cloud:", err);
+                console.error("Failed to sync log to cloud:");
                 if (currentUser && currentUser.id === requestedUserId && supabaseClient === requestedClient) markFloraSyncPending();
                 return false;
             }
@@ -3437,7 +3437,7 @@
                 assertDeleteAccount();
                 return true;
             } catch (err) {
-                console.error("Failed to delete journal entry and photos from cloud:", err);
+                console.error("Failed to delete journal entry and photos from cloud:");
                 return false;
             }
         }
@@ -3535,7 +3535,7 @@
                 alert('A confirmation email has been requested for your email change. Please check your current and new email inboxes (including spam) and follow the confirmation instructions. Your existing sign-in email remains active until confirmation is complete.');
             } catch (error) {
                 if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return;
-                console.error('Could not request GROnote sign-in email change:', error);
+                console.error('Could not request GROnote sign-in email change:');
                 alert(error.message || 'GROnote could not request the email change. Please try again.');
             } finally {
                 if (button) {
@@ -3581,7 +3581,7 @@
                                 const { error: rollbackError } = await requestedClient.rpc('gronote_claim_username', {
                                     p_username: previousUsername
                                 });
-                                if (rollbackError) console.error('Could not restore the previous username reservation:', rollbackError);
+                                if (rollbackError) console.error('Could not restore the previous username reservation:');
                             }
                         }
                         throw error;
@@ -3593,7 +3593,7 @@
                     currentUser = userData.user || currentUser;
                 } catch (error) {
                     if (!isRequestCurrent()) return;
-                    console.error('Could not update GROnote profile:', error);
+                    console.error('Could not update GROnote profile:');
                     alert(error.message || 'Your username could not be updated. Please try another username.');
                     return;
                 }
@@ -3812,7 +3812,7 @@
                     const parsed = JSON.parse(stored);
                     return Array.isArray(parsed) ? parsed : [];
                 } catch (error) {
-                    console.warn('Could not read personal plant library:', error);
+                    console.warn('Could not read personal plant library:');
                     return [];
                 }
             }
@@ -3849,7 +3849,7 @@
             }
             supabaseClient.auth.updateUser({ data: { personal_plant_library: library } }).then(({ error }) => {
                 if (error) {
-                    console.error('Could not sync personal plant library:', error);
+                    console.error('Could not sync personal plant library:');
                     const pending = getFloraSyncQueue();
                     pending.userId = currentUser.id;
                     pending.plantLibraryDirty = true;
@@ -3861,7 +3861,7 @@
                     saveFloraSyncQueue(pending);
                 }
             }).catch(error => {
-                console.error('Could not sync personal plant library:', error);
+                console.error('Could not sync personal plant library:');
                 const pending = getFloraSyncQueue();
                 pending.userId = currentUser.id;
                 pending.plantLibraryDirty = true;
@@ -4598,7 +4598,7 @@
                 }
             } catch (err) {
                 if (!currentUser || currentUser.id !== requestedUserId || supabaseClient !== requestedClient) return;
-                console.error('Failed to load growing locations from cloud:', err);
+                console.error('Failed to load growing locations from cloud:');
                 updateSyncBadge('local', 'Location Sync Failed');
                 alert('Could not load your growing locations from the cloud. Your device copy is still available. Check the user_plant_locations table and its access policies in Supabase.');
             }
@@ -4633,7 +4633,7 @@
                 saveFloraSyncQueue(queue);
                 return true;
             } catch (err) {
-                console.error('Failed to save growing locations to cloud:', err);
+                console.error('Failed to save growing locations to cloud:');
                 if (currentUser && currentUser.id === requestedUserId && supabaseClient === requestedClient) {
                     updateSyncBadge('local', 'Location Sync Failed');
                     alert('Your location list is saved on this device, but cloud sync failed: ' + (err.message || 'Unknown Supabase error') + '.');
@@ -4763,7 +4763,7 @@
                 updateSyncBadge(saved ? 'cloud' : 'local', saved ? 'Cloud Synced' : 'Saved Locally');
                 renderPlantLocationControls();
             } catch (error) {
-                console.error('Could not resolve outdoor postcode:', error);
+                console.error('Could not resolve outdoor postcode:');
                 alert('That postcode could not be looked up. Check it and try again.');
                 renderPlantLocationControls();
             }
@@ -5330,7 +5330,7 @@
                     closePlantLocationDetailsModal();
                     syncPendingFloraChanges();
                 } catch (error) {
-                    console.error('Could not save location equipment selections', error);
+                    console.error('Could not save location equipment selections');
                     alert('Unable to save these location details. Please try again.');
                 }
             });
@@ -5637,7 +5637,7 @@
                 saveLocalPlantsForCurrentUser(plants);
                 image.src = freshUrl;
             } catch (error) {
-                console.error('Could not refresh plant card photo:', error);
+                console.error('Could not refresh plant card photo:');
                 image.outerHTML = '<div class="w-full h-full flex items-center justify-center text-slate-300"><img src="./Leaf-Stamp-Logo-Dark-Green.png" alt="" aria-hidden="true" class="w-full h-full object-contain" /></div>';
             }
         }
@@ -5662,7 +5662,7 @@
                 try {
                     savedDetails = JSON.parse(getFloraAccountItem('flora_plant_location_details') || '{}') || {};
                 } catch (error) {
-                    console.warn('Could not read saved plant location details; rendering plant cards without them.', error);
+                    console.warn('Could not read saved plant location details; rendering plant cards without them.');
                 }
                 const sharedLocationDetails = String(locationDetails[plantLocation] || savedDetails[plantLocation] || '');
                 const feedReminderLog = (Array.isArray(p.logs) ? p.logs : [])
@@ -5896,7 +5896,7 @@
                 try {
                     await outdoorWeatherRequests[location];
                 } catch (error) {
-                    console.warn('Could not load postcode weather for ' + location + ':', error);
+                    console.warn('Could not load postcode weather for ');
                     panel.textContent = 'Postcode weather unavailable';
                     panel.title = 'Check the postcode saved for this outdoor location';
                 } finally {
@@ -5995,7 +5995,7 @@
                     localStorage.setItem(doneKey, '1');
                     if (newLogs.length) renderPlants();
                 } catch (error) {
-                    console.warn('Could not create weekly outdoor weather journal entries:', error);
+                    console.warn('Could not create weekly outdoor weather journal entries:');
                 } finally {
                     weeklyOutdoorSummaryRequest = null;
                 }
@@ -6028,7 +6028,7 @@
                 goveeReadingCache = result.data; goveeReadingFetchedAt = Date.now(); showGoveeReading(result.data);
             })();
             try { await goveeReadingRequest; } catch (error) {
-                console.error('Govee sensor request failed:', error);
+                console.error('Govee sensor request failed:');
                 let detail = error.message || 'Please try again.';
                 // Supabase wraps non-2xx Edge Function responses; read its response body for the real cause.
                 try {
@@ -6605,7 +6605,7 @@
                 }
                 if (value && openScannedPlantCode(value, 'QR code')) return;
             } catch (err) {
-                console.warn('QR scan frame could not be decoded:', err);
+                console.warn('QR scan frame could not be decoded:');
             }
             if (activeQrStream) activeQrFrame = requestAnimationFrame(scanQrFrame);
         }
@@ -7009,7 +7009,7 @@
                 return currentUser?.id === requestedUserId && supabaseClient === requestedClient;
             } catch (error) {
                 if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return false;
-                console.error('Could not save feed reminder:', error);
+                console.error('Could not save feed reminder:');
                 alert('Your journal entry was saved, but the email reminder could not be updated: ' + (error.message || error));
                 return false;
             }
@@ -7761,7 +7761,7 @@
                     }
                 }
             } catch (error) {
-                console.warn('Weekly outdoor rainfall could not be recorded:', error);
+                console.warn('Weekly outdoor rainfall could not be recorded:');
             }
         }
 
@@ -8039,7 +8039,7 @@
                 ? '<img src="' + escapeHtml(journalPlantPhotoUrl) + '" alt="' + escapeHtml(p.name) + ' plant photo" class="w-full h-full object-cover rounded-xl">'
                 : '<div class="w-full h-full flex items-center justify-center text-slate-300"><img src="./Leaf-Stamp-Logo-Dark-Green.png" alt="" aria-hidden="true" class="w-full h-full object-contain" /></div>';
             // Open the journal even if an optional nutrient UI control is unavailable.
-            try { toggleNutrientLibraryView(); toggleGerminationSection(); } catch (error) { console.warn('Journal controls could not be refreshed:', error); }
+            try { toggleNutrientLibraryView(); toggleGerminationSection(); } catch (error) { console.warn('Journal controls could not be refreshed:'); }
             // Move the actual Add Plant picker nodes into the journal. These are
             // the same controls, not copies or journal-specific replacements.
             if (typeof window.refreshJournalGrowingPickers === 'function') {
@@ -8061,7 +8061,7 @@
                 .filter(location => locationTypes[location] === 'outdoor')
                 .map(location => recordWeeklyOutdoorRainfall(location)))
                 .then(results => results.forEach(result => {
-                    if (result.status === 'rejected') console.warn('Outdoor rainfall log skipped:', result.reason);
+                    if (result.status === 'rejected') console.warn('Outdoor rainfall log skipped:');
                 }));
         }
 
@@ -8111,7 +8111,7 @@
                     copiedLogs.push(copiedLog);
                 }
             } catch (error) {
-                console.error('Could not copy all journal entries and photos:', error);
+                console.error('Could not copy all journal entries and photos:');
                 alert('The journal could not be duplicated because one or more photos could not be copied. The original journal has not been changed. Please try again.');
                 return;
             }
@@ -8858,7 +8858,7 @@
                 renderPlants();
                 closeJournalPlantIconModal();
             } catch (error) {
-                console.error('Could not save plant photo crop:', error);
+                console.error('Could not save plant photo crop:');
                 alert('The plant photo could not be saved: ' + (error && error.message ? error.message : 'Please try again.'));
             }
         }
@@ -8915,7 +8915,7 @@
                 renderPlants();
                 closeJournalPlantIconModal();
             } catch (error) {
-                console.error('Could not remove plant journal photo:', error);
+                console.error('Could not remove plant journal photo:');
                 alert('The plant photo could not be removed: ' + (error && error.message ? error.message : 'Please try again.'));
             }
         }
@@ -8955,7 +8955,7 @@
                 renderJournalLogs(plant);
                 renderPlants();
             } catch (error) {
-                console.error('Could not delete journal photo:', error);
+                console.error('Could not delete journal photo:');
                 alert('The photo could not be fully deleted from cloud storage. Please try again.');
             }
         }
@@ -9496,7 +9496,7 @@
                     alert('These photos will be saved on this device only. Sign in to your GROnote account to sync them across devices.');
                 }
             } catch (error) {
-                console.error('Journal photo processing/upload failed at stage "' + photoFailureStage + '":', error);
+                console.error('Journal photo processing/upload failed at stage "');
                 if (!navigator.onLine && supabaseClient && currentUser) {
                     photoPaths = [];
                     markFloraSyncPending();
