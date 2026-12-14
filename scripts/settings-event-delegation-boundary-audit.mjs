@@ -37,7 +37,7 @@ assert.ok(source.includes("target.matches('[data-gr-settings-keydown=\"add-locat
   source.includes("if (event.key !== 'Enter') return;") &&
   source.includes('event.preventDefault();'),
   'Add-location keyboard handling must be scoped to the Enter key.');
-assert.ok(source.includes("target.closest('details#plant-medium-dropdown, details#plant-setup-dropdown')") &&
+assert.ok(source.includes("control.closest('details#plant-medium-dropdown, details#plant-setup-dropdown')") &&
   source.includes('if (details) details.open = false;'),
   'Growing-picker close action must resolve only the known picker details elements.');
 assert.doesNotMatch(source, /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write|eval\s*\(/,
