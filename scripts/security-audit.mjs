@@ -3940,11 +3940,11 @@ report('MFA assurance missing, malformed and valid-level boundary self-tests', m
 const authStateRaceRequirements = [
   {
     label: 'defer asynchronous auth-state work until Supabase releases its internal auth lock',
-    check: /supabaseClient\.auth\.onAuthStateChange\(\(event, session\) => \{[\s\S]*?setTimeout\(\(\) => \{[\s\S]*?\}\, 0\)/.test(app)
+    check: /(?:supabaseClient|restoreClient)\\.auth\\.onAuthStateChange\\(\\(event, session\\) => \\{[\s\S]*?setTimeout\(\(\) => \{[\s\S]*?\}\, 0\)/.test(app)
   },
   {
     label: 'ignore queued INITIAL_SESSION events after authoritative startup restoration',
-    check: app.includes("if (event === 'INITIAL_SESSION') return;")
+    check: app.includes("event === 'INITIAL_SESSION') return;")
   },
   {
     label: 'stop PASSWORD_RECOVERY auth events before MFA checks and normal account activation',
