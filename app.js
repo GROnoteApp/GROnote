@@ -4506,15 +4506,27 @@
                 : (filterSelect ? filterSelect.value : '');
             if (plantSelect) {
                 const selected = selectedLocation || plantSelect.value || '';
-                plantSelect.innerHTML = '<option value="">Choose a location</option>' + plantLocations.map(location =>
-                    '<option value="' + escapeHtml(location) + '">' + escapeHtml(location) + '</option>'
-                ).join('');
+                const options = [document.createElement('option'), ...plantLocations.map(location => {
+                    const option = document.createElement('option');
+                    option.value = location;
+                    option.textContent = location;
+                    return option;
+                })];
+                options[0].value = '';
+                options[0].textContent = 'Choose a location';
+                plantSelect.replaceChildren(...options);
                 plantSelect.value = plantLocations.includes(selected) ? selected : '';
             }
             if (filterSelect) {
-                filterSelect.innerHTML = '<option value="">All locations</option>' + plantLocations.map(location =>
-                    '<option value="' + escapeHtml(location) + '">' + escapeHtml(location) + '</option>'
-                ).join('');
+                const options = [document.createElement('option'), ...plantLocations.map(location => {
+                    const option = document.createElement('option');
+                    option.value = location;
+                    option.textContent = location;
+                    return option;
+                })];
+                options[0].value = '';
+                options[0].textContent = 'All locations';
+                filterSelect.replaceChildren(...options);
                 const availableLocations = [...new Set([
                     ...(Array.isArray(plantLocations) ? plantLocations : []),
                     ...plants.map(plant => plant.location).filter(Boolean)
@@ -4526,16 +4538,20 @@
             if (locationTabs) {
                 const activeLocation = window.groSelectedPlantLocation || (filterSelect ? filterSelect.value : '');
                 const tabClass = 'location-filter-tab inline-flex flex-shrink-0 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors';
-                locationTabs.innerHTML = [
+                const locationItems = [
                     { value: '', label: 'All' },
                     ...plantLocations.map(location => String(location || '').trim()).filter(Boolean).map(location => ({ value: location, label: location }))
-                ].map(item => {
+                ];
+                locationTabs.replaceChildren(...locationItems.map(item => {
                     const active = item.value === activeLocation;
-                    return '<button type="button" class="' + tabClass + (active ? ' is-active' : '') +
-                        '" aria-pressed="' + (active ? 'true' : 'false') +
-                        '" data-location-filter="' + escapeHtml(item.value) + '">' +
-                        escapeHtml(item.label) + '</button>';
-                }).join('');
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = tabClass + (active ? ' is-active' : '');
+                    button.setAttribute('aria-pressed', String(active));
+                    button.dataset.locationFilter = item.value;
+                    button.textContent = item.label;
+                    return button;
+                }));
             }
             if (settingsList && settingsList.dataset.locationSettingsActionsBound !== 'true') {
                 settingsList.dataset.locationSettingsActionsBound = 'true';
