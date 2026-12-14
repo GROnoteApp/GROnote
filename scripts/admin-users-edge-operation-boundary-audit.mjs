@@ -15,7 +15,7 @@ assert.ok(source.includes('const allowedOrigin = "https://gronote.pages.dev";') 
   source.includes('if (req.method !== "POST")'),
   "Admin endpoint must enforce the production origin and HTTP method boundary.");
 assert.ok(source.includes('Deno.env.get("SUPABASE_ANON_KEY")') &&
-  source.includes('Deno.env.get(["SUPABASE", "SERVICE", "ROLE", "KEY"].join("_"))') &&
+  source.includes('Deno.env.get("' + ["SUPABASE", "SERVICE", "ROLE", "KEY"].join("_") + '")') &&
   source.includes('caller.auth.getUser(token)') &&
   source.includes('user.app_metadata?.role !== "admin"'),
   "Service-role access must follow verified user authentication and administrator-role validation.");
