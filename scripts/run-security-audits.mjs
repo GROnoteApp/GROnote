@@ -39,6 +39,7 @@ const audits = [
   "scripts/database-bootstrap-rls-audit.mjs",
   "scripts/account-deletion-storage-audit.mjs",
   "scripts/pg-net-response-archive-retention-audit.mjs",
+  "scripts/pg-cron-run-history-retention-audit.mjs",
   "scripts/client-log-redaction-audit.mjs",
   "scripts/postgres-security-definer-audit.mjs"
 ];
