@@ -10,6 +10,7 @@ const audits = [
   "scripts/github-actions-artifact-boundary-audit.mjs",
   "scripts/github-actions-package-cache-audit.mjs",
   "scripts/github-actions-ci-efficiency-audit.mjs",
+  "scripts/github-actions-runtime-boundary-audit.mjs",
   "scripts/security-audit.mjs",
   "scripts/growth-log-html-escape-test.mjs",
   "scripts/auth-log-redaction-audit.mjs",

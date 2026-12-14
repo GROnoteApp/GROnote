@@ -4,7 +4,10 @@ module.exports = {
     './index.html',
     './app.js',
     './**/*.html',
-    './**/*.js'
+    './**/*.js',
+    '!./node_modules/**',
+    '!./dist/**',
+    '!./.git/**'
   ],
   darkMode: 'class',
   theme: {
