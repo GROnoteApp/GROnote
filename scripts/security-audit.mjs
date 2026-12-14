@@ -4282,9 +4282,17 @@ const passwordDataHandlingRequirements = [
     check: /async function handleSupabaseChangePassword\(\)[\s\S]*?supabaseClient\.auth\.updateUser\(\{ password: newPassword \}\)/.test(app)
   },
   {
+    label: 'keep password-recovery callbacks out of normal session restoration, MFA gating and garden activation',
+    check: /const isPasswordRecoveryCallback =\s*!isFloraInviteFlow &&\s*new URLSearchParams\(window\.location\.search\)\.get\('password-recovery'\) === '1';[\s\S]*?if \(isPasswordRecoveryCallback\) \{[\s\S]*?await completeSupabasePasswordRecovery\(\);[\s\S]*?return;\s*\}[\s\S]*?if \(session\?\.user && !isFloraInviteFlow\)/.test(app)
+  },
+  {
+    label: 'sign out the recovery session and clear account state after a successful password update',
+    check: /async function completeSupabasePasswordRecovery\(\)[\s\S]*?auth\.updateUser\(\{ password: newPassword \}\)[\s\S]*?auth\.signOut\(\{ scope: 'local' \}\)[\s\S]*?resetFloraAccountStateForSignedOut\(\)[\s\S]*?updateAuthUI\(false\)/.test(app)
+  },
+  {
     label: 'submit password recovery through Supabase Auth and use the verified recovery session to update the password',
     check: app.includes('supabaseClient.auth.resetPasswordForEmail(email, { redirectTo })') &&
-      app.includes('supabaseClient.auth.updateUser({ password })')
+      app.includes('supabaseClient.auth.updateUser({ password: newPassword })')
   },
   {
     label: 'send email-login passwords only to Supabase Auth and username-login passwords only to the username-login function',
