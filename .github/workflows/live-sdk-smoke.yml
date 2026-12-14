@@ -76,7 +76,7 @@ jobs:
           }
           NODE
       - name: Diagnose upstream SDK CDN responses
-        if: always()
+        if: failure()
         run: |
           node --input-type=module <<'NODE'
           const maxDiagnosticBytes = 1024 * 1024;
