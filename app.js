@@ -1489,10 +1489,9 @@
                             (async () => {
                         // Ignore INITIAL_SESSION: startup restoration owns the initial snapshot.
                         if (supabaseClient !== restoreClient || event === 'INITIAL_SESSION') return;
-                        // Fresh sign-in and its MFA challenge are owned by handleSupabaseLogin.
-                        // Processing the same session here can race the MFA gate and leave the
-                        // login button waiting on overlapping auth-state work.
-                        if (floraExplicitLoginInProgress) return;
+                        // The MFA gate is keyed to the authenticated user and Supabase session.
+                        // A SIGNED_IN event can safely share an in-flight verification with the
+                        // explicit login flow instead of bypassing this listener's security checks.
                         const restoreGeneration = ++floraAuthRestoreGeneration;
                         const restoringUserId = session?.user?.id || null;
                         if (event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow) {
