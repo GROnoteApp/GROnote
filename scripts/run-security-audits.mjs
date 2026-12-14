@@ -63,13 +63,15 @@ await Promise.all(Array.from({ length: concurrency }, () => worker()));
 
 let failures = 0;
 for (const result of results) {
-  console.log("\\n--- " + result.script + " (" + (result.code === 0 ? "PASS" : "FAIL") + ") ---");
-  if (result.stdout.trim()) process.stdout.write(result.stdout.endsWith("\\n") ? result.stdout : result.stdout + "\\n");
-  if (result.stderr.trim()) process.stderr.write(result.stderr.endsWith("\\n") ? result.stderr : result.stderr + "\\n");
+  console.log();
+  console.log("--- " + result.script + " (" + (result.code === 0 ? "PASS" : "FAIL") + ") ---");
+  if (result.stdout.trim()) process.stdout.write(result.stdout.endsWith(String.fromCharCode(10)) ? result.stdout : result.stdout + String.fromCharCode(10));
+  if (result.stderr.trim()) process.stderr.write(result.stderr.endsWith(String.fromCharCode(10)) ? result.stderr : result.stderr + String.fromCharCode(10));
   if (result.code !== 0) failures++;
 }
 
-console.log("\\nSecurity audit batch: " + (audits.length - failures) + "/" + audits.length + " passed.");
+console.log();
+console.log("Security audit batch: " + (audits.length - failures) + "/" + audits.length + " passed.");
 if (failures) {
   console.error(failures + " security audit(s) failed.");
   process.exitCode = 1;
