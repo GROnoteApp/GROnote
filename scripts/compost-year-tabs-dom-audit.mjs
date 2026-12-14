@@ -19,6 +19,6 @@ for (const requirement of [
   "button.setAttribute('aria-pressed', String(active))",
   "button.className = tabClass + (active ? ' is-active' : '')"
 ]) assert.ok(source.includes(requirement), 'Missing compost year tab DOM requirement: ' + requirement);
-assert.ok(source.includes("filterButton.dataset.archiveYear"));
-assert.ok(source.includes("setPlantArchiveYear(filterButton.dataset.archiveYear)"));
+assert.ok(app.includes("filterButton.dataset.archiveYear"));
+assert.ok(app.includes("setPlantArchiveYear(filterButton.dataset.archiveYear)"));
 console.log('Compost year filter DOM rendering audit passed.');
