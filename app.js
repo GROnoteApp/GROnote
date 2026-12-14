@@ -1830,30 +1830,87 @@
                 adminContext = adminContext || captureFloraAdminContext();
                 assertFloraAdminContext(adminContext);
                 const list = document.getElementById('flora-admin-users');
-                if (list) list.innerHTML = '<p class="text-xs text-slate-500">Loading accounts…</p>';
+                if (list) {
+                    const loading = document.createElement('p');
+                    loading.className = 'text-xs text-slate-500';
+                    loading.textContent = 'Loading accounts…';
+                    list.replaceChildren(loading);
+                }
                 setFloraAdminStatus('Loading accounts…');
                 const result = await callFloraAdmin('list', {}, adminContext);
                 assertFloraAdminContext(adminContext);
-                const users = result.users || [];
+                const users = Array.isArray(result.users) ? result.users : [];
                 if (!list || !adminContext.isCurrent()) return;
-                if (!users.length) list.innerHTML = '<p class="text-xs text-slate-500">No accounts found.</p>';
-                else list.innerHTML = users.map(user => {
-                    const email = escapeFloraAdminText(user.email || '(no email)');
-                    const username = escapeFloraAdminText(user.username || 'Not set');
-                    const safeUserId = escapeFloraAdminText(user.id || '');
-                    const safeUserEmail = escapeFloraAdminText(user.email || '');
-                    const status = user.disabled ? 'Disabled' : (user.registration_pending ? 'Registration not completed' : 'Active');
-                    const statusClass = user.disabled ? 'text-slate-500' : (user.registration_pending ? 'text-amber-700' : 'text-[#31583b]');
-                    const action = user.disabled ? 'enable' : 'disable';
-                    const button = user.role === 'admin' ? '' : `<div class="flex flex-wrap gap-2"><button type="button" data-flora-admin-action="status" data-user-id="${safeUserId}" data-status-action="${action}" class="rounded-lg border border-[#d9ddcf] bg-[#e4eadf] px-3 py-1.5 text-xs font-semibold text-[#294b34]">${user.disabled ? 'Re-enable' : 'Disable'}</button><button type="button" data-flora-admin-action="delete" data-user-id="${safeUserId}" data-user-email="${safeUserEmail}" class="rounded-lg border border-[#d9ddcf] bg-[#fffef9] px-3 py-1.5 text-xs font-semibold text-[#81334f]">Delete account</button></div>`;
-                    return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-[#d9ddcf] bg-[#fffef9] p-3"><div class="min-w-0"><p class="break-all text-xs font-semibold text-[#294b34]">${email}</p><p class="text-[11px] text-[#526653]">Username: <span class="font-semibold text-slate-700">${username}</span></p><p class="text-[11px] text-slate-500">${user.role === 'admin' ? 'Administrator' : 'Gardener'}</p><p class="text-[11px] font-semibold ${statusClass}">${status}</p></div>${button}</div>`;
-                }).join('');
+                if (!users.length) {
+                    const empty = document.createElement('p');
+                    empty.className = 'text-xs text-slate-500';
+                    empty.textContent = 'No accounts found.';
+                    list.replaceChildren(empty);
+                } else {
+                    const rows = users.map(user => {
+                        const row = document.createElement('div');
+                        row.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-[#d9ddcf] bg-[#fffef9] p-3';
+
+                        const details = document.createElement('div');
+                        details.className = 'min-w-0';
+
+                        const email = document.createElement('p');
+                        email.className = 'break-all text-xs font-semibold text-[#294b34]';
+                        email.textContent = user.email || '(no email)';
+
+                        const usernameLine = document.createElement('p');
+                        usernameLine.className = 'text-[11px] text-[#526653]';
+                        usernameLine.append(document.createTextNode('Username: '));
+                        const username = document.createElement('span');
+                        username.className = 'font-semibold text-slate-700';
+                        username.textContent = user.username || 'Not set';
+                        usernameLine.append(username);
+
+                        const role = document.createElement('p');
+                        role.className = 'text-[11px] text-slate-500';
+                        role.textContent = user.role === 'admin' ? 'Administrator' : 'Gardener';
+
+                        const status = document.createElement('p');
+                        status.className = 'text-[11px] font-semibold ' +
+                            (user.disabled ? 'text-slate-500' : (user.registration_pending ? 'text-amber-700' : 'text-[#31583b]'));
+                        status.textContent = user.disabled ? 'Disabled' : (user.registration_pending ? 'Registration not completed' : 'Active');
+
+                        details.append(email, usernameLine, role, status);
+                        row.append(details);
+
+                        if (user.role !== 'admin') {
+                            const actions = document.createElement('div');
+                            actions.className = 'flex flex-wrap gap-2';
+
+                            const statusButton = document.createElement('button');
+                            statusButton.type = 'button';
+                            statusButton.dataset.floraAdminAction = 'status';
+                            statusButton.dataset.userId = String(user.id || '');
+                            statusButton.dataset.statusAction = user.disabled ? 'enable' : 'disable';
+                            statusButton.className = 'rounded-lg border border-[#d9ddcf] bg-[#e4eadf] px-3 py-1.5 text-xs font-semibold text-[#294b34]';
+                            statusButton.textContent = user.disabled ? 'Re-enable' : 'Disable';
+
+                            const deleteButton = document.createElement('button');
+                            deleteButton.type = 'button';
+                            deleteButton.dataset.floraAdminAction = 'delete';
+                            deleteButton.dataset.userId = String(user.id || '');
+                            deleteButton.dataset.userEmail = String(user.email || '');
+                            deleteButton.className = 'rounded-lg border border-[#d9ddcf] bg-[#fffef9] px-3 py-1.5 text-xs font-semibold text-[#81334f]';
+                            deleteButton.textContent = 'Delete account';
+
+                            actions.append(statusButton, deleteButton);
+                            row.append(actions);
+                        }
+                        return row;
+                    });
+                    list.replaceChildren(...rows);
+                }
                 assertFloraAdminContext(adminContext);
                 setFloraAdminStatus(`${users.length} account(s) loaded.`);
             } catch (error) {
                 if (!adminContext || !adminContext.isCurrent()) return;
                 const list = document.getElementById('flora-admin-users');
-                if (list) list.innerHTML = '';
+                if (list) list.replaceChildren();
                 setFloraAdminStatus(error.message || 'Could not load accounts.', true);
             }
         }

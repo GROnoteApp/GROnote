@@ -364,9 +364,11 @@ const adminUserRenderer = adminUserRendererStart >= 0 && adminUserRendererEnd > 
   ? app.slice(adminUserRendererStart, adminUserRendererEnd)
   : '';
 if (!adminUserRenderer || adminUserRenderer.includes('onclick=') ||
-    !adminUserRenderer.includes('data-flora-admin-action="status"') ||
-    !adminUserRenderer.includes('data-flora-admin-action="delete"')) {
-  failures.push('Admin account controls must use escaped data attributes instead of inline event handlers.');
+    !adminUserRenderer.includes("statusButton.dataset.floraAdminAction = 'status'") ||
+    !adminUserRenderer.includes("deleteButton.dataset.floraAdminAction = 'delete'") ||
+    !adminUserRenderer.includes("statusButton.dataset.userId = String(user.id || '')") ||
+    !adminUserRenderer.includes("deleteButton.dataset.userId = String(user.id || '')")) {
+  failures.push('Admin account controls must use DOM dataset properties instead of inline event handlers or HTML interpolation.');
 }
 if (!app.includes("const control = event.target?.closest?.('#flora-admin-users [data-flora-admin-action]');") ||
     !app.includes("if (statusAction !== 'disable' && statusAction !== 'enable') return;") ||
@@ -4079,11 +4081,14 @@ const userContentHtmlRequirements = [
       app.includes("escapeHtml(reminderLabel)")
   },
   {
-    label: 'escape administrator email, username and user identifiers before rendering account rows',
-    check: app.includes('const email = escapeFloraAdminText(user.email ||') &&
-      app.includes('const username = escapeFloraAdminText(user.username ||') &&
-      app.includes("const safeUserId = escapeFloraAdminText(user.id || '')") &&
-      app.includes("const safeUserEmail = escapeFloraAdminText(user.email || '')")
+    label: 'render administrator account values as text and action identifiers through DOM dataset properties',
+    check: adminUserRenderer.includes('email.textContent = user.email ||') &&
+      adminUserRenderer.includes('username.textContent = user.username ||') &&
+      adminUserRenderer.includes("statusButton.dataset.userId = String(user.id || '')") &&
+      adminUserRenderer.includes("deleteButton.dataset.userId = String(user.id || '')") &&
+      adminUserRenderer.includes("deleteButton.dataset.userEmail = String(user.email || '')") &&
+      adminUserRenderer.includes('list.replaceChildren(...rows)') &&
+      !/\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.write/.test(adminUserRenderer)
   },
   {
     label: 'build growing-location options and filter tabs with safe DOM APIs and textContent',
