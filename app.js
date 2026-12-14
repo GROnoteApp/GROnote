@@ -1466,107 +1466,111 @@
                     }
                 }
 
-                // Listen for auth state changes
-                supabaseClient.auth.onAuthStateChange((event, session) => {
-                    // Supabase holds its internal auth lock while this callback runs.
-                    // Defer all async auth work so MFA challenge/verification and sign-out
-                    // calls cannot deadlock the SIGNED_IN event that is completing login.
-                    setTimeout(() => {
-                        (async () => {
-                    // checkSupabaseSession() has already read and restored the authoritative
-                    // session before this listener is registered. Ignore INITIAL_SESSION
-                    // unconditionally: the SDK's queued initial event can be stale (for
-                    // example, signed-out) if a user signs in while startup is finishing.
-                    // Processing that stale event would immediately hide the signed-in app.
-                    if (event === 'INITIAL_SESSION') return;
-                    // Fresh sign-in and its MFA challenge are owned by handleSupabaseLogin.
-                    // Processing the same session here can race the MFA gate and leave the
-                    // login button waiting on overlapping auth-state work.
-                    if (floraExplicitLoginInProgress && session?.user) return;
-                    const restoreGeneration = ++floraAuthRestoreGeneration;
-                    const restoringUserId = session?.user?.id || null;
-                    if (event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow) {
-                        // Recovery sessions must never pass through the normal MFA/login
-                        // restoration path or activate the gardener's account in this tab.
-                        currentUser = null;
-                        stopGROnoteIdleProtection();
-                        resetFloraAccountStateForSignedOut();
-                        plants = [];
-                        renderPlants();
-                        updateAuthUI(false);
-                        updateSyncBadge('cloud', 'Password Reset');
-                        setTimeout(() => completeSupabasePasswordRecovery(), 0);
-                        return;
-                    }
-                    if (isFloraInviteFlow) {
-                        // Invite-only auth storage means this session can only belong to the invited user.
-                        // Never load gardener data until registration has completed and the normal app opens.
-                        currentUser = session?.user || null;
-                        showFloraInviteSessionState(session);
-                        return;
-                    }
-                    if (session && session.user) {
-                        if (!isGROnoteEmailVerified(session.user)) {
-                            await supabaseClient.auth.signOut({ scope: 'local' });
+
+            } finally {
+                // Always install the auth listener, including when startup restoration
+                // exits early because a newer login superseded it or getSession failed.
+                if (window.__gronoteAuthStateListenerClient !== restoreClient) {
+                    window.__gronoteAuthStateListenerClient = restoreClient;
+                    // Listen for auth state changes
+                    restoreClient.auth.onAuthStateChange((event, session) => {
+                        // Supabase holds its internal auth lock while this callback runs.
+                        // Defer all async auth work so MFA challenge/verification and sign-out
+                        // calls cannot deadlock the SIGNED_IN event that is completing login.
+                        setTimeout(() => {
+                            (async () => {
+                        // Ignore INITIAL_SESSION: startup restoration owns the initial snapshot.
+                        if (supabaseClient !== restoreClient || event === 'INITIAL_SESSION') return;
+                        // Fresh sign-in and its MFA challenge are owned by handleSupabaseLogin.
+                        // Processing the same session here can race the MFA gate and leave the
+                        // login button waiting on overlapping auth-state work.
+                        if (floraExplicitLoginInProgress && session?.user) return;
+                        const restoreGeneration = ++floraAuthRestoreGeneration;
+                        const restoringUserId = session?.user?.id || null;
+                        if (event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow) {
+                            // Recovery sessions must never pass through the normal MFA/login
+                            // restoration path or activate the gardener's account in this tab.
+                            currentUser = null;
+                            stopGROnoteIdleProtection();
+                            resetFloraAccountStateForSignedOut();
+                            plants = [];
+                            renderPlants();
+                            updateAuthUI(false);
+                            updateSyncBadge('cloud', 'Password Reset');
+                            setTimeout(() => completeSupabasePasswordRecovery(), 0);
                             return;
                         }
-                        const mfaOk = await ensureGROnoteMfaVerified();
-                        if (!mfaOk) return;
-                        // A newer sign-out, account switch or auth event may have arrived
-                        // while the MFA check was pending. Do not activate this stale session.
-                        if (restoreGeneration !== floraAuthRestoreGeneration) return;
-                        currentUser = session.user;
-                        startGROnoteIdleProtection();
-                        const emailInput = document.getElementById('setting-login-email');
-                        if (emailInput) emailInput.value = currentUser.email || '';
-                        activateFloraAccountStorage(currentUser.id);
-                    // Account activation replaces appSettings with this user's saved preferences.
-                    // Reapply scanner UI so the header pill and controls match that account.
-                    applyScannerPreference();
-                        subscribeToPlantLocationChanges();
-                            updateAuthUI(true, currentUser.email);
-                        // Navigation is handled by the explicit login flow. Auth events can
-                        // also fire when a browser tab regains focus, so they must never
-                        // change the section the gardener is currently viewing.
-                        updateSyncBadge('cloud', 'Cloud Connected');
-                        const profileTask = loadBrandingSettingsFromCloud().then(isValid => {
-                            if (isValid === false) handleInvalidRestoredSession(restoringUserId);
-                        }).catch(error => {
-                            console.warn('GROnote profile refresh failed:');
-                        });
-                        const plantsTask = fetchPlantsFromCloudOrLocal();
-                        const locationsTask = fetchPlantLocationsFromCloudOrLocal();
-                        await plantsTask;
-                        if (restoreGeneration !== floraAuthRestoreGeneration || currentUser?.id !== restoringUserId) return;
-                        localStorage.setItem('flora_last_user_id', currentUser.id);
-                        renderPlants();
-                        // Keep location reconciliation, profile enrichment and offline uploads
-                        // out of the first-render and navigation paths.
-                        void profileTask;
-                        void locationsTask.then(() => {
-                            if (restoreGeneration !== floraAuthRestoreGeneration || currentUser?.id !== restoringUserId) return;
-                            renderPlantLocationControls();
-                            renderPlants();
-                            return syncPendingFloraChanges();
-                        }).catch(error => console.warn('GROnote background location refresh failed:'));
-                    } else {
-                        stopGROnoteIdleProtection();
-                        currentUser = null;
-                        resetFloraAccountStateForSignedOut();
-                        if (plantLocationsRealtimeChannel) {
-                            supabaseClient.removeChannel(plantLocationsRealtimeChannel);
-                            plantLocationsRealtimeChannel = null;
+                        if (isFloraInviteFlow) {
+                            // Invite-only auth storage means this session can only belong to the invited user.
+                            // Never load gardener data until registration has completed and the normal app opens.
+                            currentUser = session?.user || null;
+                            showFloraInviteSessionState(session);
+                            return;
                         }
-                        // Do not leave the previous gardener's plants visible after sign-out.
-                        plants = [];
-                        localStorage.setItem('flora_plants', '[]');
-                        renderPlants();
-                        updateAuthUI(false);
-                        updateSyncBadge('cloud', 'Supabase Ready (Sign In)');
-                    }
-                        })().catch(() => console.error('GROnote auth-state processing failed.'));
-                    }, 0);
-                });
+                        if (session && session.user) {
+                            if (!isGROnoteEmailVerified(session.user)) {
+                                await supabaseClient.auth.signOut({ scope: 'local' });
+                                return;
+                            }
+                            const mfaOk = await ensureGROnoteMfaVerified(null, session);
+                            if (!mfaOk) return;
+                            // A newer sign-out, account switch or auth event may have arrived
+                            // while the MFA check was pending. Do not activate this stale session.
+                            if (restoreGeneration !== floraAuthRestoreGeneration) return;
+                            currentUser = session.user;
+                            startGROnoteIdleProtection();
+                            const emailInput = document.getElementById('setting-login-email');
+                            if (emailInput) emailInput.value = currentUser.email || '';
+                            activateFloraAccountStorage(currentUser.id);
+                        // Account activation replaces appSettings with this user's saved preferences.
+                        // Reapply scanner UI so the header pill and controls match that account.
+                        applyScannerPreference();
+                            subscribeToPlantLocationChanges();
+                                updateAuthUI(true, currentUser.email);
+                            // Navigation is handled by the explicit login flow. Auth events can
+                            // also fire when a browser tab regains focus, so they must never
+                            // change the section the gardener is currently viewing.
+                            updateSyncBadge('cloud', 'Cloud Connected');
+                            const profileTask = loadBrandingSettingsFromCloud().then(isValid => {
+                                if (isValid === false) handleInvalidRestoredSession(restoringUserId);
+                            }).catch(error => {
+                                console.warn('GROnote profile refresh failed:');
+                            });
+                            const plantsTask = fetchPlantsFromCloudOrLocal();
+                            const locationsTask = fetchPlantLocationsFromCloudOrLocal();
+                            await plantsTask;
+                            if (restoreGeneration !== floraAuthRestoreGeneration || currentUser?.id !== restoringUserId) return;
+                            localStorage.setItem('flora_last_user_id', currentUser.id);
+                            renderPlants();
+                            // Keep location reconciliation, profile enrichment and offline uploads
+                            // out of the first-render and navigation paths.
+                            void profileTask;
+                            void locationsTask.then(() => {
+                                if (restoreGeneration !== floraAuthRestoreGeneration || currentUser?.id !== restoringUserId) return;
+                                renderPlantLocationControls();
+                                renderPlants();
+                                return syncPendingFloraChanges();
+                            }).catch(error => console.warn('GROnote background location refresh failed:'));
+                        } else {
+                            stopGROnoteIdleProtection();
+                            currentUser = null;
+                            resetFloraAccountStateForSignedOut();
+                            if (plantLocationsRealtimeChannel) {
+                                supabaseClient.removeChannel(plantLocationsRealtimeChannel);
+                                plantLocationsRealtimeChannel = null;
+                            }
+                            // Do not leave the previous gardener's plants visible after sign-out.
+                            plants = [];
+                            localStorage.setItem('flora_plants', '[]');
+                            renderPlants();
+                            updateAuthUI(false);
+                            updateSyncBadge('cloud', 'Supabase Ready (Sign In)');
+                        }
+                            })().catch(() => console.error('GROnote auth-state processing failed.'));
+                        }, 0);
+                    });
+                }
+            }
             } catch (err) {
                 console.error("Session check error:");
                 // Do not leave the page-wide signed-out visibility guard in a
