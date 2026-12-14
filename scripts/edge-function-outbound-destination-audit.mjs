@@ -13,8 +13,8 @@ const entryPoints = directories
 assert.ok(entryPoints.length >= 10, "The destination audit must discover the deployed Edge Function surface.");
 
 function fetchTargets(source) {
-  return [...source.matchAll(/\\bfetch\\s*\\(\\s*(`[^`]*`|"[^"]*"|'[^']*'|[A-Za-z_$][\\w$]*)/g)]
-    .map(match => match[1]);
+  const pattern = new RegExp("\\bfetch\\s*\\(\\s*(`[^`]*`|"[^"]*"|'[^']*'|[A-Za-z_$][\\w$]*)", "g");
+  return [...source.matchAll(pattern)].map(match => match[1]);
 }
 
 function isApprovedTarget(target, source, path) {
