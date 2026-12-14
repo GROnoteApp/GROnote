@@ -439,7 +439,7 @@ const journalPhotoPreview = journalPhotoPreviewStart >= 0 && journalPhotoPreview
   ? app.slice(journalPhotoPreviewStart, journalPhotoPreviewEnd)
   : '';
 if (!journalPhotoPreview || journalPhotoPreview.includes('onclick=') ||
-    /\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.write/.test(journalPhotoPreview) ||
+    /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/.test(journalPhotoPreview) ||
     !journalPhotoPreview.includes('document.createElement(\'img\')') ||
     !journalPhotoPreview.includes('image.src = url') ||
     !journalPhotoPreview.includes('preview.replaceChildren(...previewItems)') ||
