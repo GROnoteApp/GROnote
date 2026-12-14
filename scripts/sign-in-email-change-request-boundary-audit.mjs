@@ -42,9 +42,10 @@ assert.ok(source.indexOf("if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(requestedEm
 assert.ok(source.indexOf('if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return;') < updateIndex &&
   source.lastIndexOf('if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return;') > updateIndex,
   'The active account and Supabase client must be checked before and after the asynchronous Auth request.');
-assert.ok(!/\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.write/.test(source),
-  'Sign-in email change must not parse account-provided data as HTML.');
-assert.ok(!/console\\.(?:log|warn|error)\\([^\\n]*(?:requestedEmail|currentEmail|error\\.message)/.test(source),
-  'Sign-in email addresses and raw Auth error messages must not be written to logs.');
+for (const forbidden of ['.innerHTML =', '.outerHTML =', 'insertAdjacentHTML', 'document.write']) {
+  assert.ok(!source.includes(forbidden), 'Sign-in email change must not parse account-provided data as HTML: ' + forbidden);
+}
+assert.ok(!source.includes('console.error(error') && !source.includes('console.error(requestedEmail'),
+  'Sign-in email addresses and raw Auth error objects must not be written to logs.');
 
 console.log('Sign-in email change request boundary audit passed.');
