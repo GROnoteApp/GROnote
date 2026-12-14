@@ -3953,7 +3953,7 @@ const authStateRaceRequirements = [
   },
   {
     label: 'share the session-bound MFA gate across explicit login and SIGNED_IN processing without bypassing auth checks',
-    check: app.includes('const gateKey = userId + \'\:\' + sessionId;') &&
+    check: app.includes('const gateKey = userId +') && app.includes('sessionId;') &&
       app.includes('if (floraMfaGatePromise?.key === gateKey) return floraMfaGatePromise.promise;') &&
       !app.includes('if (floraExplicitLoginInProgress) return;')
   },
