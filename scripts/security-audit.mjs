@@ -459,6 +459,29 @@ if (!app.includes("const option = event.target?.closest?.('#journal-plant-locati
   failures.push('Journal location options must be handled by a delegated click listener.');
 }
 
+const plantLocationControlStart = app.indexOf('function renderPlantLocationControls(');
+const plantLocationControlEnd = app.indexOf('async function fetchPlantLocationsFromCloudOrLocal()', plantLocationControlStart);
+const plantLocationControlSource = plantLocationControlStart >= 0 && plantLocationControlEnd > plantLocationControlStart
+  ? app.slice(plantLocationControlStart, plantLocationControlEnd)
+  : '';
+for (const [label, selector, placeholder] of [
+  ['plant location selector', 'plantSelect.replaceChildren(...options);', 'Choose a location'],
+  ['plant location filter', 'filterSelect.replaceChildren(...options);', 'All locations']
+]) {
+  if (!plantLocationControlSource.includes(selector) ||
+      !plantLocationControlSource.includes('option.textContent = location;') ||
+      !plantLocationControlSource.includes("options[0].textContent = '" + placeholder + "';") ||
+      plantLocationControlSource.includes(label === 'plant location selector' ? 'plantSelect.innerHTML' : 'filterSelect.innerHTML')) {
+    failures.push(label + ' options must be built with DOM option elements and textContent.');
+  }
+}
+if (!plantLocationControlSource.includes('locationTabs.replaceChildren(...locationItems.map(item => {') ||
+    !plantLocationControlSource.includes('button.dataset.locationFilter = item.value;') ||
+    !plantLocationControlSource.includes('button.textContent = item.label;') ||
+    plantLocationControlSource.includes('locationTabs.innerHTML')) {
+  failures.push('Plant location filter tabs must be built with DOM buttons, data properties and textContent.');
+}
+
 const plantCardRendererStart = app.indexOf('const cardMarkup =');
 const plantCardRendererEnd = app.indexOf('// The Compost bin is grouped', plantCardRendererStart);
 const plantCardRenderer = plantCardRendererStart >= 0 && plantCardRendererEnd > plantCardRendererStart
@@ -4063,9 +4086,15 @@ const userContentHtmlRequirements = [
       app.includes("const safeUserEmail = escapeFloraAdminText(user.email || '')")
   },
   {
-    label: 'escape growing-location names in option values, labels and data attributes',
-    check: app.includes("'<option value=\"' + escapeHtml(location) + '\">' + escapeHtml(location) + '</option>'") &&
-      app.includes("'\" data-location-filter=\"' + escapeHtml(item.value) + '\">' +")
+    label: 'build growing-location options and filter tabs with safe DOM APIs and textContent',
+    check: plantLocationControlSource.includes('plantSelect.replaceChildren(...options);') &&
+      plantLocationControlSource.includes('filterSelect.replaceChildren(...options);') &&
+      plantLocationControlSource.includes('locationTabs.replaceChildren(...locationItems.map(item => {') &&
+      plantLocationControlSource.includes('option.textContent = location;') &&
+      plantLocationControlSource.includes('button.textContent = item.label;') &&
+      !plantLocationControlSource.includes('plantSelect.innerHTML') &&
+      !plantLocationControlSource.includes('filterSelect.innerHTML') &&
+      !plantLocationControlSource.includes('locationTabs.innerHTML')
   },
   {
     label: 'escape Govee connection error details before inserting them into HTML',
