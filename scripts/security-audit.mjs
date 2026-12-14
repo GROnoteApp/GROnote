@@ -417,6 +417,21 @@ if (!locationSettingsBlock.includes("settingsList.addEventListener('change'") ||
     !locationSettingsBlock.includes('void toggleOutdoorPostcodeLock(location)')) {
   failures.push('Growing Location settings actions must use validated delegated handlers.');
 }
+const locationAddedPopupStart = app.indexOf('function showPlantLocationAddedPopup(locationName)');
+const locationAddedPopupEnd = app.indexOf('async function addPlantLocation()', locationAddedPopupStart);
+const locationAddedPopup = locationAddedPopupStart >= 0 && locationAddedPopupEnd > locationAddedPopupStart
+  ? app.slice(locationAddedPopupStart, locationAddedPopupEnd)
+  : '';
+if (!locationAddedPopup ||
+    /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/.test(locationAddedPopup) ||
+    !locationAddedPopup.includes('message.textContent =') ||
+    !locationAddedPopup.includes("dialog.setAttribute('role', 'dialog')") ||
+    !locationAddedPopup.includes("doneButton.setAttribute('data-location-popup-close', '')") ||
+    !locationAddedPopup.includes("overlay.addEventListener('click'") ||
+    !locationAddedPopup.includes("event.key === 'Escape'")) {
+  failures.push('Location-added confirmation must use safe DOM construction and preserve accessible close behaviour.');
+}
+
 const multisowRendererStart = app.indexOf('function renderMultisowContainerRows(plant)');
 const multisowRendererEnd = app.indexOf('function toggleGerminationSection()', multisowRendererStart);
 const multisowRenderer = multisowRendererStart >= 0 && multisowRendererEnd > multisowRendererStart
