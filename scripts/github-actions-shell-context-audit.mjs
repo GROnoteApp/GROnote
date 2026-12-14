@@ -53,10 +53,12 @@ const fixture = [
   "    run: echo \"$REF\""
 ].join("\n");
 const fixtureScripts = extractRunScripts(fixture);
-assert.equal(fixtureScripts.length, 3, "Run-script extraction must detect block and inline commands.");
-assert.equal(findUnsafeExpressions(fixtureScripts[0]).length, 0);
-assert.equal(findUnsafeExpressions(fixtureScripts[1]).length, 1);
-assert.equal(findUnsafeExpressions(fixtureScripts[2]).length, 1);
+assert.equal(fixtureScripts.length, 4, "Run-script extraction must detect block and inline commands.");
+assert.equal(findUnsafeExpressions(fixtureScripts[0].source).length, 0);
+assert.equal(findUnsafeExpressions(fixtureScripts[1].source).length, 1);
+assert.equal(findUnsafeExpressions(fixtureScripts[2].source).length, 1);
+assert.equal(findUnsafeExpressions(fixtureScripts[3].source).length, 0,
+  "Expressions in env mappings must not be mistaken for shell interpolation.");
 
 const workflowFiles = readdirSync(workflowRoot).filter(name => /\.ya?ml$/i.test(name)).sort();
 assert.ok(workflowFiles.length > 0, "No GitHub Actions workflow files were found.");
