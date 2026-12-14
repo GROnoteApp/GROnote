@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const config = readFileSync("supabase/config.toml", "utf8");
+const functionsRoot = "supabase/functions";
 const disabledGatewayJwt = [...config.matchAll(/^\[functions\.([a-z0-9-]+)\]\s*\r?\n\s*verify_jwt\s*=\s*false\s*$/gm)]
   .map(match => match[1])
   .sort();
