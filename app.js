@@ -4193,11 +4193,16 @@
 
             if (alphabet) {
                 const letters = [...new Set(rows.map(row => row.name.trim().charAt(0).toLocaleUpperCase()).filter(letter => /^[A-Z]$/.test(letter)))].sort();
-                alphabet.innerHTML = ['ALL', ...letters].map(letter =>
-                    '<button type="button" data-my-plant-library-letter="' + letter + '" aria-pressed="' + (myPlantLibraryLetterFilter === letter) + '" class="min-w-7 px-2 py-1 rounded-md text-xs font-semibold ' +
-                    (myPlantLibraryLetterFilter === letter ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300') + '">' +
-                    (letter === 'ALL' ? 'All' : letter) + '</button>'
-                ).join('');
+                alphabet.replaceChildren(...['ALL', ...letters].map(letter => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.dataset.myPlantLibraryLetter = letter;
+                    button.setAttribute('aria-pressed', String(myPlantLibraryLetterFilter === letter));
+                    button.className = 'min-w-7 px-2 py-1 rounded-md text-xs font-semibold ' +
+                        (myPlantLibraryLetterFilter === letter ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300');
+                    button.textContent = letter === 'ALL' ? 'All' : letter;
+                    return button;
+                }));
                 alphabet.classList.toggle('hidden', rows.length === 0);
             }
 
@@ -8029,7 +8034,15 @@
                     locationLabel.style.setProperty('color', '#294b34', 'important');
                 }
                 if (locationMenu) {
-                    locationMenu.innerHTML = plantLocations.map(location => '<button type="button" role="option" data-journal-location="' + escapeHtml(location) + '" class="block w-full text-left px-3.5 py-2.5 text-sm  dark:">' + escapeHtml(location) + '</button>').join('');
+                    locationMenu.replaceChildren(...plantLocations.map(location => {
+                        const option = document.createElement('button');
+                        option.type = 'button';
+                        option.setAttribute('role', 'option');
+                        option.dataset.journalLocation = location;
+                        option.className = 'block w-full text-left px-3.5 py-2.5 text-sm  dark:';
+                        option.textContent = location;
+                        return option;
+                    }));
                 }
                 journalLocationButton.disabled = false;
                 journalLocationButton.setAttribute('aria-expanded', 'false');
