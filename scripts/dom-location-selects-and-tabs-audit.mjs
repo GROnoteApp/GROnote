@@ -14,7 +14,7 @@ for (const [selector, placeholder] of [
   assert.ok(renderer.includes(selector), selector + ' replaces option nodes safely.');
   assert.ok(renderer.includes('option.value = location;'));
   assert.ok(renderer.includes('option.textContent = location;'));
-  assert.ok(renderer.includes('options[0].textContent = \' ' + placeholder + '\';'));
+  assert.ok(renderer.includes("options[0].textContent = '" + placeholder + "';"));
 }
 assert.ok(renderer.includes('locationTabs.replaceChildren(...locationItems.map(item => {'));
 assert.ok(renderer.includes('button.dataset.locationFilter = item.value;'));
