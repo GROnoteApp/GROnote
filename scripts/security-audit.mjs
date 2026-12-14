@@ -1430,7 +1430,7 @@ if (feedReminderOriginGuards.length !== 1) {
   failures.push('Feed reminder cron endpoint must contain exactly one browser-origin rejection guard.');
 }
 const feedReminderConfigGuard = scheduledFeedReminderSource.indexOf('if (!supabaseUrl || !serviceKey || !cronSecret || cronSecret.length < 32)');
-const feedReminderClientInit = scheduledFeedReminderSource.indexOf('createClient(supabaseUrl, serviceKey)');
+const feedReminderClientInit = scheduledFeedReminderSource.indexOf('createClient(supabaseUrl, serviceKey,');
 if (feedReminderConfigGuard < 0 || feedReminderClientInit <= feedReminderConfigGuard) {
   failures.push('Feed reminder cron endpoint must validate the Supabase URL and service credentials before client initialization.');
 }
