@@ -11,7 +11,7 @@ assert.ok(restore.indexOf("if (!restoreIsCurrent()) return;") < restore.indexOf(
 assert.match(restore, /ensureGROnoteMfaVerified\(null, session\)/);
 assert.match(restore, /finally \{[\s\S]*?__gronoteAuthStateListenerClient/);
 assert.match(restore, /restoreClient\.auth\.onAuthStateChange/);
-assert.match(restore, /supabaseClient !== restoreClient \|\| event === 'INITIAL_SESSION'/);
+assert.match(restore, /if \(supabaseClient !== restoreClient\) return;/);\nassert.doesNotMatch(restore, /event === ['\"]INITIAL_SESSION['\"]/);
 const ls = source.indexOf("async function handleSupabaseLogin()");
 const le = source.indexOf("\n        // Expose account-screen actions", ls);
 const login = source.slice(ls, le);
