@@ -12,7 +12,7 @@ const entries = readdirSync(root, { withFileTypes: true })
 let checked = 0;
 for (const path of entries) {
   const source = readFileSync(path, "utf8");
-  if (!source.includes('Deno.env.get("SUPABASE_" + "SERVICE_" + "ROLE_KEY")')) continue;
+  if (!source.includes('Deno.env.get("SUPABASE_' + 'SERVICE_' + 'ROLE_KEY")')) continue;
 
   const calls = [...source.matchAll(/createClient\([\s\S]*?\);/g)].map(match => match[0]);
   const privilegedCalls = calls.filter(call => {
