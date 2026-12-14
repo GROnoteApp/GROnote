@@ -931,15 +931,49 @@
             if (!readLastActivity()) reset();
             else scheduleExpiry();
         }
-        async function ensureGROnoteMfaVerified(onProgress = null) {
-            if (!supabaseClient) return false;
-            if (floraMfaGatePromise) return floraMfaGatePromise;
+        function getGROnoteSessionIdentity(session) {
+            const token = session?.access_token;
+            if (!token) return null;
+            try {
+                const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+                const claims = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')));
+                return claims.session_id || null;
+            } catch (_) { return null; }
+        }
+
+        async function isGROnoteMfaSessionCurrent(client, expectedUserId, expectedSessionId) {
+            if (!client || client !== supabaseClient || !expectedUserId || !expectedSessionId) return false;
+            try {
+                const { data, error } = await client.auth.getSession();
+                if (error || client !== supabaseClient) return false;
+                return data?.session?.user?.id === expectedUserId &&
+                    getGROnoteSessionIdentity(data.session) === expectedSessionId;
+            } catch (_) { return false; }
+        }
+
+        async function ensureGROnoteMfaVerified(onProgress = null, expectedSession = null) {
+            const client = supabaseClient;
+            if (!client) return false;
+            let session = expectedSession;
+            if (!session) {
+                const result = await client.auth.getSession();
+                if (result.error) throw result.error;
+                session = result.data?.session || null;
+            }
+            const userId = session?.user?.id;
+            const sessionId = getGROnoteSessionIdentity(session);
+            if (!userId || !sessionId || !(await isGROnoteMfaSessionCurrent(client, userId, sessionId))) return false;
+            const gateKey = userId + ':' + sessionId;
+            if (floraMfaGatePromise?.key === gateKey) return floraMfaGatePromise.promise;
+            if (floraMfaGatePromise?.cancel) floraMfaGatePromise.cancel();
+            let cancelActiveGate = null;
             const reportProgress = message => {
                 if (typeof onProgress === 'function') onProgress(message);
             };
-            floraMfaGatePromise = (async () => {
+            const gatePromise = (async () => {
                 reportProgress('Checking authenticator status…');
-                const assuranceResult = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+                const assuranceResult = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+                if (!(await isGROnoteMfaSessionCurrent(client, userId, sessionId))) return false;
                 if (assuranceResult.error) throw assuranceResult.error;
                 const assurance = assuranceResult.data;
                 const currentLevel = assurance?.currentLevel;
@@ -950,13 +984,15 @@
                 if (currentLevel === 'aal2' || nextLevel === 'aal1') return true;
 
                 reportProgress('Loading authenticator…');
-                const factorsResult = await supabaseClient.auth.mfa.listFactors();
+                const factorsResult = await client.auth.mfa.listFactors();
+                if (!(await isGROnoteMfaSessionCurrent(client, userId, sessionId))) return false;
                 if (factorsResult.error) throw factorsResult.error;
                 const factor = (factorsResult.data?.totp || []).find(item => item.status === 'verified');
                 if (!factor) throw new Error('A verified authenticator is required for this account. Please contact GROnote support.');
 
                 reportProgress('Preparing verification code…');
-                const challenge = await supabaseClient.auth.mfa.challenge({ factorId: factor.id });
+                const challenge = await client.auth.mfa.challenge({ factorId: factor.id });
+                if (!(await isGROnoteMfaSessionCurrent(client, userId, sessionId))) return false;
                 if (challenge.error) throw challenge.error;
                 if (!challenge.data?.id) throw new Error('The authenticator challenge could not be started. Please sign in again.');
                 reportProgress('Enter your six-digit code…');
@@ -992,13 +1028,16 @@
                         submit.disabled = true;
                         submit.textContent = 'Checking…';
                         try {
-                            const result = await supabaseClient.auth.mfa.verify({
+                            if (!(await isGROnoteMfaSessionCurrent(client, userId, sessionId))) { finish(false); return; }
+                            const result = await client.auth.mfa.verify({
                                 factorId: factor.id,
                                 challengeId: challenge.data.id,
                                 code
                             });
                             if (result.error) throw result.error;
-                            const assuranceCheck = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+                            if (!(await isGROnoteMfaSessionCurrent(client, userId, sessionId))) { finish(false); return; }
+                            const assuranceCheck = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+                            if (!(await isGROnoteMfaSessionCurrent(client, userId, sessionId))) { finish(false); return; }
                             if (assuranceCheck.data?.currentLevel !== 'aal2') throw new Error('Verification could not be confirmed. Please try again.');
                             finish(true);
                         } catch (error) {
@@ -1012,14 +1051,20 @@
                     submit.addEventListener('click', verify);
                     input.addEventListener('keydown', event => { if (event.key === 'Enter') verify(); });
                     overlay.querySelector('#gronote-mfa-gate-cancel').addEventListener('click', async () => {
-                        try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
+                        if (await isGROnoteMfaSessionCurrent(client, userId, sessionId)) {
+                            try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
+                        }
                         finish(false);
                     });
+                    cancelActiveGate = () => finish(false);
                     input.focus();
                 });
             })();
-            try { return await floraMfaGatePromise; }
-            finally { floraMfaGatePromise = null; }
+            floraMfaGatePromise = { key: gateKey, promise: gatePromise, cancel: () => cancelActiveGate?.() };
+            try { return await gatePromise; }
+            finally {
+                if (floraMfaGatePromise?.promise === gatePromise) floraMfaGatePromise = null;
+            }
         }
 
         let floraMfaSettingsRefreshGeneration = 0;
@@ -1214,6 +1259,7 @@
 
         async function checkSupabaseSession() {
             if (!supabaseClient) return;
+            const restoreClient = supabaseClient;
             if (!window.__gronoteEmailRefreshBound) {
                 window.__gronoteEmailRefreshBound = true;
                 window.addEventListener('focus', refreshGROnoteSignInEmail);
@@ -1223,15 +1269,18 @@
             }
             try {
                 const restoreGeneration = ++floraAuthRestoreGeneration;
+                const restoreIsCurrent = () => restoreGeneration === floraAuthRestoreGeneration && supabaseClient === restoreClient;
                 let session = null;
                 let sessionRestoreError = null;
                 try {
                     const { data, error } = await supabaseClient.auth.getSession();
                     if (error) throw error;
                     session = data?.session || null;
+                    if (!restoreIsCurrent()) return;
                 } catch (error) {
                     sessionRestoreError = error;
                     if (navigator.onLine) throw error;
+                    if (!restoreIsCurrent()) return;
                 }
 
                 // A password-recovery callback is a password-change-only session, never
@@ -1240,6 +1289,7 @@
                     !isFloraInviteFlow &&
                     new URLSearchParams(window.location.search).get('password-recovery') === '1';
                 if (isPasswordRecoveryCallback) {
+                    if (!restoreIsCurrent()) return;
                     currentUser = null;
                     stopGROnoteIdleProtection();
                     resetFloraAccountStateForSignedOut();
@@ -1249,6 +1299,7 @@
                     updateSyncBadge('cloud', 'Password Reset');
                     if (session?.user) {
                         await completeSupabasePasswordRecovery();
+                        if (!restoreIsCurrent()) return;
                     } else {
                         window.history.replaceState({}, document.title, window.location.pathname);
                         alert('This password reset link is invalid or has expired. Please request another reset link.');
@@ -1279,7 +1330,8 @@
                 // MFA assurance and all cloud operations remain online-only.
                 let offlineSessionRestore = !navigator.onLine && !!session?.user;
                 if (session?.user && !isFloraInviteFlow && !isGROnoteEmailVerified(session.user)) {
-                    await supabaseClient.auth.signOut({ scope: 'local' });
+                    await restoreClient.auth.signOut({ scope: 'local' });
+                    if (!restoreIsCurrent()) return;
                     session = null;
                     offlineSessionRestore = false;
                 }
@@ -1289,7 +1341,8 @@
                         startGROnoteIdleProtection();
                         console.info('GROnote restored the saved local session in offline-only mode.');
                     } else {
-                        const mfaOk = await ensureGROnoteMfaVerified();
+                        const mfaOk = await ensureGROnoteMfaVerified(null, session);
+                        if (!restoreIsCurrent()) return;
                         if (!mfaOk) {
                             session = null;
                             currentUser = null;
@@ -1312,12 +1365,16 @@
                     .test(callbackMessage);
                 const isEmailChangeConfirmation = callbackQuery.get('email-change-confirmed') === '1';
                 if (isEmailChangeConfirmation) {
-                    const { error: signOutError } = await supabaseClient.auth.signOut({ scope: 'local' });
+                    const { error: signOutError } = await restoreClient.auth.signOut({ scope: 'local' });
+                    if (!restoreIsCurrent()) return;
                     if (signOutError) console.warn('GROnote email-change confirmation sign-out:');
                     currentUser = null;
                     session = null;
                     window.history.replaceState({}, document.title, window.location.pathname);
                 }
+
+                // Do not allow an expired startup restore to paint or activate a newer login.
+                if (!restoreIsCurrent()) return;
 
                 // Paint the signed-in gardener's own device cache immediately.
                 // Network refresh, cloud reconciliation and offline uploads continue afterwards.
@@ -1409,107 +1466,7 @@
                     }
                 }
 
-                // Listen for auth state changes
-                supabaseClient.auth.onAuthStateChange((event, session) => {
-                    // Supabase holds its internal auth lock while this callback runs.
-                    // Defer all async auth work so MFA challenge/verification and sign-out
-                    // calls cannot deadlock the SIGNED_IN event that is completing login.
-                    setTimeout(() => {
-                        (async () => {
-                    // checkSupabaseSession() has already read and restored the authoritative
-                    // session before this listener is registered. Ignore INITIAL_SESSION
-                    // unconditionally: the SDK's queued initial event can be stale (for
-                    // example, signed-out) if a user signs in while startup is finishing.
-                    // Processing that stale event would immediately hide the signed-in app.
-                    if (event === 'INITIAL_SESSION') return;
-                    // Fresh sign-in and its MFA challenge are owned by handleSupabaseLogin.
-                    // Processing the same session here can race the MFA gate and leave the
-                    // login button waiting on overlapping auth-state work.
-                    if (floraExplicitLoginInProgress && session?.user) return;
-                    const restoreGeneration = ++floraAuthRestoreGeneration;
-                    const restoringUserId = session?.user?.id || null;
-                    if (event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow) {
-                        // Recovery sessions must never pass through the normal MFA/login
-                        // restoration path or activate the gardener's account in this tab.
-                        currentUser = null;
-                        stopGROnoteIdleProtection();
-                        resetFloraAccountStateForSignedOut();
-                        plants = [];
-                        renderPlants();
-                        updateAuthUI(false);
-                        updateSyncBadge('cloud', 'Password Reset');
-                        setTimeout(() => completeSupabasePasswordRecovery(), 0);
-                        return;
-                    }
-                    if (isFloraInviteFlow) {
-                        // Invite-only auth storage means this session can only belong to the invited user.
-                        // Never load gardener data until registration has completed and the normal app opens.
-                        currentUser = session?.user || null;
-                        showFloraInviteSessionState(session);
-                        return;
-                    }
-                    if (session && session.user) {
-                        if (!isGROnoteEmailVerified(session.user)) {
-                            await supabaseClient.auth.signOut({ scope: 'local' });
-                            return;
-                        }
-                        const mfaOk = await ensureGROnoteMfaVerified();
-                        if (!mfaOk) return;
-                        // A newer sign-out, account switch or auth event may have arrived
-                        // while the MFA check was pending. Do not activate this stale session.
-                        if (restoreGeneration !== floraAuthRestoreGeneration) return;
-                        currentUser = session.user;
-                        startGROnoteIdleProtection();
-                        const emailInput = document.getElementById('setting-login-email');
-                        if (emailInput) emailInput.value = currentUser.email || '';
-                        activateFloraAccountStorage(currentUser.id);
-                    // Account activation replaces appSettings with this user's saved preferences.
-                    // Reapply scanner UI so the header pill and controls match that account.
-                    applyScannerPreference();
-                        subscribeToPlantLocationChanges();
-                            updateAuthUI(true, currentUser.email);
-                        // Navigation is handled by the explicit login flow. Auth events can
-                        // also fire when a browser tab regains focus, so they must never
-                        // change the section the gardener is currently viewing.
-                        updateSyncBadge('cloud', 'Cloud Connected');
-                        const profileTask = loadBrandingSettingsFromCloud().then(isValid => {
-                            if (isValid === false) handleInvalidRestoredSession(restoringUserId);
-                        }).catch(error => {
-                            console.warn('GROnote profile refresh failed:');
-                        });
-                        const plantsTask = fetchPlantsFromCloudOrLocal();
-                        const locationsTask = fetchPlantLocationsFromCloudOrLocal();
-                        await plantsTask;
-                        if (restoreGeneration !== floraAuthRestoreGeneration || currentUser?.id !== restoringUserId) return;
-                        localStorage.setItem('flora_last_user_id', currentUser.id);
-                        renderPlants();
-                        // Keep location reconciliation, profile enrichment and offline uploads
-                        // out of the first-render and navigation paths.
-                        void profileTask;
-                        void locationsTask.then(() => {
-                            if (restoreGeneration !== floraAuthRestoreGeneration || currentUser?.id !== restoringUserId) return;
-                            renderPlantLocationControls();
-                            renderPlants();
-                            return syncPendingFloraChanges();
-                        }).catch(error => console.warn('GROnote background location refresh failed:'));
-                    } else {
-                        stopGROnoteIdleProtection();
-                        currentUser = null;
-                        resetFloraAccountStateForSignedOut();
-                        if (plantLocationsRealtimeChannel) {
-                            supabaseClient.removeChannel(plantLocationsRealtimeChannel);
-                            plantLocationsRealtimeChannel = null;
-                        }
-                        // Do not leave the previous gardener's plants visible after sign-out.
-                        plants = [];
-                        localStorage.setItem('flora_plants', '[]');
-                        renderPlants();
-                        updateAuthUI(false);
-                        updateSyncBadge('cloud', 'Supabase Ready (Sign In)');
-                    }
-                        })().catch(() => console.error('GROnote auth-state processing failed.'));
-                    }, 0);
-                });
+
             } catch (err) {
                 console.error("Session check error:");
                 // Do not leave the page-wide signed-out visibility guard in a
@@ -1518,6 +1475,107 @@
                 currentUser = null;
                 updateAuthUI(false);
                 updateSyncBadge('local', 'Sign-in service unavailable');
+            } finally {
+                // Always install the auth listener, including when startup restoration
+                // exits early because a newer login superseded it or getSession failed.
+                if (window.__gronoteAuthStateListenerClient !== restoreClient) {
+                    window.__gronoteAuthStateListenerClient = restoreClient;
+                    // Listen for auth state changes
+                    restoreClient.auth.onAuthStateChange((event, session) => {
+                        // Supabase holds its internal auth lock while this callback runs.
+                        // Defer all async auth work so MFA challenge/verification and sign-out
+                        // calls cannot deadlock the SIGNED_IN event that is completing login.
+                        setTimeout(() => {
+                            (async () => {
+                        // Every auth-state event, including the initial snapshot, must pass through the same email and MFA checks.
+                        if (supabaseClient !== restoreClient) return;
+                        // The MFA gate is keyed to the authenticated user and Supabase session.
+                        // A SIGNED_IN event can safely share an in-flight verification with the
+                        // explicit login flow instead of bypassing this listener's security checks.
+                        const restoreGeneration = ++floraAuthRestoreGeneration;
+                        const restoringUserId = session?.user?.id || null;
+                        if (event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow) {
+                            // Recovery sessions must never pass through the normal MFA/login
+                            // restoration path or activate the gardener's account in this tab.
+                            currentUser = null;
+                            stopGROnoteIdleProtection();
+                            resetFloraAccountStateForSignedOut();
+                            plants = [];
+                            renderPlants();
+                            updateAuthUI(false);
+                            updateSyncBadge('cloud', 'Password Reset');
+                            setTimeout(() => completeSupabasePasswordRecovery(), 0);
+                            return;
+                        }
+                        if (isFloraInviteFlow) {
+                            // Invite-only auth storage means this session can only belong to the invited user.
+                            // Never load gardener data until registration has completed and the normal app opens.
+                            currentUser = session?.user || null;
+                            showFloraInviteSessionState(session);
+                            return;
+                        }
+                        if (session && session.user) {
+                            if (!isGROnoteEmailVerified(session.user)) {
+                                await supabaseClient.auth.signOut({ scope: 'local' });
+                                return;
+                            }
+                            const mfaOk = await ensureGROnoteMfaVerified(null, session);
+                            if (!mfaOk) return;
+                            // A newer sign-out, account switch or auth event may have arrived
+                            // while the MFA check was pending. Do not activate this stale session.
+                            if (restoreGeneration !== floraAuthRestoreGeneration) return;
+                            currentUser = session.user;
+                            startGROnoteIdleProtection();
+                            const emailInput = document.getElementById('setting-login-email');
+                            if (emailInput) emailInput.value = currentUser.email || '';
+                            activateFloraAccountStorage(currentUser.id);
+                        // Account activation replaces appSettings with this user's saved preferences.
+                        // Reapply scanner UI so the header pill and controls match that account.
+                        applyScannerPreference();
+                            subscribeToPlantLocationChanges();
+                                updateAuthUI(true, currentUser.email);
+                            // Navigation is handled by the explicit login flow. Auth events can
+                            // also fire when a browser tab regains focus, so they must never
+                            // change the section the gardener is currently viewing.
+                            updateSyncBadge('cloud', 'Cloud Connected');
+                            const profileTask = loadBrandingSettingsFromCloud().then(isValid => {
+                                if (isValid === false) handleInvalidRestoredSession(restoringUserId);
+                            }).catch(error => {
+                                console.warn('GROnote profile refresh failed:');
+                            });
+                            const plantsTask = fetchPlantsFromCloudOrLocal();
+                            const locationsTask = fetchPlantLocationsFromCloudOrLocal();
+                            await plantsTask;
+                            if (restoreGeneration !== floraAuthRestoreGeneration || currentUser?.id !== restoringUserId) return;
+                            renderPlants();
+                            // Keep location reconciliation, profile enrichment and offline uploads
+                            // out of the first-render and navigation paths.
+                            void profileTask;
+                            void locationsTask.then(() => {
+                                if (restoreGeneration !== floraAuthRestoreGeneration || currentUser?.id !== restoringUserId) return;
+                                renderPlantLocationControls();
+                                renderPlants();
+                                return syncPendingFloraChanges();
+                            }).catch(error => console.warn('GROnote background location refresh failed:'));
+                        } else {
+                            stopGROnoteIdleProtection();
+                            currentUser = null;
+                            resetFloraAccountStateForSignedOut();
+                            if (plantLocationsRealtimeChannel) {
+                                supabaseClient.removeChannel(plantLocationsRealtimeChannel);
+                                plantLocationsRealtimeChannel = null;
+                            }
+                            // Do not leave the previous gardener's plants visible after sign-out.
+                            plants = [];
+                            localStorage.setItem('flora_plants', '[]');
+                            renderPlants();
+                            updateAuthUI(false);
+                            updateSyncBadge('cloud', 'Supabase Ready (Sign In)');
+                        }
+                            })().catch(() => console.error('GROnote auth-state processing failed.'));
+                        }, 0);
+                    });
+                }
             }
         }
 
@@ -2253,6 +2311,7 @@
                 }
             }
             floraExplicitLoginInProgress = true;
+            const loginGeneration = ++floraAuthRestoreGeneration;
             const originalButtonText = loginButton?.textContent || 'Login';
             if (loginButton) {
                 loginButton.disabled = true;
@@ -2277,6 +2336,7 @@
                     if (loginButton) loginButton.textContent = 'Checking account…';
                     // Preserve the existing direct email-and-password sign-in path.
                     const result = await supabaseClient.auth.signInWithPassword({ email, password });
+                    if (loginGeneration !== floraAuthRestoreGeneration) return;
                     if (result.error) throw result.error;
                     data = result.data;
                     if (loginButton) loginButton.textContent = 'Checking security…';
@@ -2286,6 +2346,7 @@
                     const result = await supabaseClient.functions.invoke('username-login', {
                         body: { username: email, password }
                     });
+                    if (loginGeneration !== floraAuthRestoreGeneration) return;
                     if (result.error) {
                         // Supabase's Functions client often replaces a non-2xx response
                         // with the generic "Edge Function returned a non-2xx status code"
@@ -2315,6 +2376,7 @@
                         access_token: tokens.access_token,
                         refresh_token: tokens.refresh_token
                     });
+                    if (loginGeneration !== floraAuthRestoreGeneration) return;
                     if (sessionResult.error) throw sessionResult.error;
                     data = sessionResult.data;
                 }
@@ -2328,7 +2390,8 @@
                 if (loginButton) loginButton.textContent = 'Waiting for authenticator…';
                 const mfaOk = await ensureGROnoteMfaVerified(message => {
                     if (loginButton) loginButton.textContent = message;
-                });
+                }, data.session);
+                if (loginGeneration !== floraAuthRestoreGeneration) return;
                 if (!mfaOk) return;
                 // Apply the authenticated UI immediately as well as through the
                 // auth-state listener. This covers a fast sign-in that completes while

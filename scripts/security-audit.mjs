@@ -3807,7 +3807,7 @@ const offlineRememberMeRequirements = [
   },
   {
     label: 'keep cloud access and MFA verification online-only after offline restoration',
-    check: app.includes('const mfaOk = await ensureGROnoteMfaVerified();') &&
+    check: app.includes('const mfaOk = await ensureGROnoteMfaVerified(null, session);') &&
       app.includes('if (offlineSessionRestore || !navigator.onLine)')
   }
 ];
@@ -3894,8 +3894,8 @@ const clientMfaAssuranceRequirements = [
   {
     label: 'require a verified TOTP factor and a successful challenge before accepting aal2',
     check: app.includes("find(item => item.status === 'verified')") &&
-      app.includes('supabaseClient.auth.mfa.challenge({ factorId: factor.id })') &&
-      app.includes('supabaseClient.auth.mfa.verify({') &&
+      app.includes('client.auth.mfa.challenge({ factorId: factor.id })') &&
+      app.includes('client.auth.mfa.verify({') &&
       app.includes("assuranceCheck.data?.currentLevel !== 'aal2'")
   },
   {
@@ -3904,7 +3904,7 @@ const clientMfaAssuranceRequirements = [
   },
   {
     label: 'enforce MFA before accepting an online restored session',
-    check: /const mfaOk = await ensureGROnoteMfaVerified\(\);[\s\S]*?if \(!mfaOk\)\s*\{[\s\S]*?session = null;[\s\S]*?currentUser = null;/.test(app)
+    check: /const mfaOk = await ensureGROnoteMfaVerified\(null, session\);[\s\S]*?if \(!mfaOk\)\s*\{[\s\S]*?session = null;[\s\S]*?currentUser = null;/.test(app)
   }
 ];
 for (const requirement of clientMfaAssuranceRequirements) {
@@ -3937,22 +3937,30 @@ for (const test of mfaAssuranceBoundaryTests) {
 }
 report('MFA assurance missing, malformed and valid-level boundary self-tests', mfaAssuranceBoundaryTests.length);
 
+const authStateListenerStart = app.indexOf('restoreClient.auth.onAuthStateChange((event, session) => {');
+const authStateListenerEnd = app.indexOf('\n        function formatGROnoteSyncTime', authStateListenerStart);
+const authStateListenerSource = authStateListenerStart >= 0
+  ? app.slice(authStateListenerStart, authStateListenerEnd >= 0 ? authStateListenerEnd : undefined)
+  : '';
 const authStateRaceRequirements = [
   {
     label: 'defer asynchronous auth-state work until Supabase releases its internal auth lock',
-    check: /supabaseClient\.auth\.onAuthStateChange\(\(event, session\) => \{[\s\S]*?setTimeout\(\(\) => \{[\s\S]*?\}\, 0\)/.test(app)
+    check: app.includes('restoreClient.auth.onAuthStateChange((event, session) => {') && app.includes('setTimeout(() => {') && app.includes('}, 0);')
   },
   {
-    label: 'ignore queued INITIAL_SESSION events after authoritative startup restoration',
-    check: app.includes("if (event === 'INITIAL_SESSION') return;")
+    label: 'never allow an auth event value to bypass email verification and MFA checks',
+    check: authStateListenerSource.includes('if (supabaseClient !== restoreClient) return;') &&
+      !authStateListenerSource.includes("event === 'INITIAL_SESSION'")
   },
   {
     label: 'stop PASSWORD_RECOVERY auth events before MFA checks and normal account activation',
     check: /if \(event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow\) \{[\s\S]*?resetFloraAccountStateForSignedOut\(\);[\s\S]*?updateAuthUI\(false\);[\s\S]*?setTimeout\(\(\) => completeSupabasePasswordRecovery\(\), 0\);\s*return;\s*\}[\s\S]*?if \(isFloraInviteFlow\)/.test(app)
   },
   {
-    label: 'avoid overlapping the explicit login flow with duplicate SIGNED_IN auth-state processing',
-    check: app.includes('if (floraExplicitLoginInProgress && session?.user) return;')
+    label: 'share the session-bound MFA gate across explicit login and SIGNED_IN processing without bypassing auth checks',
+    check: app.includes('const gateKey = userId +') && app.includes('sessionId;') &&
+      app.includes('if (floraMfaGatePromise?.key === gateKey) return floraMfaGatePromise.promise;') &&
+      !authStateListenerSource.includes('if (floraExplicitLoginInProgress) return;')
   },
   {
     label: 'invalidate previous async auth work and capture the incoming user id for each event',
@@ -3961,7 +3969,7 @@ const authStateRaceRequirements = [
   },
   {
     label: 'reject unverified email sessions before MFA checks and account activation, and discard stale auth generations after MFA',
-    check: /if \(!isGROnoteEmailVerified\(session\.user\)\)\s*\{\s*await supabaseClient\.auth\.signOut\(\{ scope: 'local' \}\);\s*return;\s*\}[\s\S]*?const mfaOk = await ensureGROnoteMfaVerified\(\);[\s\S]*?if \(restoreGeneration !== floraAuthRestoreGeneration\) return;[\s\S]*?currentUser = session\.user;/.test(app)
+    check: authStateListenerSource.includes('if (!isGROnoteEmailVerified(session.user)) {') && authStateListenerSource.includes("await supabaseClient.auth.signOut({ scope: 'local' });") && authStateListenerSource.includes('const mfaOk = await ensureGROnoteMfaVerified(null, session);') && authStateListenerSource.includes('if (restoreGeneration !== floraAuthRestoreGeneration) return;') && authStateListenerSource.includes('currentUser = session.user;')
   },
   {
     label: 'guard foreground and background cloud results against stale auth generations and changed users',
