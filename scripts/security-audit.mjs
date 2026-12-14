@@ -3807,7 +3807,7 @@ const offlineRememberMeRequirements = [
   },
   {
     label: 'keep cloud access and MFA verification online-only after offline restoration',
-    check: app.includes('const mfaOk = await ensureGROnoteMfaVerified();') &&
+    check: app.includes('const mfaOk = await ensureGROnoteMfaVerified(null, session);') &&
       app.includes('if (offlineSessionRestore || !navigator.onLine)')
   }
 ];
@@ -3894,8 +3894,8 @@ const clientMfaAssuranceRequirements = [
   {
     label: 'require a verified TOTP factor and a successful challenge before accepting aal2',
     check: app.includes("find(item => item.status === 'verified')") &&
-      app.includes('supabaseClient.auth.mfa.challenge({ factorId: factor.id })') &&
-      app.includes('supabaseClient.auth.mfa.verify({') &&
+      app.includes('client.auth.mfa.challenge({ factorId: factor.id })') &&
+      app.includes('client.auth.mfa.verify({') &&
       app.includes("assuranceCheck.data?.currentLevel !== 'aal2'")
   },
   {
