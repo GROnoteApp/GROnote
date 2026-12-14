@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: live-sdk-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   live-sdk-route:
     name: Verify production Supabase SDK route
@@ -17,15 +21,51 @@ jobs:
       - name: Check production SDK endpoint
         run: |
           node --input-type=module <<'NODE'
+          const maxSdkBytes = 2 * 1024 * 1024;
+          const maxDiagnosticBytes = 1024 * 1024;
+
+          async function fetchBounded(url, maxBytes) {
+            const response = await fetch(url, {
+              cache: 'no-store',
+              redirect: 'error',
+              signal: AbortSignal.timeout(10_000)
+            });
+            const declaredLength = Number(response.headers.get('content-length') || 0);
+            if (declaredLength > maxBytes) {
+              await response.body?.cancel();
+              throw new Error('Response exceeded the configured size limit');
+            }
+
+            const reader = response.body?.getReader();
+            if (!reader) throw new Error('Response body is unavailable');
+            const chunks = [];
+            let totalBytes = 0;
+            try {
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                totalBytes += value.byteLength;
+                if (totalBytes > maxBytes) {
+                  await reader.cancel();
+                  throw new Error('Response exceeded the configured size limit');
+                }
+                chunks.push(value);
+              }
+            } finally {
+              reader.releaseLock();
+            }
+            const body = Buffer.concat(chunks.map(chunk => Buffer.from(chunk))).toString('utf8');
+            return { response, body, totalBytes };
+          }
+
           const url = 'https://gronote.pages.dev/vendor/supabase-sdk.js?v=2.120.0';
-          const response = await fetch(url, { cache: 'no-store' });
+          const { response, body, totalBytes } = await fetchBounded(url, maxSdkBytes);
           const contentType = response.headers.get('content-type') || '';
-          const body = await response.text();
           console.log(JSON.stringify({
             status: response.status,
-            finalUrl: response.url,
             contentType,
-            bodyPreview: body.slice(0, 240)
+            bodyBytes: totalBytes,
+            containsCreateClient: body.includes('createClient')
           }, null, 2));
           if (!response.ok) throw new Error(`SDK route returned HTTP ${response.status}`);
           if (!contentType.toLowerCase().includes('javascript')) {
@@ -39,6 +79,43 @@ jobs:
         if: always()
         run: |
           node --input-type=module <<'NODE'
+          const maxDiagnosticBytes = 1024 * 1024;
+          async function fetchBounded(url) {
+            const response = await fetch(url, {
+              cache: 'no-store',
+              redirect: 'error',
+              signal: AbortSignal.timeout(10_000)
+            });
+            const declaredLength = Number(response.headers.get('content-length') || 0);
+            if (declaredLength > maxDiagnosticBytes) {
+              await response.body?.cancel();
+              throw new Error('Response exceeded the configured size limit');
+            }
+            const reader = response.body?.getReader();
+            if (!reader) throw new Error('Response body is unavailable');
+            const chunks = [];
+            let totalBytes = 0;
+            try {
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                totalBytes += value.byteLength;
+                if (totalBytes > maxDiagnosticBytes) {
+                  await reader.cancel();
+                  throw new Error('Response exceeded the configured size limit');
+                }
+                chunks.push(value);
+              }
+            } finally {
+              reader.releaseLock();
+            }
+            return {
+              response,
+              body: Buffer.concat(chunks.map(chunk => Buffer.from(chunk))).toString('utf8'),
+              totalBytes
+            };
+          }
+
           for (const url of [
             'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js',
             'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0',
@@ -46,20 +123,17 @@ jobs:
             'https://unpkg.com/@supabase/supabase-js@2.120.0'
           ]) {
             try {
-              const response = await fetch(url, { redirect: 'error' });
-              const body = await response.text();
+              const { response, body, totalBytes } = await fetchBounded(url);
               console.log(JSON.stringify({
                 requestedUrl: url,
                 status: response.status,
-                finalUrl: response.url,
                 contentType: response.headers.get('content-type'),
-                contentLength: response.headers.get('content-length'),
-                bodyBytes: Buffer.byteLength(body),
+                bodyBytes: totalBytes,
                 containsCreateClient: body.includes('createClient'),
                 bodyPreview: body.slice(0, 180)
               }, null, 2));
             } catch (error) {
-              console.log(JSON.stringify({ requestedUrl: url, error: String(error) }, null, 2));
+              console.log(JSON.stringify({ requestedUrl: url, error: String(error).slice(0, 240) }, null, 2));
             }
           }
           NODE
