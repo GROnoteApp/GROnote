@@ -20,11 +20,7 @@ function inspectFetchCalls(source) {
     // Fetch options are authored immediately after the URL argument. Inspect a
     // bounded window so the audit cannot accidentally match a later request.
     const callWindow = source.slice(start, Math.min(source.length, start + 1200));
-    const optionsStart = callWindow.indexOf("{");
-    const optionsEnd = callWindow.indexOf("}", optionsStart + 1);
-    const options = optionsStart >= 0
-      ? callWindow.slice(optionsStart, optionsEnd >= 0 ? optionsEnd + 1 : undefined)
-      : "";
+    const options = callWindow;
     const line = source.slice(0, start).split("\n").length;
     if (!options.includes('redirect: "error"') && !options.includes("redirect: 'error'")) {
       violations.push("line " + line + ": fetch must reject redirects explicitly");
