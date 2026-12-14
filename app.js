@@ -5839,13 +5839,18 @@
                 const selectedYear = window.groSelectedCompostYear || '';
                 if (locationTabs) {
                     const tabClass = 'location-filter-tab inline-flex flex-shrink-0 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors';
-                    locationTabs.innerHTML = [{value:'',label:'All years'}, ...compostYears.map(year => ({value:year,label:year}))].map(item => {
+                    const yearOptions = [{ value: '', label: 'All years' }, ...compostYears.map(year => ({ value: year, label: year }))];
+                    const yearButtons = yearOptions.map(item => {
                         const active = item.value === selectedYear;
-                        return '<button type="button" class="' + tabClass + (active ? ' is-active' : '') +
-                            '" aria-pressed="' + (active ? 'true' : 'false') +
-                            '" data-archive-year="' + escapeHtml(item.value) + '">' +
-                            escapeHtml(item.label) + '</button>';
-                    }).join('');
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = tabClass + (active ? ' is-active' : '');
+                        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+                        button.dataset.archiveYear = item.value;
+                        button.textContent = item.label;
+                        return button;
+                    });
+                    locationTabs.replaceChildren(...yearButtons);
                 }
             } else {
                 if (locationControl) locationControl.classList.remove('hidden');
