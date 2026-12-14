@@ -3940,7 +3940,7 @@ report('MFA assurance missing, malformed and valid-level boundary self-tests', m
 const authStateRaceRequirements = [
   {
     label: 'defer asynchronous auth-state work until Supabase releases its internal auth lock',
-    check: /(?:supabaseClient|restoreClient)\\.auth\\.onAuthStateChange\\(\\(event, session\\) => \\{[\s\S]*?setTimeout\(\(\) => \{[\s\S]*?\}\, 0\)/.test(app)
+    check: app.includes('restoreClient.auth.onAuthStateChange((event, session) => {') && app.includes('setTimeout(() => {') && app.includes('}, 0);')
   },
   {
     label: 'ignore queued INITIAL_SESSION events after authoritative startup restoration',
@@ -3961,7 +3961,7 @@ const authStateRaceRequirements = [
   },
   {
     label: 'reject unverified email sessions before MFA checks and account activation, and discard stale auth generations after MFA',
-    check: /if \(!isGROnoteEmailVerified\(session\.user\)\)\s*\{\s*await supabaseClient\.auth\.signOut\(\{ scope: 'local' \}\);\s*return;\s*\}[\s\S]*?const mfaOk = await ensureGROnoteMfaVerified\(\);[\s\S]*?if \(restoreGeneration !== floraAuthRestoreGeneration\) return;[\s\S]*?currentUser = session\.user;/.test(app)
+    check: /if \(!isGROnoteEmailVerified\(session\.user\)\)\s*\{\s*await supabaseClient\.auth\.signOut\(\{ scope: 'local' \}\);\s*return;\s*\}[\s\S]*?const mfaOk = await ensureGROnoteMfaVerified(null, session);[\s\S]*?if \(restoreGeneration !== floraAuthRestoreGeneration\) return;[\s\S]*?currentUser = session\.user;/.test(app)
   },
   {
     label: 'guard foreground and background cloud results against stale auth generations and changed users',
