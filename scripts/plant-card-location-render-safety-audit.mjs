@@ -1,0 +1,60 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const app = fs.readFileSync('app.js', 'utf8');
+
+const cardStart = app.indexOf('const cardMarkup = (p, groupLocation');
+const cardEnd = app.indexOf('// The Compost bin is grouped by each plant\'s sowing year', cardStart);
+assert.ok(cardStart >= 0 && cardEnd > cardStart, 'Plant-card renderer boundaries must remain valid.');
+const card = app.slice(cardStart, cardEnd);
+
+for (const [label, requirement] of [
+  ['plant identifier', 'data-gronote-journal-plant-id="\${escapeHtml(String(p.id))}"'],
+  ['accessible plant name', 'aria-label="Open growth journal for \${escapeHtml(p.name)}"'],
+  ['plant name', '\${escapeHtml(p.name)}'],
+  ['variety', "\${escapeHtml(p.variety || 'Standard Variety')}"],
+  ['notes', "\${escapeHtml(p.notes || 'No notes added.')}"],
+  ['growing medium', "\${escapeHtml(p.medium || 'Not specified')}"],
+  ['setup details', '\${escapeHtml(setupLabel)}'],
+  ['sowing date', "\${escapeHtml(p.date || 'Not set')}"],
+  ['plant photo URL', 'safePlantPhotoUrl(p.customIconUrl)'],
+  ['photo URL attribute', 'escapeHtml(plantPhotoUrl)'],
+  ['feed reminder date', 'escapeHtml(reminderLabel)']
+]) {
+  assert.ok(card.includes(requirement), 'Plant-card rendering must safely handle ' + label + '.');
+}
+assert.ok(!/\sonclick\s*=/i.test(card), 'Plant cards must not introduce inline event handlers.');
+assert.ok(card.includes('Number(p.quantity || 1)'), 'Plant quantity must remain numeric before rendering.');
+assert.ok(card.includes('Number(p.remainingSeeds)'), 'Remaining seed counts must remain numeric before rendering.');
+assert.ok(card.includes('Number(p.multisowPots || 0)'), 'Multisow counts must remain numeric before rendering.');
+
+const locationStart = app.indexOf('container.innerHTML = orderedLocations.map((location, locationIndex) => {');
+const locationEnd = app.indexOf("if (orderedLocations.includes('Grow Tent')) loadGoveeReading();", locationStart);
+assert.ok(locationStart >= 0 && locationEnd > locationStart, 'Growing Location renderer boundaries must remain valid.');
+const locations = app.slice(locationStart, locationEnd);
+
+for (const [label, requirement] of [
+  ['location heading', '\${escapeHtml(location)}'],
+  ['weather data attribute', "data-location=\"' + escapeHtml(location)"],
+  ['details toggle data attribute', 'data-location="\${escapeHtml(location)}"'],
+  ['details toggle accessible label', 'location details for \${escapeHtml(location)}'],
+  ['view toggle accessible label', 'aria-label="\${escapeHtml(location)} plant view"'],
+  ['equipment summary label', 'escapeHtml(item)'],
+  ['equipment edit data attribute', "data-location=\"' + escapeHtml(location)"],
+  ['saved location description', 'escapeHtml(String(locationDetails[location])'],
+  ['plant cards', 'cards.map(plant => cardMarkup(plant, location))']
+]) {
+  assert.ok(locations.includes(requirement), 'Growing Location rendering must safely handle ' + label + '.');
+}
+assert.ok(!/\sonclick\s*=/i.test(locations), 'Growing Location controls must not use inline event handlers.');
+
+const delegationStart = app.indexOf('// Delegate Growing Locations controls and accept only currently configured locations.');
+const delegationEnd = app.indexOf('// Current outdoor conditions from Open-Meteo', delegationStart);
+assert.ok(delegationStart >= 0 && delegationEnd > delegationStart, 'Growing Location delegated controls must exist.');
+const delegation = app.slice(delegationStart, delegationEnd);
+assert.ok(delegation.includes('plantLocations.includes(location)'), 'Location actions must reject locations not in the configured allowlist.');
+assert.ok(delegation.includes("view === 'grid' || view === 'list'"), 'Location view actions must accept only supported view values.');
+assert.ok(delegation.includes("control.hasAttribute('data-location-details-edit')"), 'Location edit action must remain delegated.');
+assert.ok(delegation.includes("control.hasAttribute('data-location-details-toggle')"), 'Location visibility action must remain delegated.');
+
+console.log('Plant-card and Growing Location rendering safety audit passed.');
