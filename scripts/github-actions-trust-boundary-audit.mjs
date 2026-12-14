@@ -2,6 +2,20 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
+const privilegedEventPattern = /^\s*(?:workflow_run|issue_comment|pull_request_review|pull_request_review_comment|discussion|discussion_comment)\s*:/m;
+const privilegedEventFixtures = [
+  { source: "on:\n  push:\n  pull_request:\n", rejected: false },
+  { source: "on:\n  schedule:\n  workflow_dispatch:\n", rejected: false },
+  { source: "on:\n  workflow_run:\n", rejected: true },
+  { source: "on:\n  issue_comment:\n", rejected: true },
+  { source: "on:\n  pull_request_review:\n", rejected: true },
+  { source: "on:\n  discussion_comment:\n", rejected: true }
+];
+for (const fixture of privilegedEventFixtures) {
+  assert.equal(privilegedEventPattern.test(fixture.source), fixture.rejected,
+    "Privileged GitHub Actions event trigger self-test failed.");
+}
+
 const workflowRoot = ".github/workflows";
 const workflowFiles = readdirSync(workflowRoot)
   .filter(name => /\.ya?ml$/i.test(name))
@@ -17,6 +31,10 @@ for (const file of workflowFiles) {
 
   if (/^\s*pull_request_target\s*:/m.test(source)) {
     violations.push(path + " uses pull_request_target, which requires a separate privileged-event security review.");
+  }
+
+  if (privilegedEventPattern.test(source)) {
+    violations.push(path + " uses a privileged event trigger that requires a separate security review.");
   }
 
   for (let index = 0; index < lines.length; index++) {
@@ -49,4 +67,4 @@ assert.deepEqual(violations, [],
 
 console.log("GitHub Actions workflow trust-boundary audit passed (" +
   workflowFiles.length + " workflows; " + checkoutCount +
-  " checkout steps; no pull_request_target triggers).");
+  " checkout steps; no privileged event triggers).");
