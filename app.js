@@ -1467,6 +1467,14 @@
                 }
 
 
+            } catch (err) {
+                console.error("Session check error:");
+                // Do not leave the page-wide signed-out visibility guard in a
+                // half-initialized state if session restoration fails. Keep the
+                // login panel available and restore the normal page controls.
+                currentUser = null;
+                updateAuthUI(false);
+                updateSyncBadge('local', 'Sign-in service unavailable');
             } finally {
                 // Always install the auth listener, including when startup restoration
                 // exits early because a newer login superseded it or getSession failed.
@@ -1571,18 +1579,7 @@
                     });
                 }
             }
-            } catch (err) {
-                console.error("Session check error:");
-                // Do not leave the page-wide signed-out visibility guard in a
-                // half-initialized state if session restoration fails. Keep the
-                // login panel available and restore the normal page controls.
-                currentUser = null;
-                updateAuthUI(false);
-                updateSyncBadge('local', 'Sign-in service unavailable');
-            }
-        }
-
-        function formatGROnoteSyncTime(value) {
+        }(value) {
             if (!value) return 'Not synced yet';
             const date = new Date(value);
             if (Number.isNaN(date.getTime())) return 'Not synced yet';
