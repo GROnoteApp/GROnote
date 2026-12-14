@@ -524,11 +524,19 @@ if (!app.includes("const control = event.target?.closest?.('#my-plant-library-az
   failures.push('Plant library alphabet options must be handled by a delegated click listener.');
 }
 
-const libraryRowActionLines = app.split(/\r?\n/).filter(line => line.includes('data-my-plant-library-action='));
-const libraryRowActionMarkup = libraryRowActionLines.join('\n');
-if (libraryRowActionLines.length < 3 || libraryRowActionMarkup.includes('onclick=') ||
-    !['select', 'edit', 'delete'].every(action => libraryRowActionMarkup.includes('data-my-plant-library-action="' + action + '"'))) {
-  failures.push('Plant library row actions must use data attributes instead of inline click handlers.');
+const libraryRendererStart = app.indexOf('function renderMyPlantLibrary()');
+const libraryRendererEnd = app.indexOf('function getDesktopStartupTab()', libraryRendererStart);
+const libraryRenderer = libraryRendererStart >= 0 && libraryRendererEnd > libraryRendererStart
+  ? app.slice(libraryRendererStart, libraryRendererEnd)
+  : '';
+if (!libraryRenderer ||
+    /\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.write/.test(libraryRenderer) ||
+    !['select', 'edit', 'delete'].every(action =>
+      libraryRenderer.includes("setAttribute('data-my-plant-library-action', '" + action + "')")) ||
+    !libraryRenderer.includes('list.replaceChildren(...groupElements)') ||
+    !libraryRenderer.includes('heading.textContent = group.name') ||
+    !libraryRenderer.includes('selectButton.textContent = row.variety')) {
+  failures.push('Plant library rows must use safe DOM construction, textContent and validated data actions.');
 }
 const locationViewMarkup = app.split(/\r?\n/).filter(line =>
   line.includes('data-location-details-toggle') || line.includes('data-location-plant-view=')
