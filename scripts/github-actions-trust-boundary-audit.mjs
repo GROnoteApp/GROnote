@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 const workflowRoot = ".github/workflows";
 const workflowFiles = readdirSync(workflowRoot)
-  .filter(name => /\\.ya?ml$/i.test(name))
+  .filter(name => /\.ya?ml$/i.test(name))
   .sort();
 
 let checkoutCount = 0;
@@ -12,15 +12,15 @@ const violations = [];
 
 for (const file of workflowFiles) {
   const path = join(workflowRoot, file);
-  const lines = readFileSync(path, "utf8").split("\\n");
-  const source = lines.join("\\n");
+  const lines = readFileSync(path, "utf8").split("\n");
+  const source = lines.join("\n");
 
-  if (/^\\s*pull_request_target\\s*:/m.test(source)) {
+  if (/^\s*pull_request_target\s*:/m.test(source)) {
     violations.push(path + " uses pull_request_target, which requires a separate privileged-event security review.");
   }
 
   for (let index = 0; index < lines.length; index++) {
-    const match = lines[index].match(/^(\\s*)-?\\s*uses:\\s*actions\\/checkout@([^\\s#]+)(?:\\s+#.*)?$/i);
+    const match = lines[index].match(/^(\s*)-?\s*uses:\s*actions\/checkout@([^\s#]+)(?:\s+#.*)?$/i);
     if (!match) continue;
 
     checkoutCount++;
@@ -29,13 +29,13 @@ for (const file of workflowFiles) {
     let end = index + 1;
     while (end < lines.length) {
       const line = lines[end];
-      if (line.trim() && (line.match(/^ */)[0].length <= stepIndent) && /^\\s*-\\s/.test(line)) break;
+      if (line.trim() && (line.match(/^ */)[0].length <= stepIndent) && /^\s*-\s/.test(line)) break;
       end++;
     }
 
-    const step = lines.slice(index + 1, end).join("\\n");
-    if (!/^\\s*with:\\s*$/m.test(step) ||
-        !/^\\s{1,}persist-credentials:\\s*false\\s*(?:#.*)?$/m.test(step)) {
+    const step = lines.slice(index + 1, end).join("\n");
+    if (!/^\s*with:\s*$/m.test(step) ||
+        !/^\s{1,}persist-credentials:\s*false\s*(?:#.*)?$/m.test(step)) {
       violations.push(path + ":" + (index + 1) +
         " must set persist-credentials: false for actions/checkout.");
     }
@@ -45,7 +45,7 @@ for (const file of workflowFiles) {
 assert.ok(workflowFiles.length > 0, "No GitHub Actions workflow files were found.");
 assert.ok(checkoutCount > 0, "No actions/checkout steps were found; audit cannot silently pass an empty workflow set.");
 assert.deepEqual(violations, [],
-  "GitHub Actions workflow trust-boundary violations were found.\n" + violations.join("\\n"));
+  "GitHub Actions workflow trust-boundary violations were found.\n" + violations.join("\n"));
 
 console.log("GitHub Actions workflow trust-boundary audit passed (" +
   workflowFiles.length + " workflows; " + checkoutCount +
