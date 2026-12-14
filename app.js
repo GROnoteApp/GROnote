@@ -4618,6 +4618,7 @@
                     const locationIndex = Number(control.dataset.locationIndex);
                     if (!Number.isInteger(locationIndex) || locationIndex < 0 || locationIndex >= plantLocations.length) return;
                     const location = plantLocations[locationIndex];
+                    if (!location || !plantLocations.includes(location)) return;
                     const action = control.getAttribute('data-location-settings-action');
                     if (action === 'rename' && control instanceof HTMLInputElement) void renamePlantLocation(location, control.value);
                     else if (action === 'type' && control instanceof HTMLSelectElement) void setPlantLocationType(location, control.value);
