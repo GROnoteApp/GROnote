@@ -3937,7 +3937,11 @@ for (const test of mfaAssuranceBoundaryTests) {
 }
 report('MFA assurance missing, malformed and valid-level boundary self-tests', mfaAssuranceBoundaryTests.length);
 
-const authStateListenerSource = app.slice(app.indexOf('restoreClient.auth.onAuthStateChange((event, session) => {'));
+const authStateListenerStart = app.indexOf('restoreClient.auth.onAuthStateChange((event, session) => {');
+const authStateListenerEnd = app.indexOf('\n        function formatGROnoteSyncTime', authStateListenerStart);
+const authStateListenerSource = authStateListenerStart >= 0
+  ? app.slice(authStateListenerStart, authStateListenerEnd >= 0 ? authStateListenerEnd : undefined)
+  : '';
 const authStateRaceRequirements = [
   {
     label: 'defer asynchronous auth-state work until Supabase releases its internal auth lock',
