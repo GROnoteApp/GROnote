@@ -1,4 +1,4 @@
-# Dedicated scheduled-function credentials are verified in each handler.
+# Scheduled and browser-facing handlers authenticate requests inside the function.
 [functions.send-feed-reminders]
 verify_jwt = false
 
@@ -11,7 +11,7 @@ verify_jwt = false
 [functions.weekly-outdoor-weather]
 verify_jwt = false
 
-# These handlers authenticate or rate-limit requests inside the function itself.
+# These endpoints enforce their own authentication or rate-limit policy.
 [functions.username-login]
 verify_jwt = false
 
@@ -20,3 +20,13 @@ verify_jwt = false
 
 [functions.send-app-feedback]
 verify_jwt = false
+
+# All remaining deployed handlers retain Supabase gateway JWT verification.
+[functions.admin-users]
+verify_jwt = true
+
+[functions.govee-sensor]
+verify_jwt = true
+
+[functions.send-welcome-email]
+verify_jwt = true
