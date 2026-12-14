@@ -530,7 +530,7 @@ const libraryRenderer = libraryRendererStart >= 0 && libraryRendererEnd > librar
   ? app.slice(libraryRendererStart, libraryRendererEnd)
   : '';
 if (!libraryRenderer ||
-    /\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.write/.test(libraryRenderer) ||
+    /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/.test(libraryRenderer) ||
     !['select', 'edit', 'delete'].every(action =>
       libraryRenderer.includes("setAttribute('data-my-plant-library-action', '" + action + "')")) ||
     !libraryRenderer.includes('list.replaceChildren(...groupElements)') ||
