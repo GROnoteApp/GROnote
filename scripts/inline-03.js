@@ -8,6 +8,6 @@
                 document.documentElement.classList.add('flora-refresh-navigation');
             }
         } catch (error) {
-            console.warn('Could not identify page navigation type:', error);
+            console.warn('Could not identify page navigation type.');
         }
     

@@ -1507,7 +1507,7 @@
                         updateAuthUI(false);
                         updateSyncBadge('cloud', 'Supabase Ready (Sign In)');
                     }
-                        })().catch(error => console.error('GROnote auth-state processing failed:', error));
+                        })().catch(() => console.error('GROnote auth-state processing failed.'));
                     }, 0);
                 });
             } catch (err) {
