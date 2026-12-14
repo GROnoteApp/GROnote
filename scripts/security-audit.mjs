@@ -3952,8 +3952,10 @@ const authStateRaceRequirements = [
     check: /if \(event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow\) \{[\s\S]*?resetFloraAccountStateForSignedOut\(\);[\s\S]*?updateAuthUI\(false\);[\s\S]*?setTimeout\(\(\) => completeSupabasePasswordRecovery\(\), 0\);\s*return;\s*\}[\s\S]*?if \(isFloraInviteFlow\)/.test(app)
   },
   {
-    label: 'avoid overlapping the explicit login flow with duplicate SIGNED_IN auth-state processing',
-    check: app.includes('if (floraExplicitLoginInProgress) return;') && !app.includes('if (floraExplicitLoginInProgress && session?.user) return;')
+    label: 'share the session-bound MFA gate across explicit login and SIGNED_IN processing without bypassing auth checks',
+    check: app.includes('const gateKey = userId + \'\:\' + sessionId;') &&
+      app.includes('if (floraMfaGatePromise?.key === gateKey) return floraMfaGatePromise.promise;') &&
+      !app.includes('if (floraExplicitLoginInProgress) return;')
   },
   {
     label: 'invalidate previous async auth work and capture the incoming user id for each event',
