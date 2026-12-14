@@ -1234,6 +1234,28 @@
                     if (navigator.onLine) throw error;
                 }
 
+                // A password-recovery callback is a password-change-only session, never
+                // a normal garden login. Keep it out of MFA restoration and account loading.
+                const isPasswordRecoveryCallback =
+                    !isFloraInviteFlow &&
+                    new URLSearchParams(window.location.search).get('password-recovery') === '1';
+                if (isPasswordRecoveryCallback) {
+                    currentUser = null;
+                    stopGROnoteIdleProtection();
+                    resetFloraAccountStateForSignedOut();
+                    plants = [];
+                    renderPlants();
+                    updateAuthUI(false);
+                    updateSyncBadge('cloud', 'Password Reset');
+                    if (session?.user) {
+                        await completeSupabasePasswordRecovery();
+                    } else {
+                        window.history.replaceState({}, document.title, window.location.pathname);
+                        alert('This password reset link is invalid or has expired. Please request another reset link.');
+                    }
+                    return;
+                }
+
                 // Supabase may attempt a refresh while reading an expired saved session.
                 // If the device is offline, that refresh can fail before getSession returns
                 // the otherwise persisted session. Recover only the existing browser-local
@@ -2464,6 +2486,19 @@
                 alert('Could not update the password right now. Please try again later.');
                 return;
             }
+            const { error: signOutError } = await supabaseClient.auth.signOut({ scope: 'local' });
+            if (signOutError) {
+                console.warn('GROnote password recovery sign-out failed:', signOutError);
+                alert('Your password was updated, but GROnote could not close the recovery session. Please refresh and try signing in again.');
+                return;
+            }
+            currentUser = null;
+            stopGROnoteIdleProtection();
+            resetFloraAccountStateForSignedOut();
+            plants = [];
+            renderPlants();
+            updateAuthUI(false);
+            updateSyncBadge('cloud', 'Supabase Ready (Sign In)');
             window.history.replaceState({}, document.title, window.location.pathname);
             alert('Password updated. You can now sign in with your new password.');
         }
