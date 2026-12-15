@@ -95,6 +95,22 @@ Deno.serve(async (req: Request) => {
       .replaceAll("{{feed_details}}", safeFeedDetails)
       .replaceAll("{{scheduled_date}}", safeDate);
 
+    // Atomically claim this occurrence before contacting Resend. Overlapping cron
+    // invocations can read the same due row, but only one can acquire the lease.
+    // A five-minute lease recovers automatically if an invocation is terminated.
+    const claimTime = new Date().toISOString();
+    const staleClaimBefore = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const { data: claimedReminder, error: claimError } = await supabase.from("feed_reminders")
+      .update({ delivery_claimed_at: claimTime })
+      .eq("id", reminder.id).is("sent_at", null)
+      .or("delivery_claimed_at.is.null,delivery_claimed_at.lt." + staleClaimBefore)
+      .select("id").maybeSingle();
+    if (claimError || !claimedReminder) {
+      if (claimError) console.error("Could not claim a feed reminder. Error code:", safeErrorCode(claimError));
+      results.push({ id: reminder.id, sent: false, skipped: true, reason: "Reminder already claimed" });
+      continue;
+    }
+
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       redirect: "error",
@@ -116,6 +132,10 @@ Deno.serve(async (req: Request) => {
     });
     if (!response.ok) {
       console.error("Resend failed for a feed reminder. HTTP status:", response.status);
+      const { error: releaseError } = await supabase.from("feed_reminders")
+        .update({ delivery_claimed_at: null })
+        .eq("id", reminder.id).eq("delivery_claimed_at", claimTime).is("sent_at", null);
+      if (releaseError) console.error("Could not release a failed feed reminder claim. Error code:", safeErrorCode(releaseError));
       results.push({ id: reminder.id, sent: false });
       continue;
     }
@@ -125,15 +145,16 @@ Deno.serve(async (req: Request) => {
       const nextDate = next.toISOString().slice(0, 10);
       const nextScheduledAt = new Date(nextDate + "T08:00:00.000Z").toISOString();
       const { error: updateError } = await supabase.from("feed_reminders")
-        .update({ scheduled_date: nextDate, scheduled_at: nextScheduledAt, sent_at: null })
-        .eq("id", reminder.id).is("sent_at", null);
+        .update({ scheduled_date: nextDate, scheduled_at: nextScheduledAt, sent_at: null, delivery_claimed_at: null })
+        .eq("id", reminder.id).eq("delivery_claimed_at", claimTime).is("sent_at", null);
       if (updateError) {
         console.error("Email sent but recurring reminder could not be rescheduled. Error code:", safeErrorCode(updateError));
         results.push({ id: reminder.id, sent: true, rescheduled: false });
       } else results.push({ id: reminder.id, sent: true, rescheduled: true, next_date: nextDate });
     } else {
       const { error: updateError } = await supabase.from("feed_reminders")
-        .update({ sent_at: new Date().toISOString() }).eq("id", reminder.id).is("sent_at", null);
+        .update({ sent_at: new Date().toISOString(), delivery_claimed_at: null })
+        .eq("id", reminder.id).eq("delivery_claimed_at", claimTime).is("sent_at", null);
       if (updateError) {
         console.error("Email sent but reminder status update failed. Error code:", safeErrorCode(updateError));
         results.push({ id: reminder.id, sent: true, marked: false });
