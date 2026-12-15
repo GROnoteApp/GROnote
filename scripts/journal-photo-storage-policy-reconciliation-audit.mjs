@@ -49,7 +49,7 @@ const pathCases = [
   { user: "user-a", path: "user-b/plant-1/log-1/0.jpg", allowed: false },
   { user: "user-a", path: "plant-1/log-1/0.jpg", allowed: false },
   { user: "user-a", path: "/user-a/plant-1/log-1/0.jpg", allowed: false },
-  { user: "user-a", path: "user-a", allowed: true }
+  { user: "user-a", path: "user-a", allowed: false }
 ];
 for (const test of pathCases) {
   assert.equal(ownerOf(test.path) === test.user, test.allowed, "Storage owner-folder boundary self-test failed.");
