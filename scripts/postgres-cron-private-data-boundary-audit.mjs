@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 const cron = readFileSync("supabase/cron/dedicated-cron-secrets.sql", "utf8");
 const responseRetention = readFileSync("supabase/migrations/20261214170000_cleanup_pg_net_response_archive.sql", "utf8");
 const runHistoryRetention = readFileSync("supabase/migrations/20261214180000_cleanup_pg_cron_run_history.sql", "utf8");
-const limiter = readFileSync("supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql", "utf8");
-const privateRls = readFileSync("supabase/migrations/20261130000700_enable_rls_on_private_security_tables.sql", "utf8");
+const limiter = readFileSync("supabase/migrations/20261130212138_add_private_edge_function_rate_limiter.sql", "utf8");
+const privateRls = readFileSync("supabase/migrations/20261130212718_enable_rls_on_private_security_tables.sql", "utf8");
 const privateDeny = readFileSync("supabase/migrations/20261130000800_add_deny_policies_to_private_security_tables.sql", "utf8");
-const mfaRpc = readFileSync("supabase/migrations/20261130001000_expose_service_role_only_mfa_status_rpc.sql", "utf8");
+const mfaRpc = readFileSync("supabase/migrations/20261130213630_expose_service_role_only_mfa_status_rpc.sql", "utf8");
 
 const scheduled = [
   { job: "flora-send-feed-reminders-every-15-min", endpoint: "/functions/v1/send-feed-reminders", secret: "feed_reminders_cron_secret" },
