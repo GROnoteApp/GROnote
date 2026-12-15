@@ -135,6 +135,22 @@ Deno.serve(async (req: Request) => {
       return Response.json({ error: "A welcome email has already been requested recently. Please try again later." }, { status: 429, headers: corsHeaders });
     }
 
+    // Keep a durable one-time account claim; Resend idempotency keys expire.
+    // A token-scoped lease permits recovery without letting stale attempts release
+    // a newer invocation's claim.
+    const claimToken = crypto.randomUUID();
+    const { data: deliveryClaimed, error: deliveryClaimError } = await adminClient.rpc("claim_welcome_email_delivery", {
+      p_user_id: user.id,
+      p_claim_token: claimToken,
+    });
+    if (deliveryClaimError) {
+      console.error("Welcome email delivery claim failed. Error code:", safeErrorCode(deliveryClaimError));
+      return Response.json({ error: "Welcome email sending is temporarily unavailable." }, { status: 503, headers: corsHeaders });
+    }
+    if (deliveryClaimed !== true) {
+      return Response.json({ ok: true, already_sent: true }, { headers: corsHeaders });
+    }
+
     const safeUsername = escapeHtml(username);
     const signInUrl = "https://gronote.pages.dev/";
     const response = await fetch("https://api.resend.com/emails", {
@@ -152,8 +168,25 @@ Deno.serve(async (req: Request) => {
     });
 
     if (!response.ok) {
+      const { error: releaseError } = await adminClient
+        .from("welcome_email_deliveries")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("claim_token", claimToken);
+      if (releaseError) {
+        console.error("Welcome email delivery claim release failed. Error code:", safeErrorCode(releaseError));
+      }
       console.error("Resend welcome email failed. HTTP status:", response.status);
       return Response.json({ error: "The welcome email could not be sent." }, { status: 502, headers: corsHeaders });
+    }
+    const { error: sentMarkerError } = await adminClient
+      .from("welcome_email_deliveries")
+      .update({ sent_at: new Date().toISOString(), claimed_at: null, claim_token: null })
+      .eq("user_id", user.id)
+      .eq("claim_token", claimToken);
+    if (sentMarkerError) {
+      console.error("Welcome email sent marker update failed. Error code:", safeErrorCode(sentMarkerError));
+      return Response.json({ error: "Welcome email delivery could not be confirmed." }, { status: 503, headers: corsHeaders });
     }
     return Response.json({ ok: true }, { headers: corsHeaders });
   } catch (error) {
