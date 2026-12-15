@@ -1,7 +1,6 @@
--- The pg_net extension normally expires response rows after six hours, but the
--- private snapshot made during the schema move is an independent table. Keep
--- only seven days of archived diagnostics so response bodies and headers do
--- not remain indefinitely.
+-- Keep the independent pg_net response archive for seven days, but drain
+-- expired rows in bounded batches so one scheduled run cannot hold a large
+-- delete transaction or monopolize database resources.
 create index if not exists pg_net_http_response_archive_created_idx
   on private.pg_net_http_response_archive (created);
 
@@ -17,10 +16,18 @@ begin
 
   perform cron.schedule(
     'cleanup-pg-net-response-archive',
-    '17 4 * * *',
+    '*/15 * * * *',
     $command$
-      delete from private.pg_net_http_response_archive
-      where created < pg_catalog.now() - interval '7 days';
+      with stale_responses as (
+        select response.ctid
+        from private.pg_net_http_response_archive as response
+        where response.created < pg_catalog.now() - interval '7 days'
+        order by response.created asc
+        limit 500
+      )
+      delete from private.pg_net_http_response_archive as response
+      using stale_responses
+      where response.ctid = stale_responses.ctid;
     $command$
   );
 end
