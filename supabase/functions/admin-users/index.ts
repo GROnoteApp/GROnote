@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const allowedOrigin = "https://gronote.pages.dev";
 const MAX_ACCOUNT_PHOTO_OBJECTS = 10_000;
+const MAX_AUTH_USER_PAGES = 50;
 const cors = {
   "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -190,13 +191,20 @@ Deno.serve(async (req: Request) => {
       const email = String(body.email || "").trim().toLowerCase();
       if (!email || !email.includes("@")) return reply({ error: "A valid email address is required" }, 400);
       let page = 1;
-      while (true) {
+      let usersExhausted = false;
+      while (page <= MAX_AUTH_USER_PAGES) {
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
         if (error) throw error;
         const match = data.users.find((candidate: { email?: string }) => String(candidate.email || "").toLowerCase() === email);
         if (match) return await deleteAccountById(match.id);
-        if (data.users.length < 200) break;
+        if (data.users.length < 200) {
+          usersExhausted = true;
+          break;
+        }
         page += 1;
+      }
+      if (!usersExhausted) {
+        return reply({ error: "Account directory exceeds the supported search limit. Please contact support." }, 503);
       }
       return reply({ deleted: false, message: "No matching account was found." });
     }
@@ -204,12 +212,19 @@ Deno.serve(async (req: Request) => {
     if (action === "list") {
       const allUsers = [];
       let page = 1;
-      while (true) {
+      let usersExhausted = false;
+      while (page <= MAX_AUTH_USER_PAGES) {
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
         if (error) throw error;
         allUsers.push(...data.users);
-        if (data.users.length < 200) break;
+        if (data.users.length < 200) {
+          usersExhausted = true;
+          break;
+        }
         page += 1;
+      }
+      if (!usersExhausted) {
+        return reply({ error: "Account directory exceeds the supported listing limit. Please narrow the request or contact support." }, 503);
       }
       return reply({ users: allUsers.map(u => ({
         id: u.id,
