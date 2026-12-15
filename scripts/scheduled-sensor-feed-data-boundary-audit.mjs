@@ -48,8 +48,8 @@ assert.equal((sampler.match(/readJsonResponseLimited\(/g) || []).length, 2,
 assert.match(sampler, /typeof raw === "number" && Number\.isFinite\(raw\)/,
   "Sensor values must be numeric and finite before storage.");
 assert.match(sampler, /56 \* 86400000/);
-assert.match(sampler, /\.delete\(\)\.lt\("recorded_at", cutoff\)/,
-  "Old sensor readings must be removed by the explicit retention cutoff.");
+assert.match(sampler, /supabase\.rpc\("cleanup_govee_sensor_readings", \{\s*p_cutoff: cutoff,\s*p_batch_size: 500/,
+  "Old sensor readings must be removed using the explicit cutoff and a bounded 500-row cleanup batch.");
 assert.match(sampler, /console\.error\("Govee sampler failed:", error instanceof Error \? error\.name : "unknown error"\)/,
   "Sampler diagnostics must not log raw exception messages or upstream bodies.");
 
