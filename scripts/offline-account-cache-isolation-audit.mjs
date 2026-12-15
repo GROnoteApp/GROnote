@@ -37,7 +37,7 @@ assert.ok(cache.includes("localStorage.setItem(scopedKey, JSON.stringify(legacyQ
   "A matching legacy queue must be copied to the authenticated user's scoped queue.");
 assert.ok(cache.includes("return {};"),
   "Legacy queue data belonging to a different or unknown account must be ignored.");
-assert.ok(cache.includes("queue.userId = currentUser?.id || queue.userId || localStorage.getItem('flora_last_user_id') || null"),
+assert.ok(app.includes("queue.userId = currentUser?.id || queue.userId || localStorage.getItem('flora_last_user_id') || null"),
   "Offline edits must retain their original owner even if the user is currently signed out.");
 
 // Sync replay is pinned to one Auth user and one Supabase client for its whole
