@@ -9,7 +9,9 @@ assert.match(source, /requestOrigin && requestOrigin !== allowedOrigin/);
 assert.match(source, /req\.method !== "POST"/);
 assert.match(source, /authorization\.startsWith\("Bearer "\)/);
 assert.match(source, /supabase\.auth\.getUser\(token\)/);
-assert.match(source, /createClient\(supabaseUrl,/);\nassert.match(source, /persistSession: false/);\nassert.match(source, /autoRefreshToken: false/);
+assert.match(source, /createClient\(supabaseUrl,/);
+assert.match(source, /persistSession: false/);
+assert.match(source, /autoRefreshToken: false/);
 
 // Verified token claims must be supplemented by MFA and active-session checks
 // before the designated sensor account can access the upstream device.
@@ -50,6 +52,6 @@ assert.match(source, /Number\(\(\(temperatureF - 32\) \* 5 \/ 9\)\.toFixed\(1\)\
 assert.match(source, /temperature,\s*humidity,\s*unit: "°C"/);
 assert.match(source, /"Cache-Control": "no-store"/);
 assert.match(source, /safeErrorCode\(error\)/);
-assert.doesNotMatch(source, /console\.(?:log|info|debug|warn|error)\([^\n]*(?:apiKey|serviceRoleKey|token|Authorization|response\.body)/i);
+assert.doesNotMatch(source, /console\.(?:log|info|debug|warn|error)\([^\n]*(?:apiKey||token|Authorization|response\.body)/i);
 
 console.log("Govee live sensor Edge Function boundary audit passed: origin, verified identity, MFA, active session, owner allowlist, per-user rate limit, fixed device, bounded upstream requests and redacted diagnostics.");
