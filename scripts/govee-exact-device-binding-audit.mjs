@@ -4,14 +4,14 @@ import { readFileSync } from "node:fs";
 const live = readFileSync("supabase/functions/govee-sensor/index.ts", "utf8");
 const sampler = readFileSync("supabase/functions/govee-sensor-sampler/index.ts", "utf8");
 
-assert.ok(live.includes('const DEVICE_ID = "D4:13:68:66:A0:3A";'),
+assert.ok(live.includes('const DEVICE_ID = "6B:42:C5:85:C5:C6:69:73";'),
   "Live sensor reads must retain the configured device identity.");
 assert.ok(live.includes('String(item.sku || "").toUpperCase() === "H5179"') &&
   live.includes('String(item.device || "").toUpperCase() === DEVICE_ID'),
   "Live reads must match both the expected H5179 SKU and exact configured device ID.");
-assert.ok(sampler.includes('const DEVICE_MAC = "D4:13:68:66:A0:3A";') &&
+assert.ok(sampler.includes('const DEVICE_ID = "6B:42:C5:85:C5:C6:69:73";') &&
   sampler.includes('String(item.sku || "").toUpperCase() === "H5179"') &&
-  sampler.includes('String(item.device || "").toUpperCase() === DEVICE_MAC'),
+  sampler.includes('String(item.device || "").toUpperCase() === DEVICE_ID'),
   "Scheduled sampling must match both the expected H5179 SKU and exact configured device ID.");
 
 const liveLookup = live.slice(live.indexOf("const devices = devicesResult?.data;"), live.indexOf('if (!device?.sku)'));

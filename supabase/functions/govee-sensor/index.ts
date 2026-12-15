@@ -20,7 +20,9 @@ const corsHeadersFor = (origin: string | null) => ({
   "Pragma": "no-cache",
 });
 
-const DEVICE_ID = "D4:13:68:66:A0:3A";
+// Govee API device identifier confirmed by the successful H5179 state lookup.
+// This differs from the six-byte Bluetooth MAC originally supplied for the sensor.
+const DEVICE_ID = "6B:42:C5:85:C5:C6:69:73";
 const ALLOWED_EMAIL = "markriches.mail@gmail.com";
 
 Deno.serve(async (req: Request) => {

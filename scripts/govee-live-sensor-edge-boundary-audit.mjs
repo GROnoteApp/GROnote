@@ -21,7 +21,7 @@ assert.match(source, /tokenClaims\?\.session_id/);
 assert.match(source, /gronote_admin_session_is_active/);
 assert.match(source, /activeSession !== true/);
 assert.match(source, /user\.email \|\| ""\)\.trim\(\)\.toLowerCase\(\) !== ALLOWED_EMAIL/);
-assert.match(source, /const DEVICE_ID = "[A-F0-9:]{17}"/);
+assert.match(source, /const DEVICE_ID = "6B:42:C5:85:C5:C6:69:73"/);
 
 // The authenticated owner is the only source for rate-limit identity. The
 // provider key and fixed device identifier must remain server-side.
