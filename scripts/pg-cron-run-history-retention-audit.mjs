@@ -6,14 +6,14 @@ const sql = readFileSync(migrationPath, 'utf8');
 const normalized = sql.replace(/\s+/g, ' ');
 const requirements = [
   ['replace the named cleanup job idempotently', /if exists \( select 1 from cron\.job where jobname = 'cleanup-cron-job-run-details' \) then perform cron\.unschedule\('cleanup-cron-job-run-details'\); end if;/],
-  ['schedule the cleanup daily at 03:00 UTC', /cron\.schedule\( 'cleanup-cron-job-run-details', '0 3 \* \* \*'/],
-  ['delete only completed run records older than seven days', /delete from cron\.job_run_details where end_time < pg_catalog\.now\(\) - interval '7 days'/]
+  ['schedule frequent cleanup every 15 minutes', /cron\.schedule\( 'cleanup-cron-job-run-details', '\*\/15 \* \* \* \*'/],
+  ['delete at most 500 completed run records older than seven days', /with stale_runs as \( select details\.runid from cron\.job_run_details as details where details\.end_time < pg_catalog\.now\(\) - interval '7 days' order by details\.end_time asc limit 500 \) delete from cron\.job_run_details as details using stale_runs where details\.runid = stale_runs\.runid/]
 ];
 const failures = [];
 for (const [label, pattern] of requirements) {
   if (!pattern.test(normalized)) failures.push('Cron run-history cleanup must ' + label + '.');
 }
-assert.match(normalized, /where end_time < pg_catalog\.now\(\) - interval '7 days'/,
+assert.match(normalized, /where details\.end_time < pg_catalog\.now\(\) - interval '7 days'/,
   'Cleanup must use the completion timestamp and a strict seven-day cutoff.');
 assert.doesNotMatch(normalized, /truncate|drop table|delete from cron\.job\b/i,
   'Cleanup must not remove cron job definitions or truncate execution history.');
@@ -29,13 +29,5 @@ const boundaryCases = [
 for (const test of boundaryCases) {
   if ((test.ageDays <= 7) !== test.retained) failures.push('Seven-day cron history retention boundary self-test failed.');
 }
-console.log('GROnote pg_cron run-history retention audit');
-console.log('  Migration requirements checked: ' + requirements.length);
-console.log('  Seven-day retention boundary cases: ' + boundaryCases.length);
-if (failures.length) {
-  console.error('Cron run-history retention audit failures:');
-  for (const failure of failures) console.error('- ' + failure);
-  process.exitCode = 1;
-} else {
-  console.log('Cron run-history retention audit passed.');
-}
+assert.deepEqual(failures, [], 'Cron run-history retention violations:\n' + failures.join('\n'));
+console.log('pg_cron run-history retention audit passed: seven-day cutoff, 15-minute schedule and 500-row maximum per run.');
