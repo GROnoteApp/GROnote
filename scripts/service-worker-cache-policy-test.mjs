@@ -3,6 +3,12 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+
+assert.match(source, /const APP_SHELL_FETCH_TIMEOUT_MS = 10_000;/,
+  "Every app-shell install fetch must use a bounded timeout.");
+assert.match(source, /fetchWithoutRedirects\(request, \{ signal: AbortSignal\.timeout\(APP_SHELL_FETCH_TIMEOUT_MS\) \}\)/,
+  "Same-origin and CDN install requests must share the bounded fetch timeout.");
+
 const listeners = new Map();
 const self = {
   location: { href: 'https://gronote.pages.dev/', origin: 'https://gronote.pages.dev' },
