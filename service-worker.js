@@ -91,6 +91,16 @@ const isExpectedAppShellContentType = (response, requestedUrl) => {
     }
 };
 
+const hasUnsafeCacheHeaders = response => {
+    if (!response || !response.headers) return true;
+    const cacheControl = response.headers.get('Cache-Control') || '';
+    if (/(?:^|,)\s*(?:private|no-store)\b/i.test(cacheControl)) return true;
+    // Never retain responses selected by identity-bearing headers or setting a session cookie.
+    if (response.headers.get('Set-Cookie')) return true;
+    const vary = (response.headers.get('Vary') || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
+    return vary.includes('*') || vary.includes('cookie') || vary.includes('authorization');
+};
+
 const isSafeInstallResponse = (response, requestedUrl) => {
     if (!response || !(response.ok || response.type === 'opaque') || !response.url) return false;
     try {
@@ -102,8 +112,7 @@ const isSafeInstallResponse = (response, requestedUrl) => {
         if (requested.origin === self.location.origin && !isExpectedAppShellContentType(response, requestedUrl)) return false;
         if (requested.origin === self.location.origin) {
             if (!response.ok || response.type !== 'basic') return false;
-            const cacheControl = response.headers.get('Cache-Control') || '';
-            if (/(?:^|,)\s*(?:private|no-store)\b/i.test(cacheControl)) return false;
+            if (hasUnsafeCacheHeaders(response)) return false;
         }
         return true;
     } catch {
@@ -214,8 +223,7 @@ const isSafeAppShellResponse = (response, requestedUrl) => {
         return false;
     }
     if (!isExpectedAppShellContentType(response, requestedUrl)) return false;
-    const cacheControl = response.headers.get('Cache-Control') || '';
-    if (/(?:^|,)\s*(?:private|no-store)\b/i.test(cacheControl)) return false;
+    if (hasUnsafeCacheHeaders(response)) return false;
     return true;
 };
 
@@ -227,8 +235,7 @@ const isSafePublicLibraryResponse = (response, requestedUrl) => {
         // Only cache the exact approved CDN URL; never follow a redirect into the cache.
         if (requested.origin === self.location.origin || requested.href !== finalUrl.href) return false;
         if (!isExpectedPublicLibraryContentType(response, requestedUrl)) return false;
-        const cacheControl = response.headers.get('Cache-Control') || '';
-        if (/(?:^|,)\s*(?:private|no-store)\b/i.test(cacheControl)) return false;
+        if (hasUnsafeCacheHeaders(response)) return false;
         return true;
     } catch {
         return false;
