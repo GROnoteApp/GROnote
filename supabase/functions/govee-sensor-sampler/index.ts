@@ -46,10 +46,12 @@ Deno.serve(async (req: Request) => {
     }
 
     const devices = Array.isArray(devicesResult?.data) ? devicesResult.data : [];
+    // Scheduled sampling must use the same fixed sensor identity as live reads.
+    // Never substitute a different H5179 when the configured device is missing.
     const device = devices.find((item: any) =>
       String(item.sku || "").toUpperCase() === "H5179" &&
       String(item.device || "").toUpperCase() === DEVICE_MAC
-    ) || devices.find((item: any) => String(item.sku || "").toUpperCase() === "H5179");
+    );
     if (!device?.sku || !device?.device) return jsonNoStore({ error: "H5179 not found in Govee account" }, 404);
 
     const stateResponse = await fetch("https://openapi.api.govee.com/router/api/v1/device/state", {
