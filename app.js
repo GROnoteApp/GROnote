@@ -1365,6 +1365,7 @@
                     .test(callbackMessage);
                 const isEmailChangeConfirmation = callbackQuery.get('email-change-confirmed') === '1';
                 if (isEmailChangeConfirmation) {
+                    clearJournalPhotoUrlCacheForUser(currentUser?.id || session?.user?.id);
                     const { error: signOutError } = await restoreClient.auth.signOut({ scope: 'local' });
                     if (!restoreIsCurrent()) return;
                     if (signOutError) console.warn('GROnote email-change confirmation sign-out:');
@@ -1497,6 +1498,7 @@
                         if (event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow) {
                             // Recovery sessions must never pass through the normal MFA/login
                             // restoration path or activate the gardener's account in this tab.
+                            clearJournalPhotoUrlCacheForUser(currentUser?.id || session?.user?.id);
                             currentUser = null;
                             stopGROnoteIdleProtection();
                             resetFloraAccountStateForSignedOut();
@@ -1558,6 +1560,7 @@
                                 return syncPendingFloraChanges();
                             }).catch(error => console.warn('GROnote background location refresh failed:'));
                         } else {
+                            clearJournalPhotoUrlCacheForUser(currentUser?.id);
                             stopGROnoteIdleProtection();
                             currentUser = null;
                             resetFloraAccountStateForSignedOut();
