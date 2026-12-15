@@ -2,6 +2,11 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const app = fs.readFileSync('app.js', 'utf8');
+const htmlParsingSink = /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/;
+for (const sink of ['node.innerHTML = value', 'node.outerHTML = value', 'node.insertAdjacentHTML(\'beforeend\', value)', 'document.write(value)']) {
+  assert.equal(htmlParsingSink.test(sink), true, 'HTML parsing sink self-test failed: ' + sink);
+}
+assert.equal(htmlParsingSink.test('node.textContent = value'), false, 'Text-only DOM updates must remain allowed.');
 const start = app.indexOf('async function saveBrandingSettings()');
 const end = app.indexOf('function renderIconPickerGrid(', start);
 assert.ok(start >= 0 && end > start, 'Profile username update implementation must exist.');
@@ -52,7 +57,7 @@ assert.ok(source.includes('if (rollbackError) console.error(\'Could not restore 
   'Rollback failures must be logged without exposing the underlying error object.');
 assert.ok(source.includes("console.error('Could not update GROnote profile:');"),
   'Profile failures must use a redacted diagnostic message.');
-assert.ok(!/\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.write/.test(source),
+assert.ok(!htmlParsingSink.test(source),
   'Profile settings must not parse account data as HTML.');
 assert.ok(source.indexOf('if (!isRequestCurrent()) return;') < localPersistIndex,
   'A stale account request must not persist the previous account’s profile locally.');
