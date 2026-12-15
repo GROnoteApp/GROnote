@@ -10,7 +10,8 @@ const requirements = [
   ["cap total outdoor locations across all accounts before any upstream calls or journal writes", /const MAX_WEEKLY_OUTDOOR_LOCATIONS = 1_000;[\s\S]*?const outdoorLocationCount = locationRows\.reduce[\s\S]*?outdoorLocationCount > MAX_WEEKLY_OUTDOOR_LOCATIONS[\s\S]*?No summaries were written/],
   ["reject browser-originated requests and non-POST methods", /req\.headers\.has\("Origin"\)[\s\S]*?req\.method !== "POST"/],
   ["create a non-persistent service-role client", /createClient\(url, serviceKey, \{ auth: \{ persistSession: false, autoRefreshToken: false \} \}\)/],
-  ["accept only outdoor locations with coordinates stored as actual numbers", /typeof coords\[name\]\?\.latitude === "number"[\s\S]*?typeof coords\[name\]\?\.longitude === "number"/],
+  ["accept only bounded, non-empty string location names with coordinates stored as actual numbers", /typeof name === "string" && name\.length > 0 && name\.length <= MAX_LOCATION_NAME_LENGTH[\s\S]*?typeof coords\[name\]\?\.latitude === "number"[\s\S]*?typeof coords\[name\]\?\.longitude === "number"/],
+  ["apply the same strict location-name validation before per-location processing", /names\.filter\(\(name: unknown\): name is string\) => typeof name === "string" && name\.length > 0 && name\.length <= MAX_LOCATION_NAME_LENGTH/],
   ["validate latitude and longitude as finite numbers within geographic bounds without coercion", /const latitude = coords\[location\]\.latitude, longitude = coords\[location\]\.longitude[\s\S]*?Number\.isFinite\(latitude\)[\s\S]*?latitude < -90 \|\| latitude > 90 \|\| longitude < -180 \|\| longitude > 180/],
   ["use only the fixed Open-Meteo archive endpoint", /new URL\("https:\/\/archive-api\.open-meteo\.com\/v1\/archive"\)/],
   ["reject redirects and bound outbound request time", /fetch\(api, \{ redirect: "error", signal: AbortSignal\.timeout\(WEATHER_FETCH_TIMEOUT_MS\) \}\)/],
@@ -30,6 +31,21 @@ for (const [label, pattern] of requirements) {
   if (!pattern.test(normalized)) failures.push("Weekly outdoor weather handler must " + label + ".");
 }
 assert.deepEqual(failures, [], "Weekly outdoor weather security boundary violations found:\n" + failures.join("\n"));
+
+const locationNameCases = [
+  { value: "Greenhouse", valid: true },
+  { value: "Patio 1", valid: true },
+  { value: "", valid: false },
+  { value: "x".repeat(101), valid: false },
+  { value: 42, valid: false },
+  { value: null, valid: false },
+  { value: {}, valid: false },
+  { value: ["Garden"], valid: false }
+];
+for (const test of locationNameCases) {
+  const valid = typeof test.value === "string" && test.value.length > 0 && test.value.length <= 100;
+  assert.equal(valid, test.valid, "Weekly weather location-name validation self-test failed.");
+}
 
 const coordinateCases = [
   { lat: -90, lon: -180, valid: true },
