@@ -84,6 +84,7 @@ const audits = [
   "scripts/pg-net-response-archive-retention-audit.mjs",
   "scripts/pg-cron-run-history-retention-audit.mjs",
   "scripts/bounded-retention-cron-reconciliation-audit.mjs",
+  "scripts/migration-source-integrity-audit.mjs",
   "scripts/client-log-redaction-audit.mjs",
   "scripts/auth-session-race-audit.mjs",
   "scripts/postgres-security-definer-audit.mjs",
