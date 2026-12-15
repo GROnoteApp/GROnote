@@ -8,6 +8,10 @@ assert.match(source, /const DATABASE_PAGE_SIZE = 500;/,
 assert.match(source, /const MAX_LOCATION_ROWS = 5_000;/,
   "The global location scan must have an explicit maximum.");
 assert.match(source, /const MAX_PLANTS_PER_USER = 5_000;/,
+assert.match(source, /const MAX_LOCATION_NAMES_PER_USER = 50;/,
+  "Each account location-name list must have an explicit maximum.");
+assert.match(source, /names\.length > MAX_LOCATION_NAMES_PER_USER[\s\S]*?A growing-location list exceeded the processing limit/,
+  "Oversized user-controlled location metadata must be rejected before filtering or upstream requests.");
   "Each account's plant scan must have an explicit maximum.");
 assert.match(source, /\.from\("user_plant_locations"\)[\s\S]*?\.range\(offset, offset \+ DATABASE_PAGE_SIZE - 1\)/,
   "Global location rows must be paginated rather than fetched in one unbounded query.");
