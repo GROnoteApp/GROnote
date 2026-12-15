@@ -1875,7 +1875,7 @@ report('Service worker redirect rejection safeguards checked', serviceWorkerRedi
 const serviceWorkerCdnTimeoutRequirements = [
   {
     label: 'bound external app-shell CDN requests during installation to ten seconds',
-    check: /const APP_SHELL_FETCH_TIMEOUT_MS = 10000/.test(normalizedServiceWorker) &&
+    check: /const APP_SHELL_FETCH_TIMEOUT_MS = 10_000/.test(normalizedServiceWorker) &&
       /APP_SHELL\.map\(async resource =>[\s\S]*?fetchWithoutRedirects\(request, \{ signal: AbortSignal\.timeout\(APP_SHELL_FETCH_TIMEOUT_MS\) \}\)/.test(normalizedServiceWorker)
   },
   {
