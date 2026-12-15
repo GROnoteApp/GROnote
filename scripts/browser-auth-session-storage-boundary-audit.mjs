@@ -41,7 +41,7 @@ assert.ok(/isFloraInviteFlow\s*\?/.test(clientInit),
 // After password setup, only the newly verified sign-in session is transferred
 // to the normal app client; the temporary invite client is then signed out.
 const transferStart = app.indexOf("// Sign in with the newly chosen password");
-const transferEnd = app.indexOf("alert('Your GROnote account has been created.", transferStart);
+const transferEnd = app.indexOf("window.location.replace(window.location.pathname)", transferStart);
 assert.ok(transferStart >= 0 && transferEnd > transferStart, "Verified account setup session transfer must exist.");
 const transfer = app.slice(transferStart, transferEnd);
 assert.ok(transfer.includes("supabaseClient.auth.signInWithPassword({"),
