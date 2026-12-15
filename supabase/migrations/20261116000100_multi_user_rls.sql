@@ -3,6 +3,10 @@
 -- Admin privileges are deliberately NOT included in these data policies.
 
 drop policy if exists "Users can manage own plants" on public.plants;
+drop policy if exists "Users can read own plants" on public.plants;
+drop policy if exists "Users can insert own plants" on public.plants;
+drop policy if exists "Users can update own plants" on public.plants;
+drop policy if exists "Users can delete own plants" on public.plants;
 create policy "Users can read own plants" on public.plants
   for select to authenticated using ((select auth.uid()) = user_id);
 create policy "Users can insert own plants" on public.plants
@@ -15,6 +19,10 @@ create policy "Users can delete own plants" on public.plants
   for delete to authenticated using ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can manage own plant logs" on public.plant_logs;
+drop policy if exists "Users can read own plant logs" on public.plant_logs;
+drop policy if exists "Users can insert own plant logs" on public.plant_logs;
+drop policy if exists "Users can update own plant logs" on public.plant_logs;
+drop policy if exists "Users can delete own plant logs" on public.plant_logs;
 create policy "Users can read own plant logs" on public.plant_logs
   for select to authenticated
   using ((select auth.uid()) = user_id and exists (
@@ -47,6 +55,10 @@ create policy "Users can delete own plant logs" on public.plant_logs
 drop policy if exists "Users can insert their own plant locations" on public.user_plant_locations;
 drop policy if exists "Users can read their own plant locations" on public.user_plant_locations;
 drop policy if exists "Users can update their own plant locations" on public.user_plant_locations;
+drop policy if exists "Users can read own plant locations" on public.user_plant_locations;
+drop policy if exists "Users can insert own plant locations" on public.user_plant_locations;
+drop policy if exists "Users can update own plant locations" on public.user_plant_locations;
+drop policy if exists "Users can delete own plant locations" on public.user_plant_locations;
 create policy "Users can read own plant locations" on public.user_plant_locations
   for select to authenticated using ((select auth.uid()) = user_id);
 create policy "Users can insert own plant locations" on public.user_plant_locations
