@@ -7,6 +7,7 @@ const normalized = source.replace(/\s+/g, " ");
 const requirements = [
   ["use the shared cron bearer verifier", /isCronBearerAuthorized\(req, cronSecret\)/],
   ["reject weak or missing dedicated cron secrets before privileged work", /cronSecret\.length < 32/],
+  ["cap total outdoor locations across all accounts before any upstream calls or journal writes", /const MAX_WEEKLY_OUTDOOR_LOCATIONS = 1_000;[\s\S]*?const outdoorLocationCount = locationRows\.reduce[\s\S]*?outdoorLocationCount > MAX_WEEKLY_OUTDOOR_LOCATIONS[\s\S]*?No summaries were written/],
   ["reject browser-originated requests and non-POST methods", /req\.headers\.has\("Origin"\)[\s\S]*?req\.method !== "POST"/],
   ["create a non-persistent service-role client", /createClient\(url, serviceKey, \{ auth: \{ persistSession: false, autoRefreshToken: false \} \}\)/],
   ["accept only outdoor locations with coordinates stored as actual numbers", /typeof coords\[name\]\?\.latitude === "number"[\s\S]*?typeof coords\[name\]\?\.longitude === "number"/],
