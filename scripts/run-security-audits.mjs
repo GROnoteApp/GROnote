@@ -66,6 +66,7 @@ const audits = [
   "scripts/rate-limit-migration-audit.mjs",
   "scripts/rate-limit-cleanup-audit.mjs",
   "scripts/rate-limit-cleanup-sampling-audit.mjs",
+  "scripts/scheduled-edge-rate-limit-cleanup-audit.mjs",
   "scripts/cron-auth-audit.mjs",
   "scripts/upstream-json-response-audit.mjs",
   "scripts/request-body-timeout-audit.mjs",
