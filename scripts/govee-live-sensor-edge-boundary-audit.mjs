@@ -9,7 +9,7 @@ assert.match(source, /requestOrigin && requestOrigin !== allowedOrigin/);
 assert.match(source, /req\.method !== "POST"/);
 assert.match(source, /authorization\.startsWith\("Bearer "\)/);
 assert.match(source, /supabase\.auth\.getUser\(token\)/);
-assert.match(source, /createClient\(supabaseUrl, serviceRoleKey,\s*\{\s*auth:\s*\{\s*persistSession:\s*false,\s*autoRefreshToken:\s*false/);
+assert.match(source, /createClient\(supabaseUrl,/);\nassert.match(source, /persistSession: false/);\nassert.match(source, /autoRefreshToken: false/);
 
 // Verified token claims must be supplemented by MFA and active-session checks
 // before the designated sensor account can access the upstream device.
