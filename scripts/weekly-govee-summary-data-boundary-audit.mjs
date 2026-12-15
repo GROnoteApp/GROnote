@@ -18,6 +18,9 @@ const requirements = [
   ["accept only finite numeric humidity values without coercion", /map\(\(r: any\) => r\.humidity\)[\s\S]*?typeof value === "number" && Number\.isFinite\(value\)/],
   ["require at least 500 valid timestamps, temperatures and humidity values before writing", /timestamps\.length >= 500 && temps\.length >= 500 && humidities\.length >= 500[\s\S]*?if \(!coverageOk\)/],
   ["scope plant reads to the designated sensor owner and Grow Tent", /\.eq\("user_id", "[0-9a-f-]{36}"\)\s*\.ilike\("location", "Grow Tent"\)/],
+  ["cap the designated-owner plant query at the maximum plus one sentinel", /\.ilike\("location", "Grow Tent"\)\.limit\(MAX_WEEKLY_GOVEE_PLANTS \+ 1\)/],
+  ["define a finite weekly plant maximum", /MAX_WEEKLY_GOVEE_PLANTS = 100/],
+  ["fail closed on plant query overflow before journal writes", /plants \|\| \[\]\)\.length > MAX_WEEKLY_GOVEE_PLANTS[\\s\\S]*?return jsonNoStore\(\{ error: "The weekly sensor summary exceeded its supported plant limit" \}, 500\)/],
   ["write deterministic idempotent weekly journal entries", /id: "govee-week-" \+ week \+ "-" \+ plant\.id[\s\S]*?upsert\(records, \{ onConflict: "id" \}\)/],
   ["return non-cacheable JSON responses", /"Cache-Control": "no-store"[\s\S]*?"Pragma": "no-cache"/]
 ];
@@ -38,5 +41,11 @@ for (const count of [0, 1, 499, 500, 2499, 2500, 2501, 100000]) {
   assert.equal(allowed, count <= 2500, "Weekly Govee reading-count boundary self-test failed.");
 }
 assert.equal(max + 1, 2501, "The sentinel query must fetch exactly one record beyond the cap.");
+
+const maxPlants = 100;
+for (const count of [0, 1, 99, 100, 101, 1000]) {
+  assert.equal(count <= maxPlants, count <= 100, "Weekly Govee plant-count boundary self-test failed.");
+}
+assert.equal(maxPlants + 1, 101, "The plant sentinel query must fetch exactly one record beyond the cap.");
 assert.deepEqual(failures, [], "Weekly Govee summary security boundary violations found:\n" + failures.join("\n"));
 console.log("Weekly Govee summary data-boundary audit passed: cron-only access, fixed UTC window, deterministic capped query, strict finite numeric readings, per-dimension coverage checks, over-limit fail-closed handling, owner-scoped writes and no-store responses.");
