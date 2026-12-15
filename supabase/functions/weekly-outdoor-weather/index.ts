@@ -10,6 +10,7 @@ const DATABASE_PAGE_SIZE = 500;
 const MAX_LOCATION_ROWS = 5_000;
 const MAX_PLANTS_PER_USER = 5_000;
 const MAX_LOCATION_NAMES_PER_USER = 50;
+const MAX_LOCATION_NAME_LENGTH = 100;
 const MAX_WEEKLY_OUTDOOR_LOCATIONS = 1_000;
 
 function isoWeekKey(date: Date): string {
@@ -104,7 +105,8 @@ Deno.serve(async (req: Request) => {
     if (names.length > MAX_LOCATION_NAMES_PER_USER) return total;
     const types = settings.types || {};
     const coords = settings.coordinates || {};
-    return total + names.filter((name: string) =>
+    return total + names.filter((name: unknown) =>
+      typeof name === "string" && name.length > 0 && name.length <= MAX_LOCATION_NAME_LENGTH &&
       types[name] === "outdoor" &&
       typeof coords[name]?.latitude === "number" &&
       typeof coords[name]?.longitude === "number"
@@ -129,7 +131,8 @@ Deno.serve(async (req: Request) => {
     const types = settings.types || {};
     const coords = settings.coordinates || {};
     const postcodes = settings.postcodes || {};
-    const outdoorNames = names.filter((name: string) =>
+    const outdoorNames = names.filter((name: unknown): name is string =>
+      typeof name === "string" && name.length > 0 && name.length <= MAX_LOCATION_NAME_LENGTH &&
       types[name] === "outdoor" &&
       typeof coords[name]?.latitude === "number" &&
       typeof coords[name]?.longitude === "number"
