@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const garden = readFileSync("supabase/migrations/20261116000100_multi_user_rls.sql", "utf8");
 const usernameBootstrap = readFileSync("supabase/migrations/20261124000100_unique_usernames.sql", "utf8");
-const username = readFileSync("supabase/migrations/20261130000300_make_username_claim_rpc_invoker_scoped.sql", "utf8");
+const username = readFileSync("supabase/migrations/20261130211935_make_username_claim_rpc_invoker_scoped.sql", "utf8");
 const publicGrants = readFileSync("supabase/migrations/20261130000100_harden_public_data_access.sql", "utf8");
 const journal = readFileSync("supabase-journal-photo-sync.sql", "utf8");
 const storageMfa = readFileSync("supabase/storage-policies/require-active-session-mfa.sql", "utf8");
