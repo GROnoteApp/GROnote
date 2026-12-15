@@ -9,8 +9,6 @@ const privateRls = readFileSync("supabase/migrations/20261130000700_enable_rls_o
 const privateDeny = readFileSync("supabase/migrations/20261130000800_add_deny_policies_to_private_security_tables.sql", "utf8");
 const mfaRpc = readFileSync("supabase/migrations/20261130001000_expose_service_role_only_mfa_status_rpc.sql", "utf8");
 
-// Every scheduled Edge Function must have a stable job identity, a dedicated
-// Vault secret, a server-side bearer header and a bounded HTTP request.
 const scheduled = [
   { job: "flora-send-feed-reminders-every-15-min", endpoint: "/functions/v1/send-feed-reminders", secret: "feed_reminders_cron_secret" },
   { job: "govee-sensor-sampler-every-15-min", endpoint: "/functions/v1/govee-sensor-sampler", secret: "govee_sampler_cron_secret" },
@@ -35,24 +33,32 @@ assert.ok(cron.includes("cron.alter_job("), "Existing scheduled jobs must be upd
 assert.ok(!cron.includes("Bearer ey") && !cron.includes("Bearer sk_"),
   "The cron SQL must not embed credential values.");
 
-// The archived HTTP response body/header snapshot and cron execution history
-// are operationally sensitive and must have finite retention windows.
-assert.ok(responseRetention.includes("private.pg_net_http_response_archive"), "Response archive cleanup must target the private archive.");
-assert.ok(responseRetention.includes("create index if not exists pg_net_http_response_archive_created_idx"), "Response archive retention must have a created-time index.");
-assert.ok(responseRetention.includes("cron.unschedule('cleanup-pg-net-response-archive')"), "Response cleanup scheduling must be idempotent.");
-assert.ok(responseRetention.includes("cron.schedule("), "Response cleanup must be scheduled.");
-assert.ok(responseRetention.includes("delete from private.pg_net_http_response_archive"), "Response cleanup must delete expired archive rows.");
-assert.ok(responseRetention.includes("interval '7 days'"), "Response archive retention must remain bounded to seven days.");
-assert.ok(responseRetention.includes("where created < pg_catalog.now()"), "Response archive cleanup must use a server-side age cutoff.");
+const responseNormalized = responseRetention.replace(/\s+/g, " ");
+const historyNormalized = runHistoryRetention.replace(/\s+/g, " ");
+assert.ok(responseNormalized.includes("private.pg_net_http_response_archive"), "Response archive cleanup must target the private archive.");
+assert.ok(responseNormalized.includes("create index if not exists pg_net_http_response_archive_created_idx"), "Response archive retention must have a created-time index.");
+assert.ok(responseNormalized.includes("cron.unschedule('cleanup-pg-net-response-archive')"), "Response cleanup scheduling must be idempotent.");
+assert.ok(responseNormalized.includes("cron.schedule("), "Response cleanup must be scheduled.");
+assert.match(responseNormalized, /delete from private\.pg_net_http_response_archive as response using stale_responses where response\.ctid = stale_responses\.ctid/,
+  "Response cleanup must delete only rows selected into the bounded batch.");
+assert.match(responseNormalized, /response\.created < pg_catalog\.now\(\) - interval '7 days'/,
+  "Response archive cleanup must use a server-side seven-day age cutoff.");
+assert.match(responseNormalized, /order by response\.created asc limit 500/,
+  "Response archive cleanup must select no more than 500 oldest expired rows per run.");
+assert.match(responseNormalized, /cron\.schedule\( 'cleanup-pg-net-response-archive', '\*\/15 \* \* \* \*'/,
+  "Response archive cleanup must run every 15 minutes to drain backlogs gradually.");
 
-assert.ok(runHistoryRetention.includes("cron.unschedule('cleanup-cron-job-run-details')"), "Cron history cleanup scheduling must be idempotent.");
-assert.ok(runHistoryRetention.includes("cron.schedule("), "Cron history cleanup must be scheduled.");
-assert.ok(runHistoryRetention.includes("delete from cron.job_run_details"), "Cron history cleanup must target execution history.");
-assert.ok(runHistoryRetention.includes("interval '7 days'"), "Cron execution history retention must remain bounded to seven days.");
-assert.ok(runHistoryRetention.includes("where end_time < pg_catalog.now()"), "Cron history cleanup must use a server-side age cutoff.");
+assert.ok(historyNormalized.includes("cron.unschedule('cleanup-cron-job-run-details')"), "Cron history cleanup scheduling must be idempotent.");
+assert.ok(historyNormalized.includes("cron.schedule("), "Cron history cleanup must be scheduled.");
+assert.match(historyNormalized, /delete from cron\.job_run_details as details using stale_runs where details\.runid = stale_runs\.runid/,
+  "Cron history cleanup must delete only rows selected into the bounded batch.");
+assert.match(historyNormalized, /details\.end_time < pg_catalog\.now\(\) - interval '7 days'/,
+  "Cron history cleanup must use a server-side seven-day age cutoff.");
+assert.match(historyNormalized, /order by details\.end_time asc limit 500/,
+  "Cron history cleanup must select no more than 500 oldest expired rows per run.");
+assert.match(historyNormalized, /cron\.schedule\( 'cleanup-cron-job-run-details', '\*\/15 \* \* \* \*'/,
+  "Cron history cleanup must run every 15 minutes to drain backlogs gradually.");
 
-// Private rate-limit records must be inaccessible to browser roles, while
-// the RPC that mutates them remains service-role-only.
 assert.ok(limiter.includes("create schema if not exists private"), "The rate-limit table must live in the private schema.");
 assert.ok(limiter.includes("revoke all on schema private from public, anon, authenticated"), "Browser roles must have no private-schema privileges.");
 assert.ok(limiter.includes("revoke all on table private.edge_rate_limits from public, anon, authenticated"), "Browser roles must have no rate-limit table privileges.");
@@ -64,4 +70,4 @@ assert.ok(privateDeny.includes("using (false) with check (false)"), "Private sec
 assert.ok(mfaRpc.includes("revoke all on function public.gronote_user_has_verified_mfa(uuid) from public, anon, authenticated"), "Browser roles must not execute the private MFA-status RPC.");
 assert.ok(mfaRpc.includes("grant execute on function public.gronote_user_has_verified_mfa(uuid) to service_role"), "The MFA-status RPC must remain service-role-only.");
 
-console.log("PostgreSQL cron, Vault secret, retention and private security-data boundary audit passed.");
+console.log("PostgreSQL cron, Vault secret, bounded retention and private security-data boundary audit passed.");
