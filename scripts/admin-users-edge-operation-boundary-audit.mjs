@@ -62,8 +62,12 @@ const deleteEmail = section('if (action === "delete-email")', '\n    if (action 
 assert.ok(deleteEmail.includes('.trim().toLowerCase()') &&
   deleteEmail.includes('admin.auth.admin.listUsers({ page, perPage: 200 })') &&
   deleteEmail.includes('data.users.find') &&
-  deleteEmail.includes('if (data.users.length < 200) break;'),
-  "Email-based deletion must normalize input and search all paginated Auth users.");
+  deleteEmail.includes('while (page <= MAX_AUTH_USER_PAGES)') &&
+  deleteEmail.includes('if (data.users.length < 200)') &&
+  deleteEmail.includes('usersExhausted = true;') &&
+  deleteEmail.includes('if (!usersExhausted)') &&
+  deleteEmail.includes('}, 503);'),
+  "Email-based deletion must normalize input, use bounded Auth pagination and fail closed when the directory exceeds the supported limit.");
 
 const list = section('if (action === "list")', '\n    if (action === "invite")');
 assert.ok(list.includes('allUsers.map(u => ({') &&
