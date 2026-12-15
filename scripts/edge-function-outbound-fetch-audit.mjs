@@ -103,7 +103,7 @@ function maskCommentsAndStrings(source) {
   function skipQuotedString(start, quote) {
     let index = start + 1;
     while (index < source.length) {
-      if (source[index] === "\\\\") { index += 2; continue; }
+      if (source[index] === "\\") { index += 2; continue; }
       if (source[index] === quote) return index + 1;
       index++;
     }
@@ -141,7 +141,7 @@ function maskCommentsAndStrings(source) {
     let index = start + 1;
     while (index < source.length) {
       const char = source[index];
-      if (char === "\\\\") { index += 2; continue; }
+      if (char === "\\") { index += 2; continue; }
       if (char === "`") return index + 1;
       if (char === "$" && source[index + 1] === "{") {
         index = skipTemplateExpression(index + 2);
@@ -171,7 +171,7 @@ function maskCommentsAndStrings(source) {
     if (char === "'" || char === '"') {
       const end = skipQuotedString(index, char);
       const token = source.slice(index, end);
-      if (!/^(['"])error\\1$/.test(token)) blank(index, end);
+      if (!/^(['"])error\1$/.test(token)) blank(index, end);
       index = end;
       continue;
     }
