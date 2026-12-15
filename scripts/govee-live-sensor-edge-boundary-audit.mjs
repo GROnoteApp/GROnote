@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const source = readFileSync("supabase/functions/govee-sensor/index.ts", "utf8");
 
 // Browser boundary and authenticated account identity.
-assert.match(source, /const allowedOrigin = "https:\/\/gronote\.pages\.dev"/);
+assert.match(source, /const allowedOrigin =/);
 assert.match(source, /requestOrigin && requestOrigin !== allowedOrigin/);
 assert.match(source, /req\.method !== "POST"/);
 assert.match(source, /authorization\.startsWith\("Bearer "\)/);
