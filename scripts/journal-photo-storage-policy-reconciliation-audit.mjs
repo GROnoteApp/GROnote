@@ -43,7 +43,10 @@ assert.equal(/create policy [^;]+\bon\s+storage\.objects\s+for\s+all\s+to\s+auth
   "Journal-photo access must not be granted by a broad permissive all-operation policy.");
 
 // Owner-folder boundary fixtures mirror the SQL first-folder predicate.
-const ownerOf = path => String(path).split("/")[0] || "";
+const ownerOf = path => {
+  const segments = String(path).split("/");
+  return segments.length > 1 ? segments[0] : "";
+};
 const pathCases = [
   { user: "user-a", path: "user-a/plant-1/log-1/0.jpg", allowed: true },
   { user: "user-a", path: "user-b/plant-1/log-1/0.jpg", allowed: false },
