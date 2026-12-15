@@ -4,12 +4,14 @@ import { readFileSync } from "node:fs";
 const garden = readFileSync("supabase/migrations/20261116000100_multi_user_rls.sql", "utf8");
 const usernameBootstrap = readFileSync("supabase/migrations/20261124000100_unique_usernames.sql", "utf8");
 const username = readFileSync("supabase/migrations/20261130000300_make_username_claim_rpc_invoker_scoped.sql", "utf8");
+const publicGrants = readFileSync("supabase/migrations/20261130000100_harden_public_data_access.sql", "utf8");
 const journal = readFileSync("supabase-journal-photo-sync.sql", "utf8");
 const storageMfa = readFileSync("supabase/storage-policies/require-active-session-mfa.sql", "utf8");
 
 // Bootstrap migrations must be safe to re-run when an older version is still pending.
 assert.ok(usernameBootstrap.includes("security invoker"), "The initial username-claim migration must not restore SECURITY DEFINER.");
 assert.ok(usernameBootstrap.includes("grant select, insert, update on table public.gronote_usernames to authenticated"), "Replaying username bootstrap must preserve the invoker RPC table grants.");
+assert.ok(publicGrants.includes("grant select, insert, update on table public.gronote_usernames to authenticated"), "Replaying public data hardening must preserve the invoker RPC table grants.");
 assert.doesNotMatch(usernameBootstrap, /security\s+definer/i, "The initial username-claim migration must remain invoker-scoped.");
 for (const [table, names] of [
   ["public.plants", ["Users can read own plants", "Users can insert own plants", "Users can update own plants", "Users can delete own plants"]],
