@@ -17,7 +17,7 @@ insert into public.gronote_usernames (user_id, username)
 select id, btrim(raw_user_meta_data->>'username')
 from auth.users
 where nullif(btrim(raw_user_meta_data->>'username'), '') is not null
-on conflict (user_id) do update set username = excluded.username;
+on conflict (user_id) do nothing;
 
 create or replace function public.gronote_claim_username(p_username text)
 returns jsonb
