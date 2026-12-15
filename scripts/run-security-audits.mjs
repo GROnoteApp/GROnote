@@ -78,6 +78,7 @@ const audits = [
   "scripts/edge-function-gateway-auth-audit.mjs",
   "scripts/database-bootstrap-rls-audit.mjs",
   "scripts/account-deletion-storage-audit.mjs",
+  "scripts/admin-storage-folder-traversal-boundary-audit.mjs",
   "scripts/pg-net-response-archive-retention-audit.mjs",
   "scripts/pg-cron-run-history-retention-audit.mjs",
   "scripts/client-log-redaction-audit.mjs",
