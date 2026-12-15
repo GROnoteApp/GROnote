@@ -2,12 +2,17 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const app = fs.readFileSync('app.js', 'utf8');
+const htmlParsingSink = /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/;
+for (const sink of ['node.innerHTML = value', 'node.outerHTML = value', 'node.insertAdjacentHTML(\'beforeend\', value)', 'document.write(value)']) {
+  assert.equal(htmlParsingSink.test(sink), true, 'HTML parsing sink self-test failed: ' + sink);
+}
+assert.equal(htmlParsingSink.test('node.textContent = value'), false, 'Text-only DOM updates must remain allowed.');
 const start = app.indexOf('function setupAutocomplete()');
 const end = app.indexOf('function selectPlantName(', start);
 assert.ok(start >= 0 && end > start, 'Plant autocomplete implementation must exist.');
 const source = app.slice(start, end);
 
-assert.ok(!/\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.write/.test(source),
+assert.ok(!htmlParsingSink.test(source),
   'Plant autocomplete must not parse saved account data as HTML.');
 
 for (const requirement of [
