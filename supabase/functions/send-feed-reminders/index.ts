@@ -106,7 +106,9 @@ Deno.serve(async (req: Request) => {
       .or("delivery_claimed_at.is.null,delivery_claimed_at.lt." + staleClaimBefore)
       .select("id").maybeSingle();
     if (claimError || !claimedReminder) {
-      if (claimError) console.error("Could not claim a feed reminder. Error code:", safeErrorCode(claimError));
+      if (claimError) {
+        console.error("Could not claim a feed reminder. Error code:", safeErrorCode(claimError));
+      }
       results.push({ id: reminder.id, sent: false, skipped: true, reason: "Reminder already claimed" });
       continue;
     }
