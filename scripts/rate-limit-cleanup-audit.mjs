@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-const migrationPath = new URL('../supabase/migrations/20261208170000_prune_expired_edge_rate_limits.sql', import.meta.url);
+const migrationPath = new URL('../supabase/migrations/20261208185140_prune_expired_edge_rate_limits.sql', import.meta.url);
 const sql = fs.readFileSync(migrationPath, 'utf8');
 const normalized = sql.replace(/\s+/g, ' ');
 const requirements = [

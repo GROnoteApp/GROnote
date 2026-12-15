@@ -6,7 +6,7 @@ const sessionGuard = readFileSync("supabase/migrations/20261216000300_track_acco
 const guardPolicies = readFileSync("supabase/migrations/20261208125744_reconcile_active_session_mfa_rls_guard.sql", "utf8");
 const grants = readFileSync("supabase/migrations/20261130000100_harden_public_data_access.sql", "utf8");
 const privateDeny = readFileSync("supabase/migrations/20261130000400_add_deny_policies_to_private_tables.sql", "utf8");
-const adminSession = readFileSync("supabase/migrations/20261208194500_enforce_live_admin_sessions.sql", "utf8");
+const adminSession = readFileSync("supabase/migrations/20261208194115_enforce_live_admin_sessions.sql", "utf8");
 
 // Feed reminders are user-owned data. All CRUD operations must be
 // authenticated and use the same owner predicate for reads and writes.

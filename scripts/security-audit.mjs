@@ -2325,7 +2325,7 @@ for (const table of sessionGuardTables) {
 }
 report('Verified-email, active-session and MFA restrictive RLS guard checked', activeSessionMfaRequirements.length + sessionGuardTables.length);
 
-const sessionExpiryMigration = read('supabase/migrations/20261208190000_enforce_session_not_after_rls.sql');
+const sessionExpiryMigration = read('supabase/migrations/20261208193715_enforce_session_not_after_rls.sql');
 const sessionExpiryRequirements = [
   {
     label: 'enforce the auth.sessions.not_after timestamp as part of the active-session RLS check',
@@ -2357,7 +2357,7 @@ for (const requirement of sessionExpiryRequirements) {
 }
 report('Supabase Auth session not_after expiry enforcement checked', sessionExpiryRequirements.length);
 
-const adminSessionMigration = read('supabase/migrations/20261208194500_enforce_live_admin_sessions.sql');
+const adminSessionMigration = read('supabase/migrations/20261208194115_enforce_live_admin_sessions.sql');
 const adminUsersFunction = read('supabase/functions/admin-users/index.ts');
 const adminSessionRequirements = [
   {
@@ -2600,7 +2600,7 @@ for (const requirement of malformedSessionClaimRequirements) {
 }
 report('Malformed session JWT claim fail-closed handling checked', malformedSessionClaimRequirements.length);
 
-const mfaStatusRpcMigration = read('supabase/migrations/20261130001000_expose_service_role_only_mfa_status_rpc.sql');
+const mfaStatusRpcMigration = read('supabase/migrations/20261130213630_expose_service_role_only_mfa_status_rpc.sql');
 const mfaStatusRpcRequirements = [
   {
     label: 'define the MFA status wrapper as a stable security-definer function',
@@ -2630,7 +2630,7 @@ for (const requirement of mfaStatusRpcRequirements) {
 }
 report('Administrator MFA status RPC privilege boundaries checked', mfaStatusRpcRequirements.length);
 
-const privateSecurityRlsMigration = read('supabase/migrations/20261130000700_enable_rls_on_private_security_tables.sql');
+const privateSecurityRlsMigration = read('supabase/migrations/20261130212718_enable_rls_on_private_security_tables.sql');
 const privateSecurityDenyMigration = read('supabase/migrations/20261130000800_add_deny_policies_to_private_security_tables.sql');
 const privateSecurityRequirements = [
   {
@@ -2692,7 +2692,7 @@ for (const requirement of defaultPublicPrivilegeRequirements) {
 report('Public-schema future object default privilege restrictions checked', defaultPublicPrivilegeRequirements.length);
 
 const publicDataHardeningMigration = read('supabase/migrations/20261130000100_harden_public_data_access.sql');
-const usernameClaimScopeMigration = read('supabase/migrations/20261130000300_make_username_claim_rpc_invoker_scoped.sql');
+const usernameClaimScopeMigration = read('supabase/migrations/20261130211935_make_username_claim_rpc_invoker_scoped.sql');
 const publicDataPrivilegeRequirements = [
   {
     label: 'revoke browser-role grants on private username, sensor and email-template tables',
@@ -2993,7 +2993,7 @@ for (const endpoint of interactiveCorsRequirements) {
 }
 report('Administrator, feedback and welcome-email CORS origin restrictions checked', interactiveCorsRequirements.length);
 
-const journalPhotoStorageMigration = read('supabase/migrations/20261123000100_rename_journal_photo_policies_gronote.sql');
+const journalPhotoStorageMigration = read('supabase/migrations/20261123184922_rename_journal_photo_policies_gronote.sql');
 const journalPhotoStoragePolicies = [
   ['select', 'Users can view own GROnote journal photos'],
   ['insert', 'Users can upload own GROnote journal photos'],
@@ -3156,7 +3156,7 @@ for (const test of outdoorCoordinateBoundaryTests) {
 }
 report('Weekly outdoor-weather coordinate boundary and invalid-number self-tests', outdoorCoordinateBoundaryTests.length);
 
-const pgNetSchemaMigration = read('supabase/migrations/20261130000600_reinstall_pg_net_in_extensions_schema.sql');
+const pgNetSchemaMigration = read('supabase/migrations/20261130212252_reinstall_pg_net_in_extensions_schema.sql');
 const pgNetSchemaRequirements = [
   {
     label: 'archive existing HTTP response diagnostics in the private schema',
@@ -3283,7 +3283,7 @@ for (const requirement of plantRelationIndexRequirements) {
 }
 report('Plant ownership indexes and private response archive key safeguards checked', plantRelationIndexRequirements.length);
 
-const rateLimiterMigration = read('supabase/migrations/20261130000500_add_private_edge_function_rate_limiter.sql');
+const rateLimiterMigration = read('supabase/migrations/20261130212138_add_private_edge_function_rate_limiter.sql');
 const rateLimiterSecurityRequirements = [
   { label: 'store rate-limit records in the private schema', pattern: /create\s+table\s+if\s+not\s+exists\s+private\.edge_rate_limits\s*\(/i },
   { label: 'revoke direct table access from public client roles', pattern: /revoke\s+all\s+on\s+table\s+private\.edge_rate_limits\s+from\s+public\s*,\s*anon\s*,\s*authenticated\s*;/i },
@@ -3336,7 +3336,7 @@ for (const requirement of rateLimiterInputRequirements) {
 }
 report('Database rate-limiter input validation and counter semantics checked', rateLimiterInputRequirements.length);
 
-const rateLimiterCleanupMigration = read('supabase/migrations/20261207000100_cleanup_expired_edge_rate_limits.sql');
+const rateLimiterCleanupMigration = read('supabase/migrations/20261207180246_cleanup_expired_edge_rate_limits.sql');
 const rateLimiterCleanupRequirements = [
   {
     label: 'schedule daily cleanup of expired private rate-limit buckets',

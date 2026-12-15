@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const migrationPath = "supabase/migrations/20261215000100_reconcile_journal_photo_storage_policies.sql";
 const migration = readFileSync(migrationPath, "utf8");
 const normalized = migration.replace(/\s+/g, " ");
-const renamePath = "supabase/migrations/20261123000100_rename_journal_photo_policies_gronote.sql";
+const renamePath = "supabase/migrations/20261123184922_rename_journal_photo_policies_gronote.sql";
 const renameMigration = readFileSync(renamePath, "utf8");
 
 const requirements = [
