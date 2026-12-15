@@ -7,8 +7,8 @@ const normalized = sql.replace(/\s+/g, " ");
 const requirements = [
   ["index the archived response creation timestamp", /create index if not exists pg_net_http_response_archive_created_idx on private\.pg_net_http_response_archive \(created\)/],
   ["replace the named cron job idempotently", /if exists \([\s\S]*?from cron\.job where jobname = 'cleanup-pg-net-response-archive'[\s\S]*?perform cron\.unschedule\('cleanup-pg-net-response-archive'\)/],
-  ["schedule daily retention cleanup", /cron\.schedule\(\s*'cleanup-pg-net-response-archive',\s*'17 4 \* \* \*'/],
-  ["delete complete archived response rows older than seven days", /delete from private\.pg_net_http_response_archive where created < pg_catalog\.now\(\) - interval '7 days'/]
+  ["schedule frequent bounded cleanup", /cron\.schedule\(\s*'cleanup-pg-net-response-archive',\s*'\*\/15 \* \* \* \*'/],
+  ["delete at most 500 expired archive rows per run", /with stale_responses as \( select response\.ctid from private\.pg_net_http_response_archive as response where response\.created < pg_catalog\.now\(\) - interval '7 days' order by response\.created asc limit 500 \) delete from private\.pg_net_http_response_archive as response using stale_responses where response\.ctid = stale_responses\.ctid/]
 ];
 const failures = [];
 for (const [label, pattern] of requirements) {
@@ -29,13 +29,5 @@ for (const test of retentionCases) {
     break;
   }
 }
-console.log("GROnote pg_net response archive retention audit");
-console.log("  SQL lifecycle requirements checked: " + requirements.length);
-console.log("  Seven-day retention boundary cases: " + retentionCases.length);
-if (failures.length) {
-  console.error("pg_net response archive retention audit failures:");
-  for (const failure of failures) console.error("- " + failure);
-  process.exitCode = 1;
-} else {
-  console.log("pg_net response archive retention audit passed.");
-}
+assert.deepEqual(failures, [], "pg_net response archive retention violations:\n" + failures.join("\n"));
+console.log("pg_net response archive retention audit passed: seven-day cutoff, indexed timestamp, 15-minute schedule and 500-row maximum per run.");

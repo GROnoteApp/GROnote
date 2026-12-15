@@ -1,6 +1,6 @@
--- Supabase pg_cron does not automatically prune execution history. Keep a
--- bounded seven-day operational window to prevent unbounded database growth.
--- The cleanup runs daily and is safe to reapply if this migration is rerun.
+-- Keep seven days of pg_cron diagnostics while draining expired history in
+-- bounded batches. Frequent small runs avoid a single unbounded delete during
+-- maintenance and still catch up safely after a backlog.
 do $migration$
 begin
   if exists (
@@ -13,10 +13,18 @@ begin
 
   perform cron.schedule(
     'cleanup-cron-job-run-details',
-    '0 3 * * *',
+    '*/15 * * * *',
     $command$
-      delete from cron.job_run_details
-      where end_time < pg_catalog.now() - interval '7 days';
+      with stale_runs as (
+        select details.runid
+        from cron.job_run_details as details
+        where details.end_time < pg_catalog.now() - interval '7 days'
+        order by details.end_time asc
+        limit 500
+      )
+      delete from cron.job_run_details as details
+      using stale_runs
+      where details.runid = stale_runs.runid;
     $command$
   );
 end
