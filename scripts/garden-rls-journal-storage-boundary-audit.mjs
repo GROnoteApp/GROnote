@@ -9,13 +9,13 @@ const storageMfa = readFileSync("supabase/storage-policies/require-active-sessio
 
 // Bootstrap migrations must be safe to re-run when an older version is still pending.
 assert.ok(usernameBootstrap.includes("security invoker"), "The initial username-claim migration must not restore SECURITY DEFINER.");
-assert.doesNotMatch(usernameBootstrap, /security\\s+definer/i, "The initial username-claim migration must remain invoker-scoped.");
+assert.doesNotMatch(usernameBootstrap, /security\s+definer/i, "The initial username-claim migration must remain invoker-scoped.");
 for (const [table, names] of [
   ["public.plants", ["Users can read own plants", "Users can insert own plants", "Users can update own plants", "Users can delete own plants"]],
   ["public.plant_logs", ["Users can read own plant logs", "Users can insert own plant logs", "Users can update own plant logs", "Users can delete own plant logs"]],
   ["public.user_plant_locations", ["Users can read own plant locations", "Users can insert own plant locations", "Users can update own plant locations", "Users can delete own plant locations"]]
 ]) {
-  for (const name of names) assert.ok(garden.includes("drop policy if exists \\"" + name + "\\" on " + table), "Bootstrap RLS migration must drop existing policy before recreating " + name + ".");
+  for (const name of names) assert.ok(garden.includes('drop policy if exists "' + name + '" on ' + table), "Bootstrap RLS migration must drop existing policy before recreating " + name + ".");
 }
 
 // Core garden records must have independent authenticated-owner policies for
