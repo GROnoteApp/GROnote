@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 
 const migrationRoot = "supabase/migrations";
 assert.ok(existsSync(migrationRoot), "Supabase migration directory must exist.");
@@ -23,7 +23,7 @@ const names = new Map();
 const failures = [];
 for (const path of migrations) {
   const filename = path.split(/[\\/]/).pop();
-  const match = /^(\\d{14})_([a-z0-9]+(?:_[a-z0-9]+)*)\\.sql$/.exec(filename);
+  const match = /^(\d{14})_([a-z0-9]+(?:_[a-z0-9]+)*)\.sql$/.exec(filename);
   if (!match) {
     failures.push(path + ": migration filename must use a 14-digit version and snake_case name.");
     continue;
@@ -36,12 +36,12 @@ for (const path of migrations) {
   if (!readFileSync(path, "utf8").trim()) failures.push(path + ": migration file must not be empty.");
 }
 
-const sourceFiles = walk("scripts").filter(path => /\\.(?:mjs|js)$/.test(path));
-const referenced = new Set();
+const sourceFiles = walk("scripts").filter(path => /\.(?:mjs|js)$/.test(path));
+const referenced = [];
 for (const path of sourceFiles) {
   const source = readFileSync(path, "utf8");
-  for (const match of source.matchAll(/supabase\\/migrations\\/[A-Za-z0-9_.-]+\\.sql/g)) {
-    referenced.add({ path, reference: match[0] });
+  for (const match of source.matchAll(/supabase\/migrations\/[A-Za-z0-9_.-]+\.sql/g)) {
+    referenced.push({ path, reference: match[0] });
   }
 }
 for (const item of referenced) {
@@ -51,12 +51,12 @@ for (const item of referenced) {
 }
 
 function validFilename(filename) {
-  return /^\\d{14}_[a-z0-9]+(?:_[a-z0-9]+)*\\.sql$/.test(filename);
+  return /^\d{14}_[a-z0-9]+(?:_[a-z0-9]+)*\.sql$/.test(filename);
 }
 assert.equal(validFilename("20261215204704_reconcile_bounded_retention_cron_jobs.sql"), true);
 assert.equal(validFilename("20261215204704_bad-name.sql"), false);
 assert.equal(validFilename("202612152047_reconcile_bounded_retention_cron_jobs.sql"), false);
 assert.equal(validFilename("migration_without_version.sql"), false);
 
-assert.deepEqual(failures, [], "Migration source integrity failures:\\n" + failures.join("\\n"));
-console.log("Migration source integrity audit passed (" + migrations.length + " migrations; " + referenced.size + " source references checked).");
+assert.deepEqual(failures, [], "Migration source integrity failures:\n" + failures.join("\n"));
+console.log("Migration source integrity audit passed (" + migrations.length + " migrations; " + referenced.length + " source references checked).");
