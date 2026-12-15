@@ -64,6 +64,7 @@ assert.ok(source.includes("const target = event.target instanceof Element ? even
 assert.ok(source.includes("const target = event.target instanceof Element ? event.target : null;") &&
   source.includes("target.closest('[data-auth-action]')"),
   "Authentication click delegation must validate the event target and resolve the closest action element.");
+assert.match(source, /target\.matches\('\[data-ui-submit="send-feedback"\]'\)/,
   "Feedback submission must remain explicitly scoped.");
 assert.match(source, /target\.matches\('\[data-ui-submit="plant-form"\]'\)/,
   "Plant submission must remain explicitly scoped.");
