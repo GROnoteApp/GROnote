@@ -29,6 +29,7 @@ const audits = [
   "scripts/settings-event-delegation-boundary-audit.mjs",
   "scripts/admin-account-action-boundary-audit.mjs",
   "scripts/admin-users-edge-operation-boundary-audit.mjs",
+  "scripts/admin-users-auth-pagination-boundary-audit.mjs",
   "scripts/welcome-feedback-email-boundary-audit.mjs",
   "scripts/welcome-email-one-time-delivery-audit.mjs",
   "scripts/scheduled-sensor-feed-data-boundary-audit.mjs",
