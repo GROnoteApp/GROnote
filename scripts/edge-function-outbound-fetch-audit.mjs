@@ -94,10 +94,9 @@ function splitTopLevelArguments(argumentsSource) {
 function maskCommentsAndStrings(source) {
   return source.replace(
     /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,
-    match => match.replace(/[^\n]/g, " ")
+    match => /^(['"])error\1$/.test(match) ? match : match.replace(/[^\n]/g, " ")
   );
 }
-
 function inspectFetchCalls(source) {
   const violations = [];
   // Include optional-chained and explicitly qualified fetch calls so syntax
@@ -113,7 +112,7 @@ function inspectFetchCalls(source) {
     }
     const args = splitTopLevelArguments(callArguments);
     const options = maskCommentsAndStrings(args[1] || "");
-    if (!/\bredirect\s*:\s*error\b/.test(options)) {
+    if (!/\bredirect\s*:\s*["']error["']/.test(options)) {
       violations.push("line " + line + ": fetch must reject redirects explicitly in its own options argument");
     }
     if (!/\bsignal\s*:\s*AbortSignal\.timeout\(\s*[A-Z0-9_]+\s*\)/.test(options)) {
