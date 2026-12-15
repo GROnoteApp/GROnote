@@ -7,6 +7,9 @@ drop policy if exists "Users can update own FloraScan journal photos" on storage
 drop policy if exists "Users can delete own FloraScan journal photos" on storage.objects;
 
 drop policy if exists "Users can view own GROnote journal photos" on storage.objects;
+drop policy if exists "Users can upload own GROnote journal photos" on storage.objects;
+drop policy if exists "Users can update own GROnote journal photos" on storage.objects;
+drop policy if exists "Users can delete own GROnote journal photos" on storage.objects;
 create policy "Users can view own GROnote journal photos"
 on storage.objects for select to authenticated
 using (
