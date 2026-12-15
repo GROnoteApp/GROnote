@@ -17,8 +17,7 @@ assert.ok(accountStorage.includes("const legacy = mayAdoptLegacy ? localStorage.
   "Ambiguous legacy preferences must never be copied into a different account.");
 assert.ok(accountStorage.includes("localStorage.setItem(scopedKey, legacy !== null ? legacy : defaults[key])"),
   "A new account must receive its own scoped value or a safe default.");
-assert.ok(accountStorage.includes("localStorage.setItem('flora_last_user_id'"),
-  "The last-owner marker must be updated only after successful account data loading, not during activation." ) === false,
+assert.equal(accountStorage.includes("localStorage.setItem('flora_last_user_id'"), false,
   "Account activation must not prematurely claim ownership of legacy cache data.");
 
 // Plant data must be written to the signed-in user's own cache. The legacy
