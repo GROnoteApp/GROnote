@@ -3,6 +3,7 @@ import { readLimitedRequestBody } from "../_shared/request-body.js";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const allowedOrigin = "https://gronote.pages.dev";
+const MAX_ACCOUNT_PHOTO_OBJECTS = 10_000;
 const cors = {
   "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -150,6 +151,9 @@ Deno.serve(async (req: Request) => {
               if (entry.id === null) {
                 await walkFolder(entryPath);
               } else {
+                if (paths.length >= MAX_ACCOUNT_PHOTO_OBJECTS) {
+                  throw new Error("Account photo cleanup exceeds the supported object limit in " + bucket);
+                }
                 paths.push(entryPath);
               }
             }
