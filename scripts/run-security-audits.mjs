@@ -75,7 +75,8 @@ const audits = [
   "scripts/postgres-cron-private-data-boundary-audit.mjs",
   "scripts/garden-rls-journal-storage-boundary-audit.mjs",
   "scripts/feed-reminder-rls-session-guard-audit.mjs",
-  "scripts/journal-photo-signed-url-lifecycle-audit.mjs"
+  "scripts/journal-photo-signed-url-lifecycle-audit.mjs",
+  "scripts/offline-account-cache-isolation-audit.mjs"
 ];
 
 const concurrency = 4;
