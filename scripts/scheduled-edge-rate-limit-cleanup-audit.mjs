@@ -3,27 +3,27 @@ import { readFileSync } from "node:fs";
 
 const migrationPath = new URL("../supabase/migrations/20261216000200_bound_edge_rate_limit_cron_cleanup.sql", import.meta.url);
 const sql = readFileSync(migrationPath, "utf8");
-const normalized = sql.replace(/\\s+/g, " ");
+const normalized = sql.replace(/\s+/g, " ");
 
 const requirements = [
-  ["look up the existing named cleanup job", /from cron\\.job where jobname = 'cleanup-expired-edge-rate-limits'/],
+  ["look up the existing named cleanup job", /from cron\.job where jobname = 'cleanup-expired-edge-rate-limits'/],
   ["fail closed if the existing job is missing", /if v_job_id is null then raise exception/],
-  ["alter the existing job rather than creating a duplicate", /cron\\.alter_job\\(/],
-  ["run cleanup every fifteen minutes", /schedule := '\\*\\/15 \\* \\* \\* \\*'/],
-  ["select only buckets older than the two-day retention window", /updated_at < pg_catalog\\.now\\(\\) - interval '2 days'/],
+  ["alter the existing job rather than creating a duplicate", /cron\.alter_job\(/],
+  ["run cleanup every fifteen minutes", /schedule := '\*\/15 \* \* \* \*'/],
+  ["select only buckets older than the two-day retention window", /updated_at < pg_catalog\.now\(\) - interval '2 days'/],
   ["order stale buckets oldest first", /order by updated_at asc/],
   ["cap each run at 500 rows", /limit 500 for update skip locked/],
   ["skip rows locked by concurrent cleanup invocations", /for update skip locked/],
-  ["delete only rows selected by the bounded CTE", /delete from private\\.edge_rate_limits as limits using stale_buckets where limits\\.rate_key = stale_buckets\\.rate_key/]
+  ["delete only rows selected by the bounded CTE", /delete from private\.edge_rate_limits as limits using stale_buckets where limits\.rate_key = stale_buckets\.rate_key/]
 ];
 
 const failures = [];
 for (const [label, pattern] of requirements) {
   if (!pattern.test(normalized)) failures.push("Scheduled rate-limit cleanup must " + label + ".");
 }
-assert.doesNotMatch(normalized, /delete from private\\.edge_rate_limits where updated_at/i,
+assert.doesNotMatch(normalized, /delete from private\.edge_rate_limits where updated_at/i,
   "Scheduled cleanup must not retain an unbounded direct DELETE.");
-assert.doesNotMatch(normalized, /cron\\.schedule\\(/i,
+assert.doesNotMatch(normalized, /cron\.schedule\(/i,
   "The migration must update the existing job, not create a second cleanup job.");
 
 const batchCases = [
