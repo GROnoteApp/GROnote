@@ -20,7 +20,7 @@ const requirements = [
   ["scope plant reads to the designated sensor owner and Grow Tent", /\.eq\("user_id", "[0-9a-f-]{36}"\)\s*\.ilike\("location", "Grow Tent"\)/],
   ["cap the designated-owner plant query at the maximum plus one sentinel", /\.ilike\("location", "Grow Tent"\)\.limit\(MAX_WEEKLY_GOVEE_PLANTS \+ 1\)/],
   ["define a finite weekly plant maximum", /MAX_WEEKLY_GOVEE_PLANTS = 100/],
-  ["fail closed on plant query overflow before journal writes", /plants \|\| \[\]\)\.length > MAX_WEEKLY_GOVEE_PLANTS[\\s\\S]*?return jsonNoStore\(\{ error: "The weekly sensor summary exceeded its supported plant limit" \}, 500\)/],
+  ["fail closed on plant query overflow before journal writes", /plants \|\| \[\]\)\.length > MAX_WEEKLY_GOVEE_PLANTS[\s\S]*?return jsonNoStore\(\{ error: "The weekly sensor summary exceeded its supported plant limit" \}, 500\)/],
   ["write deterministic idempotent weekly journal entries", /id: "govee-week-" \+ week \+ "-" \+ plant\.id[\s\S]*?upsert\(records, \{ onConflict: "id" \}\)/],
   ["return non-cacheable JSON responses", /"Cache-Control": "no-store"[\s\S]*?"Pragma": "no-cache"/]
 ];
