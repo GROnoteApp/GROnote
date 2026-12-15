@@ -14,7 +14,7 @@ const cacheStorage = { open: async () => ({ name: 'test-cache', match: async () 
 const fetchCalls = [];
 let fetchImplementation = async (request, options = {}) => { fetchCalls.push({ request, options }); return { ok: true }; };
 const context = { self, URL, Request, Response, AbortSignal, console, caches: cacheStorage, fetch: (...args) => fetchImplementation(...args) };
-vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, putCacheSafely, openCacheSafely, matchCacheSafely, listCachesSafely, deleteCacheSafely, claimClientsSafely, skipWaitingSafely, fetchWithoutRedirects, isApprovedAppShellRequest };', context);
+vm.runInNewContext(source + '\n;globalThis.policy = { isExpectedAppShellContentType, isExpectedPublicLibraryContentType, isSafeInstallResponse, isSafeAppShellResponse, isSafePublicLibraryResponse, hasUnsafeCacheHeaders, putCacheSafely, openCacheSafely, matchCacheSafely, listCachesSafely, deleteCacheSafely, claimClientsSafely, skipWaitingSafely, fetchWithoutRedirects, isApprovedAppShellRequest };', context);
 const policy = context.policy;
 
 const response = (url, type, options = {}) => ({
@@ -58,6 +58,16 @@ assert.equal(policy.isExpectedPublicLibraryContentType(headerResponse('https://c
 assert.equal(policy.isSafeInstallResponse(html, './index.html'), true);
 assert.equal(policy.isSafeInstallResponse(headerResponse(origin + '/index.html', 'text/html', { headers: { 'Cache-Control': 'private, max-age=60' } }), './index.html'), false);
 assert.equal(policy.isSafeInstallResponse(headerResponse(origin + '/index.html', 'text/html', { headers: { 'Cache-Control': 'no-store' } }), './index.html'), false);
+assert.equal(policy.hasUnsafeCacheHeaders(headerResponse(origin + '/index.html', 'text/html', { headers: { 'Vary': 'Cookie' } })), true);
+assert.equal(policy.hasUnsafeCacheHeaders(headerResponse(origin + '/index.html', 'text/html', { headers: { 'Vary': 'Authorization' } })), true);
+assert.equal(policy.hasUnsafeCacheHeaders(headerResponse(origin + '/index.html', 'text/html', { headers: { 'Vary': 'Accept-Encoding' } })), false);
+assert.equal(policy.hasUnsafeCacheHeaders(headerResponse(origin + '/index.html', 'text/html', { headers: { 'Vary': '*' } })), true);
+assert.equal(policy.hasUnsafeCacheHeaders(headerResponse(origin + '/index.html', 'text/html', { headers: { 'Set-Cookie': 'session=private' } })), true);
+assert.equal(policy.isSafeInstallResponse(headerResponse(origin + '/index.html', 'text/html', { headers: { 'Vary': 'Cookie' } }), './index.html'), false);
+assert.equal(policy.isSafeInstallResponse(headerResponse(origin + '/app.js', 'application/javascript', { headers: { 'Vary': 'Authorization' } }), './app.js'), false);
+assert.equal(policy.isSafeAppShellResponse(headerResponse(origin + '/index.html', 'text/html', { headers: { 'Vary': 'Cookie' } }), origin + '/index.html'), false);
+assert.equal(policy.isSafeAppShellResponse(headerResponse(origin + '/app.js', 'application/javascript', { headers: { 'Set-Cookie': 'session=private' } }), origin + '/app.js'), false);
+
 assert.equal(policy.isSafeInstallResponse(headerResponse(origin + '/redirected.html', 'text/html'), './index.html'), false);
 assert.equal(policy.isSafeInstallResponse(headerResponse(origin + '/app.js', 'text/html'), './app.js'), false);
 assert.equal(policy.isSafeAppShellResponse(html, origin + '/index.html'), true);
