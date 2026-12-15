@@ -6,6 +6,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const WEATHER_FETCH_TIMEOUT_MS = 10_000;
 const MAX_WEEKLY_HOURLY_READINGS = 168;
+const DATABASE_PAGE_SIZE = 500;
+const MAX_LOCATION_ROWS = 5_000;
+const MAX_PLANTS_PER_USER = 5_000;
 
 function isoWeekKey(date: Date): string {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
@@ -68,11 +71,26 @@ Deno.serve(async (req: Request) => {
   const endDate = dateOnly(weekEnd);
   const weekKey = isoWeekKey(weekStart);
 
-  const { data: locationRows, error: locationsError } = await supabase
-    .from("user_plant_locations").select("user_id, locations");
-  if (locationsError) {
-    console.error("Could not load outdoor locations for weekly weather summary. Error code:", safeErrorCode(locationsError));
-    return jsonNoStore({ error: "The weekly weather summary could not be completed." }, 500);
+  // Page through the global location table in small, explicit batches. A
+  // hard ceiling prevents a growing account population from creating an
+  // unbounded service-role query or an unexpectedly long cron invocation.
+  const locationRows: any[] = [];
+  for (let offset = 0; offset <= MAX_LOCATION_ROWS; offset += DATABASE_PAGE_SIZE) {
+    const { data, error: locationsError } = await supabase
+      .from("user_plant_locations").select("user_id, locations")
+      .range(offset, offset + DATABASE_PAGE_SIZE - 1);
+    if (locationsError) {
+      console.error("Could not load outdoor locations for weekly weather summary. Error code:", safeErrorCode(locationsError));
+      return jsonNoStore({ error: "The weekly weather summary could not be completed." }, 500);
+    }
+    if (!data?.length) break;
+    locationRows.push(...data);
+    // Fail before writing any journal rows rather than silently omitting users.
+    if (locationRows.length > MAX_LOCATION_ROWS) {
+      console.error("Weekly weather summary exceeded the configured location processing limit.");
+      return jsonNoStore({ error: "The weekly weather summary exceeded its processing limit. No summaries were written." }, 503);
+    }
+    if (data.length < DATABASE_PAGE_SIZE) break;
   }
 
   let locationsProcessed = 0, logsCreated = 0, skippedLocations = 0;
@@ -91,13 +109,31 @@ Deno.serve(async (req: Request) => {
     );
     if (!outdoorNames.length) continue;
 
-    const { data: userPlants, error: plantsError } = await supabase
-      .from("plants").select("id, name, location").eq("user_id", row.user_id);
-    if (plantsError) {
-      console.error("Plant lookup failed during weekly weather summary. Error code:", safeErrorCode(plantsError));
-      errors.push("A plant lookup failed.");
-      continue;
+    // Keep each owner's plant lookup bounded as well. If the owner exceeds
+    // the ceiling, skip that owner completely instead of producing partial
+    // location summaries from a truncated plant list.
+    const userPlants: any[] = [];
+    let plantsExceededLimit = false;
+    for (let offset = 0; offset <= MAX_PLANTS_PER_USER; offset += DATABASE_PAGE_SIZE) {
+      const { data, error: plantsError } = await supabase
+        .from("plants").select("id, name, location").eq("user_id", row.user_id)
+        .range(offset, offset + DATABASE_PAGE_SIZE - 1);
+      if (plantsError) {
+        console.error("Plant lookup failed during weekly weather summary. Error code:", safeErrorCode(plantsError));
+        errors.push("A plant lookup failed.");
+        plantsExceededLimit = true;
+        break;
+      }
+      if (!data?.length) break;
+      userPlants.push(...data);
+      if (userPlants.length > MAX_PLANTS_PER_USER) {
+        plantsExceededLimit = true;
+        errors.push("A user's plant list exceeded the processing limit.");
+        break;
+      }
+      if (data.length < DATABASE_PAGE_SIZE) break;
     }
+    if (plantsExceededLimit) continue;
 
     for (const location of outdoorNames) {
       const matchingPlants = (userPlants || []).filter((plant: any) => (plant.location || "").trim() === location);
