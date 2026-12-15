@@ -4,6 +4,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const allowedOrigin = "https://gronote.pages.dev";
 const MAX_ACCOUNT_PHOTO_OBJECTS = 10_000;
+const MAX_ACCOUNT_PHOTO_FOLDERS = 10_000;
+const MAX_ACCOUNT_PHOTO_FOLDER_DEPTH = 20;
 const MAX_AUTH_USER_PAGES = 50;
 const cors = {
   "Access-Control-Allow-Origin": allowedOrigin,
@@ -136,7 +138,15 @@ Deno.serve(async (req: Request) => {
       for (const bucket of ["journal-photos", "FloraScan"]) {
         const storage = admin.storage.from(bucket);
         const paths: string[] = [];
-        const walkFolder = async (prefix: string): Promise<void> => {
+        let visitedFolders = 0;
+        const walkFolder = async (prefix: string, depth = 0): Promise<void> => {
+          if (depth > MAX_ACCOUNT_PHOTO_FOLDER_DEPTH) {
+            throw new Error("Account photo cleanup exceeds the supported folder depth in " + bucket);
+          }
+          visitedFolders += 1;
+          if (visitedFolders > MAX_ACCOUNT_PHOTO_FOLDERS) {
+            throw new Error("Account photo cleanup exceeds the supported folder count in " + bucket);
+          }
           let offset = 0;
           const pageSize = 100;
           while (true) {
@@ -150,7 +160,7 @@ Deno.serve(async (req: Request) => {
             for (const entry of entries) {
               const entryPath = prefix ? prefix + "/" + entry.name : entry.name;
               if (entry.id === null) {
-                await walkFolder(entryPath);
+                await walkFolder(entryPath, depth + 1);
               } else {
                 if (paths.length >= MAX_ACCOUNT_PHOTO_OBJECTS) {
                   throw new Error("Account photo cleanup exceeds the supported object limit in " + bucket);
