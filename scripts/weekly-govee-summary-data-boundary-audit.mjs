@@ -2,22 +2,22 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync("supabase/functions/weekly-govee-summary/index.ts", "utf8");
-const normalized = source.replace(/\\s+/g, " ");
+const normalized = source.replace(/\s+/g, " ");
 
 const requirements = [
-  ["authenticate cron requests with the shared bearer verifier", /isCronBearerAuthorized\\(req, cronSecret\\)/],
-  ["reject browser-originated requests and non-POST methods", /req\\.headers\\.has\\("Origin"\\)[\\s\\S]*?req\\.method !== "POST"/],
-  ["require a dedicated strong cron secret before privileged access", /GOVEE_SUMMARY_CRON_SECRET[\\s\\S]*?cronSecret\\.length < 32/],
-  ["create a non-persistent service-role client", /createClient\\(url, serviceKey, \\{ auth: \\{ persistSession: false, autoRefreshToken: false \\} \\}\\)/],
-  ["restrict readings to the exact prior UTC week", /\\.gte\\("recorded_at", startIso\\)\\.lt\\("recorded_at", endIso\\)/],
-  ["order readings deterministically and cap the database result at maximum plus one", /\\.order\\("recorded_at", \\{ ascending: true \\}\\)\\.limit\\(MAX_WEEKLY_GOVEE_READINGS \\+ 1\\)/],
+  ["authenticate cron requests with the shared bearer verifier", /isCronBearerAuthorized\(req, cronSecret\)/],
+  ["reject browser-originated requests and non-POST methods", /req\.headers\.has\("Origin"\)[\s\S]*?req\.method !== "POST"/],
+  ["require a dedicated strong cron secret before privileged access", /GOVEE_SUMMARY_CRON_SECRET[\s\S]*?cronSecret\.length < 32/],
+  ["create a non-persistent service-role client", /createClient\(url, serviceKey, \{ auth: \{ persistSession: false, autoRefreshToken: false \} \}\)/],
+  ["restrict readings to the exact prior UTC week", /\.gte\("recorded_at", startIso\)\.lt\("recorded_at", endIso\)/],
+  ["order readings deterministically and cap the database result at maximum plus one", /\.order\("recorded_at", \{ ascending: true \}\)\.limit\(MAX_WEEKLY_GOVEE_READINGS \+ 1\)/],
   ["define a finite weekly reading maximum", /MAX_WEEKLY_GOVEE_READINGS = 2500/],
-  ["reject over-limit result sets before aggregation", /readings \\|\\| \\[\\]\\)\\.length > MAX_WEEKLY_GOVEE_READINGS[\\s\\S]*?return jsonNoStore\\(\\{ error: "The weekly sensor summary exceeded its supported data limit" \\}, 500\\)/],
-  ["avoid logging raw database errors", /reading query failed with database code:[\\s\\S]*?readError\\.code \\|\\| "unknown"/],
-  ["require sufficient weekly coverage before writing", /timestamps\\.length >= 500[\\s\\S]*?if \\(!temps\\.length \\|\\| !humidities\\.length \\|\\| !coverageOk\\)/],
-  ["scope plant reads to the designated sensor owner and Grow Tent", /\\.eq\\("user_id", "[0-9a-f-]{36}"\\)\\.ilike\\("location", "Grow Tent"\\)/],
-  ["write deterministic idempotent weekly journal entries", /id: "govee-week-" \\+ week \\+ "-" \\+ plant\\.id[\\s\\S]*?upsert\\(records, \\{ onConflict: "id" \\}\\)/],
-  ["return non-cacheable JSON responses", /"Cache-Control": "no-store"[\\s\\S]*?"Pragma": "no-cache"/]
+  ["reject over-limit result sets before aggregation", /readings \|\| \[\]\)\.length > MAX_WEEKLY_GOVEE_READINGS[\s\S]*?return jsonNoStore\(\{ error: "The weekly sensor summary exceeded its supported data limit" \}, 500\)/],
+  ["avoid logging raw database errors", /reading query failed with database code:[\s\S]*?readError\.code \|\| "unknown"/],
+  ["require sufficient weekly coverage before writing", /timestamps\.length >= 500[\s\S]*?if \(!temps\.length \|\| !humidities\.length \|\| !coverageOk\)/],
+  ["scope plant reads to the designated sensor owner and Grow Tent", /\.eq\("user_id", "[0-9a-f-]{36}"\)\.ilike\("location", "Grow Tent"\)/],
+  ["write deterministic idempotent weekly journal entries", /id: "govee-week-" \+ week \+ "-" \+ plant\.id[\s\S]*?upsert\(records, \{ onConflict: "id" \}\)/],
+  ["return non-cacheable JSON responses", /"Cache-Control": "no-store"[\s\S]*?"Pragma": "no-cache"/]
 ];
 
 const failures = [];
@@ -31,5 +31,5 @@ for (const count of [0, 1, 499, 500, 2499, 2500, 2501, 100000]) {
   assert.equal(allowed, count <= 2500, "Weekly Govee reading-count boundary self-test failed.");
 }
 assert.equal(max + 1, 2501, "The sentinel query must fetch exactly one record beyond the cap.");
-assert.deepEqual(failures, [], "Weekly Govee summary security boundary violations found:\\n" + failures.join("\\n"));
+assert.deepEqual(failures, [], "Weekly Govee summary security boundary violations found:\n" + failures.join("\n"));
 console.log("Weekly Govee summary data-boundary audit passed: cron-only access, fixed UTC window, deterministic capped query, over-limit fail-closed handling, coverage checks, owner-scoped writes and no-store responses.");
