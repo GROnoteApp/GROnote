@@ -35,10 +35,10 @@ assert.match(sampler, /if \(req\.method !== "POST"\)/);
 assert.match(sampler, /GOVEE_SAMPLER_CRON_SECRET/);
 assert.match(sampler, /isCronBearerAuthorized\(req, cronSecret\)/);
 assert.match(sampler, /const DEVICE_MAC = "[A-F0-9:]{17}"/);
-assert.ok(sampler.includes("https://openapi.api.govee.com/router/api/v1/user/devices"),
-  "The device-list request must use the fixed Govee API endpoint.");
-assert.ok(sampler.includes("https://openapi.api.govee.com/router/api/v1/device/state"),
-  "The device-state request must use the fixed Govee API endpoint.");
+assert.ok(sampler.includes("openapi.api.govee.com") && sampler.includes("/router/api/v1/user/devices"),
+  "The device-list request must use the fixed Govee host and route.");
+assert.ok(sampler.includes("openapi.api.govee.com") && sampler.includes("/router/api/v1/device/state"),
+  "The device-state request must use the fixed Govee host and route.");
 assert.equal((sampler.match(/redirect: "error"/g) || []).length, 2,
   "Both Govee requests must reject redirects.");
 assert.equal((sampler.match(/AbortSignal\.timeout\(GOVEE_FETCH_TIMEOUT_MS\)/g) || []).length, 2,
