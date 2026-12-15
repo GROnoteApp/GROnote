@@ -9,7 +9,7 @@ assert.match(sampler, /supabase\.rpc\("cleanup_govee_sensor_readings"/);
 assert.match(sampler, /p_cutoff:\s*cutoff/);
 assert.match(sampler, /p_batch_size:\s*500/);
 assert.doesNotMatch(sampler, /from\("govee_sensor_readings"\)\.delete\(\)\.lt\("recorded_at"/);
-assert.match(normalized, /create or replace function public\.cleanup_govee_sensor_readings\(p_cutoff timestamptz, p_batch_size integer default 500\)/);
+assert.match(normalized, /create or replace function public\.cleanup_govee_sensor_readings\(\s*p_cutoff timestamptz, p_batch_size integer default 500\s*\)/);
 assert.match(normalized, /security invoker set search_path =/);
 assert.match(normalized, /if p_batch_size < 1 or p_batch_size > 500 then raise exception/);
 assert.match(normalized, /select readings\.ctid from public\.govee_sensor_readings as readings where readings\.recorded_at < p_cutoff order by readings\.recorded_at asc limit p_batch_size/);
