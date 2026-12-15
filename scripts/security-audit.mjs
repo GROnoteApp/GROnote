@@ -1830,7 +1830,7 @@ const serviceWorkerCacheBoundaryRules = [
     pattern: /Never cache Supabase API\/auth\/storage responses/
   }
 ];
-const personalizedCacheGuard = /const hasUnsafeCacheHeaders = response =>[\s\S]*?Vary[\s\S]*?Set-Cookie[\s\S]*?vary\.includes\('cookie'\)[\s\S]*?vary\.includes\('authorization'\)/;
+const personalizedCacheGuard = /const hasUnsafeCacheHeaders = response =>[\s\S]*?Set-Cookie[\s\S]*?Vary[\s\S]*?vary\.includes\('cookie'\)[\s\S]*?vary\.includes\('authorization'\)/;
 if (!personalizedCacheGuard.test(serviceWorker)) {
   failures.push('Service worker must reject cookie-, authorization- and wildcard-varying responses and Set-Cookie responses from shared caches.');
 }
