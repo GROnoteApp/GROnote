@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 import { isCronBearerAuthorized } from "../_shared/cron-auth.js";
 
 const MAX_WEEKLY_GOVEE_READINGS = 2500;
+const MAX_WEEKLY_GOVEE_PLANTS = 100;
 
 function dateOnly(d: Date): string { return d.toISOString().slice(0, 10); }
 function isoWeekKey(date: Date): string {
@@ -69,10 +70,17 @@ Deno.serve(async (req: Request) => {
   const { data: plants, error: plantsError } = await supabase.from("plants")
     .select("id,user_id,name,location")
     .eq("user_id", "d794deda-cebc-4ae3-af49-554972256098")
-    .ilike("location", "Grow Tent");
+    .ilike("location", "Grow Tent")
+    .limit(MAX_WEEKLY_GOVEE_PLANTS + 1);
   if (plantsError) {
     console.error("Weekly Govee summary plant query failed with database code:", plantsError.code || "unknown");
     return jsonNoStore({ error: "The weekly sensor summary could not be generated" }, 500);
+  }
+  // Fetch one extra plant as an overflow sentinel. Do not partially write a
+  // weekly summary if the designated account exceeds the supported batch size.
+  if ((plants || []).length > MAX_WEEKLY_GOVEE_PLANTS) {
+    console.error("Weekly Govee summary exceeded the configured plant limit.");
+    return jsonNoStore({ error: "The weekly sensor summary exceeded its supported plant limit" }, 500);
   }
   const startDate = dateOnly(start), endDate = dateOnly(new Date(end.getTime() - 1));
   const text = [
