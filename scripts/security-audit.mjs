@@ -3088,7 +3088,9 @@ const weeklyOutdoorWeatherOwnershipRequirements = [
   {
     label: 'include only outdoor locations with stored coordinates',
     check: weeklyOutdoorWeatherOwnershipSource.includes('types[name] === "outdoor"') &&
-      weeklyOutdoorWeatherOwnershipSource.includes('coords[name]?.latitude != null && coords[name]?.longitude != null')
+      weeklyOutdoorWeatherOwnershipSource.includes('typeof coords[name]?.latitude === "number"') &&
+      weeklyOutdoorWeatherOwnershipSource.includes('typeof coords[name]?.longitude === "number"') &&
+      weeklyOutdoorWeatherOwnershipSource.includes('const latitude = coords[location].latitude, longitude = coords[location].longitude')
   },
   {
     label: 'validate finite latitude and longitude values against geographic bounds before requesting archived weather',
