@@ -91,6 +91,13 @@ function splitTopLevelArguments(argumentsSource) {
   return parts;
 }
 
+function maskCommentsAndStrings(source) {
+  return source.replace(
+    /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,
+    match => match.replace(/[^\n]/g, " ")
+  );
+}
+
 function inspectFetchCalls(source) {
   const violations = [];
   // Include optional-chained and explicitly qualified fetch calls so syntax
@@ -105,8 +112,8 @@ function inspectFetchCalls(source) {
       continue;
     }
     const args = splitTopLevelArguments(callArguments);
-    const options = args[1] || "";
-    if (!/\bredirect\s*:\s*["']error["']/.test(options)) {
+    const options = maskCommentsAndStrings(args[1] || "");
+    if (!/\bredirect\s*:\s*error\b/.test(options)) {
       violations.push("line " + line + ": fetch must reject redirects explicitly in its own options argument");
     }
     if (!/\bsignal\s*:\s*AbortSignal\.timeout\(\s*[A-Z0-9_]+\s*\)/.test(options)) {
@@ -130,6 +137,10 @@ const fixtures = [
   { source: 'fetch(url, { headers: { "x-test": "a,b" }, redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) })', valid: true },
   // Options belonging to a nested fetch are not options for the outer call.
   { source: 'fetch(makeUrl(fetch(url, { redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) })))', valid: false }
+  // Comments and string values must not impersonate real option properties.
+  { source: 'fetch(url, { /* redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) */ })', valid: false },
+  { source: 'fetch(url, { note: "redirect: error signal: AbortSignal.timeout(TIMEOUT_MS)" })', valid: false },
+  { source: 'fetch(url, { redirect: "follow", /* redirect: "error" */ signal: AbortSignal.timeout(TIMEOUT_MS) })', valid: false }
 ];
 for (const fixture of fixtures) {
   const result = inspectFetchCalls(fixture.source);
