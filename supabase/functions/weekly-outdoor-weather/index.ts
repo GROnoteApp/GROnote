@@ -5,6 +5,7 @@ import { isCronBearerAuthorized } from "../_shared/cron-auth.js";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const WEATHER_FETCH_TIMEOUT_MS = 10_000;
+const MAX_WEEKLY_HOURLY_READINGS = 168;
 
 function isoWeekKey(date: Date): string {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
@@ -116,7 +117,10 @@ Deno.serve(async (req: Request) => {
         const weather = await readJsonResponseLimited(response, 1_048_576);
         const temps: number[] = (weather.hourly?.temperature_2m || []).filter((v: unknown) => typeof v === "number" && Number.isFinite(v));
         const humidity: number[] = (weather.hourly?.relative_humidity_2m || []).filter((v: unknown) => typeof v === "number" && Number.isFinite(v));
-        if (!temps.length || !humidity.length) throw new Error("No hourly readings returned for " + startDate + " to " + endDate);
+        if (!temps.length || !humidity.length ||
+            temps.length > MAX_WEEKLY_HOURLY_READINGS || humidity.length > MAX_WEEKLY_HOURLY_READINGS) {
+          throw new Error("Unexpected hourly reading count for " + startDate + " to " + endDate);
+        }
         const summary = [
           "Weekly outdoor weather summary (" + startDate + " to " + endDate + ")",
           "Location: " + location + (postcodes[location] ? " (" + postcodes[location] + ")" : ""),
