@@ -3,7 +3,9 @@ import { readJsonResponseLimited } from "../_shared/upstream-json.js";
 import { isCronBearerAuthorized } from "../_shared/cron-auth.js";
 
 const GOVEE_FETCH_TIMEOUT_MS = 15_000;
-const DEVICE_MAC = "D4:13:68:66:A0:3A";
+// Match the Govee API device identifier returned by the device-list endpoint.
+// It is not the six-byte Bluetooth MAC originally supplied for the sensor.
+const DEVICE_ID = "6B:42:C5:85:C5:C6:69:73";
 const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: {
@@ -50,7 +52,7 @@ Deno.serve(async (req: Request) => {
     // Never substitute a different H5179 when the configured device is missing.
     const device = devices.find((item: any) =>
       String(item.sku || "").toUpperCase() === "H5179" &&
-      String(item.device || "").toUpperCase() === DEVICE_MAC
+      String(item.device || "").toUpperCase() === DEVICE_ID
     );
     if (!device?.sku || !device?.device) return jsonNoStore({ error: "H5179 not found in Govee account" }, 404);
 
