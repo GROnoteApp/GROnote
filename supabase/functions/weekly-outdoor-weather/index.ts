@@ -84,7 +84,11 @@ Deno.serve(async (req: Request) => {
     const types = settings.types || {};
     const coords = settings.coordinates || {};
     const postcodes = settings.postcodes || {};
-    const outdoorNames = names.filter((name: string) => types[name] === "outdoor" && coords[name]?.latitude != null && coords[name]?.longitude != null);
+    const outdoorNames = names.filter((name: string) =>
+      types[name] === "outdoor" &&
+      typeof coords[name]?.latitude === "number" &&
+      typeof coords[name]?.longitude === "number"
+    );
     if (!outdoorNames.length) continue;
 
     const { data: userPlants, error: plantsError } = await supabase
@@ -98,7 +102,7 @@ Deno.serve(async (req: Request) => {
     for (const location of outdoorNames) {
       const matchingPlants = (userPlants || []).filter((plant: any) => (plant.location || "").trim() === location);
       if (!matchingPlants.length) continue;
-      const latitude = Number(coords[location].latitude), longitude = Number(coords[location].longitude);
+      const latitude = coords[location].latitude, longitude = coords[location].longitude;
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
           latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
         skippedLocations++;
@@ -115,12 +119,20 @@ Deno.serve(async (req: Request) => {
         const response = await fetch(api, { redirect: "error", signal: AbortSignal.timeout(WEATHER_FETCH_TIMEOUT_MS) });
         if (!response.ok) throw new Error("Weather API returned " + response.status);
         const weather = await readJsonResponseLimited(response, 1_048_576);
-        const temps: number[] = (weather.hourly?.temperature_2m || []).filter((v: unknown) => typeof v === "number" && Number.isFinite(v));
-        const humidity: number[] = (weather.hourly?.relative_humidity_2m || []).filter((v: unknown) => typeof v === "number" && Number.isFinite(v));
-        if (!temps.length || !humidity.length ||
-            temps.length > MAX_WEEKLY_HOURLY_READINGS || humidity.length > MAX_WEEKLY_HOURLY_READINGS) {
-          throw new Error("Unexpected hourly reading count for " + startDate + " to " + endDate);
+        const times: unknown = weather.hourly?.time;
+        const rawTemps: unknown = weather.hourly?.temperature_2m;
+        const rawHumidity: unknown = weather.hourly?.relative_humidity_2m;
+        if (!Array.isArray(times) || !Array.isArray(rawTemps) || !Array.isArray(rawHumidity) ||
+            times.length !== MAX_WEEKLY_HOURLY_READINGS ||
+            rawTemps.length !== MAX_WEEKLY_HOURLY_READINGS ||
+            rawHumidity.length !== MAX_WEEKLY_HOURLY_READINGS ||
+            !times.every((value: unknown) => typeof value === "string" && Number.isFinite(Date.parse(value))) ||
+            !rawTemps.every((value: unknown) => typeof value === "number" && Number.isFinite(value)) ||
+            !rawHumidity.every((value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100)) {
+          throw new Error("Incomplete or invalid hourly weather readings for " + startDate + " to " + endDate);
         }
+        const temps = rawTemps as number[];
+        const humidity = rawHumidity as number[];
         const summary = [
           "Weekly outdoor weather summary (" + startDate + " to " + endDate + ")",
           "Location: " + location + (postcodes[location] ? " (" + postcodes[location] + ")" : ""),

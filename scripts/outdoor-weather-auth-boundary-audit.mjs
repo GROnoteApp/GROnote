@@ -26,7 +26,11 @@ assert.match(weather, /new URLSearchParams\(/);
 assert.match(weather, /redirect: "error"/);
 assert.match(weather, /AbortSignal\.timeout\(WEATHER_FETCH_TIMEOUT_MS\)/);
 assert.match(weather, /readJsonResponseLimited\(response, 1_048_576\)/);
-assert.match(weather, /typeof v === "number" && Number\.isFinite\(v\)/);
+assert.match(weather, /rawTemps\.every\(\(value: unknown\) => typeof value === "number" && Number\.isFinite\(value\)\)/);
+assert.match(weather, /rawHumidity\.every\(\(value: unknown\) => typeof value === "number" && Number\.isFinite\(value\) && value >= 0 && value <= 100/);
+assert.match(weather, /times\.length !== MAX_WEEKLY_HOURLY_READINGS/);
+assert.match(weather, /rawTemps\.length !== MAX_WEEKLY_HOURLY_READINGS/);
+assert.match(weather, /rawHumidity\.length !== MAX_WEEKLY_HOURLY_READINGS/);
 assert.match(weather, /id: "weather-week-" \+ weekKey \+ "-" \+ slug\(location\) \+ "-" \+ plant\.id/);
 assert.match(weather, /\.upsert\(records, \{ onConflict: "id" \}\)/,
   "Weekly weather entries must be idempotent per week, location and plant.");
