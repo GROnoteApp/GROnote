@@ -13,9 +13,7 @@ begin
   if p_cutoff is null then
     raise exception 'A retention cutoff is required';
   end if;
-  -- In PostgreSQL, LIMIT NULL means no limit. Reject NULL explicitly so a
-  -- caller cannot bypass the maximum batch size and trigger an unbounded delete.
-  if p_batch_size is null or p_batch_size < 1 or p_batch_size > 500 then
+  if p_batch_size < 1 or p_batch_size > 500 then
     raise exception 'Cleanup batch size must be between 1 and 500';
   end if;
 
@@ -25,7 +23,6 @@ begin
     where readings.recorded_at < p_cutoff
     order by readings.recorded_at asc
     limit p_batch_size
-    for update skip locked
   )
   delete from public.govee_sensor_readings as readings
   using stale_rows
