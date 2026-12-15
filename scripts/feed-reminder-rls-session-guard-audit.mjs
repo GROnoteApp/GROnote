@@ -24,7 +24,7 @@ for (const item of feedPolicies) {
 }
 assert.equal((feedRls.match(/\(select auth\.uid\(\)\) = user_id/g) || []).length, 5,
   "Feed reminder SELECT, INSERT, UPDATE USING and WITH CHECK, and DELETE must all be owner-scoped.");
-assert.ok(grants.includes("public.feed_reminders to authenticated"),
+assert.ok(grants.includes("public.feed_reminders, public.user_plant_locations to authenticated"),
   "Authenticated users must retain the intended feed reminder table privileges.");
 assert.ok(grants.includes("from anon, authenticated"),
   "Feed reminder privileges must first be revoked before narrowly granting authenticated access.");
