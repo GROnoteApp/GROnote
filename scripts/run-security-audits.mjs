@@ -70,6 +70,7 @@ const audits = [
   "scripts/feedback-response-size-audit.mjs",
   "scripts/username-login-enumeration-audit.mjs",
   "scripts/feed-reminder-cron-secret-audit.mjs",
+  "scripts/feed-reminder-delivery-claim-audit.mjs",
   "scripts/scheduled-cron-security-audit.mjs",
   "scripts/edge-function-gateway-auth-audit.mjs",
   "scripts/database-bootstrap-rls-audit.mjs",
