@@ -15,7 +15,7 @@ const requirements = [
   ["reject over-limit result sets before aggregation", /readings \|\| \[\]\)\.length > MAX_WEEKLY_GOVEE_READINGS[\s\S]*?return jsonNoStore\(\{ error: "The weekly sensor summary exceeded its supported data limit" \}, 500\)/],
   ["avoid logging raw database errors", /reading query failed with database code:[\s\S]*?readError\.code \|\| "unknown"/],
   ["require sufficient weekly coverage before writing", /timestamps\.length >= 500[\s\S]*?if \(!temps\.length \|\| !humidities\.length \|\| !coverageOk\)/],
-  ["scope plant reads to the designated sensor owner and Grow Tent", /\.eq\("user_id", "[0-9a-f-]{36}"\)\.ilike\("location", "Grow Tent"\)/],
+  ["scope plant reads to the designated sensor owner and Grow Tent", /\.eq\("user_id", "[0-9a-f-]{36}"\)\s*\.ilike\("location", "Grow Tent"\)/],
   ["write deterministic idempotent weekly journal entries", /id: "govee-week-" \+ week \+ "-" \+ plant\.id[\s\S]*?upsert\(records, \{ onConflict: "id" \}\)/],
   ["return non-cacheable JSON responses", /"Cache-Control": "no-store"[\s\S]*?"Pragma": "no-cache"/]
 ];
