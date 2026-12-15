@@ -2,12 +2,17 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const app = fs.readFileSync('app.js', 'utf8');
+const htmlParsingSink = /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/;
+for (const sink of ['node.innerHTML = value', 'node.outerHTML = value', 'node.insertAdjacentHTML(\'beforeend\', value)', 'document.write(value)']) {
+  assert.equal(htmlParsingSink.test(sink), true, 'HTML parsing sink self-test failed: ' + sink);
+}
+assert.equal(htmlParsingSink.test('node.textContent = value'), false, 'Text-only DOM updates must remain allowed.');
 const start = app.indexOf('async function refreshFloraAdminUsers(context = null) {');
 const end = app.indexOf('async function inviteFloraAdminUser(event) {', start);
 assert.ok(start >= 0 && end > start, 'Administrator user-list renderer must exist.');
 const renderer = app.slice(start, end);
 
-assert.ok(!/\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.write/.test(renderer),
+assert.ok(!htmlParsingSink.test(renderer),
   'Administrator user-list rendering must not parse HTML strings.');
 for (const requirement of [
   'document.createElement(\'p\')',
