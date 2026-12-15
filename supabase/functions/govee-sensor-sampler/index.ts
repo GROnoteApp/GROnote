@@ -88,7 +88,11 @@ Deno.serve(async (req: Request) => {
     }
 
     const cutoff = new Date(Date.now() - 56 * 86400000).toISOString();
-    const { error: cleanupError } = await supabase.from("govee_sensor_readings").delete().lt("recorded_at", cutoff);
+    // Prune at most 500 expired rows per invocation; later scheduled runs continue cleanup.
+    const { error: cleanupError } = await supabase.rpc("cleanup_govee_sensor_readings", {
+      p_cutoff: cutoff,
+      p_batch_size: 500,
+    });
     if (cleanupError) {
       console.error("Govee sampler retention cleanup failed with database code:", cleanupError.code || "unknown");
       return jsonNoStore({ error: "Sensor reading retention cleanup failed" }, 500);
