@@ -83,6 +83,12 @@ const audits = [
   "scripts/auth-event-private-photo-cache-cleanup-audit.mjs"
 ];
 
+const auditEnvironment = Object.fromEntries(
+  ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "SystemRoot", "WINDIR"]
+    .filter((key) => typeof process.env[key] === "string")
+    .map((key) => [key, process.env[key]])
+);
+
 const concurrency = 4;
 const results = new Array(audits.length);
 let nextIndex = 0;
@@ -92,7 +98,7 @@ function runAudit(script) {
     const child = spawn(process.execPath, [script], {
       cwd: process.cwd(),
       stdio: ["ignore", "pipe", "pipe"],
-      env: process.env
+      env: auditEnvironment
     });
     let stdout = "";
     let stderr = "";
