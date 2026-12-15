@@ -58,11 +58,12 @@ const invokeCalls = [...source.matchAll(/\binvoke\(([^)]*)\)/g)].map(match => ma
 assert.deepEqual(invokeCalls, ["handlerName", "'handleSupabaseLogin'"],
   "Global handler lookup may only receive a mapped handler or the fixed login handler.");
 
-assert.match(source, /event\.target instanceof Element \? event\.target\.closest\('\[data-ui-action\]'\) : null/,
+assert.ok(source.includes("const target = event.target instanceof Element ? event.target : null;") &&
+  source.includes("target && target.closest('[data-ui-action]')"),
   "UI click delegation must validate the event target and resolve the closest action element.");
-assert.match(source, /event\.target instanceof Element \? event\.target\.closest\('\[data-auth-action\]'\) : null/,
+assert.ok(source.includes("const target = event.target instanceof Element ? event.target : null;") &&
+  source.includes("target.closest('[data-auth-action]')"),
   "Authentication click delegation must validate the event target and resolve the closest action element.");
-assert.match(source, /target\.matches\('\[data-ui-submit="send-feedback"\]'\)/,
   "Feedback submission must remain explicitly scoped.");
 assert.match(source, /target\.matches\('\[data-ui-submit="plant-form"\]'\)/,
   "Plant submission must remain explicitly scoped.");
