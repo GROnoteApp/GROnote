@@ -110,10 +110,8 @@ const isSafeInstallResponse = (response, requestedUrl) => {
         if (requested.href !== finalUrl.href) return false;
         if (requested.origin !== self.location.origin && !isExpectedPublicLibraryContentType(response, requestedUrl)) return false;
         if (requested.origin === self.location.origin && !isExpectedAppShellContentType(response, requestedUrl)) return false;
-        if (requested.origin === self.location.origin) {
-            if (!response.ok || response.type !== 'basic') return false;
-            if (hasUnsafeCacheHeaders(response)) return false;
-        }
+        if (hasUnsafeCacheHeaders(response)) return false;
+        if (requested.origin === self.location.origin && (!response.ok || response.type !== 'basic')) return false;
         return true;
     } catch {
         return false;
