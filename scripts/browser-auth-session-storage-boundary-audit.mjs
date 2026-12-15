@@ -35,7 +35,7 @@ assert.ok(clientInit.includes("storageKey: 'flora-invite-auth-token'"),
   "Invite and recovery flows must use a dedicated Auth storage key.");
 assert.ok(clientInit.includes("storage: floraLoginStorage"),
   "Normal sign-in must use the Remember me-aware storage adapter.");
-assert.ok(/isFloraInviteFlow\\s*\\?/.test(clientInit),
+assert.ok(/isFloraInviteFlow\s*\?/.test(clientInit),
   "The dedicated invite storage key must be selected only for invite/recovery routes.");
 
 // After password setup, only the newly verified sign-in session is transferred
