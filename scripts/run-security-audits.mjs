@@ -31,6 +31,7 @@ const audits = [
   "scripts/admin-users-edge-operation-boundary-audit.mjs",
   "scripts/welcome-feedback-email-boundary-audit.mjs",
   "scripts/scheduled-sensor-feed-data-boundary-audit.mjs",
+  "scripts/outdoor-weather-auth-boundary-audit.mjs",
   "scripts/overdue-feed-reminder-dom-boundary-audit.mjs",
   "scripts/scanner-ui-dom-boundary-audit.mjs",
   "scripts/plant-autocomplete-dom-boundary-audit.mjs",
