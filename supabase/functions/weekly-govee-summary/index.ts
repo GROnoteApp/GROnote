@@ -41,7 +41,8 @@ Deno.serve(async (req: Request) => {
   const week = isoWeekKey(start);
 
   const { data: readings, error: readError } = await supabase.from("govee_sensor_readings")
-    .select("recorded_at, temperature, humidity").gte("recorded_at", startIso).lt("recorded_at", endIso)
+    .select("recorded_at, temperature, humidity").eq("device_id", "D4:13:68:66:A0:3A")
+    .gte("recorded_at", startIso).lt("recorded_at", endIso)
     .order("recorded_at", { ascending: true }).limit(MAX_WEEKLY_GOVEE_READINGS + 1);
   if (readError) {
     console.error("Weekly Govee summary reading query failed with database code:", readError.code || "unknown");

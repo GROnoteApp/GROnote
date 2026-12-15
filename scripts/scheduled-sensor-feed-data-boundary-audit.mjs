@@ -57,6 +57,8 @@ assert.match(sampler, /console\.error\("Govee sampler failed:", error instanceof
 // misleading journal entries when coverage is incomplete.
 assert.match(weekly, /\.gte\("recorded_at", startIso\)\.lt\("recorded_at", endIso\)/,
   "Weekly aggregation must be constrained to the exact prior UTC week.");
+assert.match(weekly, /\.eq\("device_id", "D4:13:68:66:A0:3A"\)/,
+  "Weekly aggregation must include readings only from the configured H5179 device.");
 assert.match(weekly, /timestamps\.length >= 500 && temps\.length >= 500 && humidities\.length >= 500/);
 assert.match(weekly, /typeof value === "number" && Number\.isFinite\(value\)/,
   "Weekly temperature and humidity values must be finite numbers without coercion.");
