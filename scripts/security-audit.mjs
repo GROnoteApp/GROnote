@@ -1783,15 +1783,15 @@ const normalizedServiceWorker = serviceWorker.replace(/\s+/g, ' ');
 const serviceWorkerCacheBoundaryRules = [
   {
     label: 'apply response safety checks during initial app-shell installation',
-    pattern: /const isSafeInstallResponse = \(response, requestedUrl\) =>[\s\S]*?requested\.href !== finalUrl\.href[\s\S]*?private\|no-store[\s\S]*?if \(isSafeInstallResponse\(response, resource\)\)\s*\{\s*await putCacheSafely\(cache, request, response\);/
+    pattern: /const isSafeInstallResponse = \(response, requestedUrl\) =>[\s\S]*?requested\.href !== finalUrl\.href[\s\S]*?hasUnsafeCacheHeaders\(response\)[\s\S]*?if \(isSafeInstallResponse\(response, resource\)\)\s*\{\s*await putCacheSafely\(cache, request, response\);/
   },
   {
     label: 'cache only successful same-origin basic responses without private or no-store directives',
-    pattern: /const isSafeAppShellResponse = \(response, requestedUrl\) =>[\s\S]*?response\.type !== 'basic'[\s\S]*?requested\.origin !== self\.location\.origin[\s\S]*?requested\.href !== finalUrl\.href[\s\S]*?isExpectedAppShellContentType\(response, requestedUrl\)[\s\S]*?private\|no-store[\s\S]*?if \(isSafeAppShellResponse\(response, request\.url\)\)/
+    pattern: /const isSafeAppShellResponse = \(response, requestedUrl\) =>[\s\S]*?response\.type !== 'basic'[\s\S]*?requested\.origin !== self\.location\.origin[\s\S]*?requested\.href !== finalUrl\.href[\s\S]*?isExpectedAppShellContentType\(response, requestedUrl\)[\s\S]*?hasUnsafeCacheHeaders\(response\)[\s\S]*?if \(isSafeAppShellResponse\(response, request\.url\)\)/
   },
   {
     label: 'validate CDN cache responses as successful, non-redirected CORS responses without private or no-store directives',
-    pattern: /const isSafePublicLibraryResponse = \(response, requestedUrl\) =>[\s\S]*?response\.type !== 'cors'[\s\S]*?requested\.href !== finalUrl\.href[\s\S]*?private\|no-store[\s\S]*?if \(isSafePublicLibraryResponse\(response, request\.url\)\)/
+    pattern: /const isSafePublicLibraryResponse = \(response, requestedUrl\) =>[\s\S]*?response\.type !== 'cors'[\s\S]*?requested\.href !== finalUrl\.href[\s\S]*?hasUnsafeCacheHeaders\(response\)[\s\S]*?if \(isSafePublicLibraryResponse\(response, request\.url\)\)/
   },
   {
     label: 'scope cache reads to the current GROnote cache and revalidate cached app-shell/CDN responses',
@@ -1830,6 +1830,10 @@ const serviceWorkerCacheBoundaryRules = [
     pattern: /Never cache Supabase API\/auth\/storage responses/
   }
 ];
+const personalizedCacheGuard = /const hasUnsafeCacheHeaders = response =>[\s\S]*?Vary[\s\S]*?Set-Cookie[\s\S]*?vary\.includes\('cookie'\)[\s\S]*?vary\.includes\('authorization'\)/;
+if (!personalizedCacheGuard.test(serviceWorker)) {
+  failures.push('Service worker must reject cookie-, authorization- and wildcard-varying responses and Set-Cookie responses from shared caches.');
+}
 const expectedCacheControlGuard = '/(?:^|,)\\s*(?:private|no-store)\\b/i.test(cacheControl)';
 if (!serviceWorker.includes(expectedCacheControlGuard)) {
   failures.push('Service worker must correctly recognise Cache-Control private and no-store directives.');
