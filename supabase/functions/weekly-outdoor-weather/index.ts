@@ -9,6 +9,7 @@ const MAX_WEEKLY_HOURLY_READINGS = 168;
 const DATABASE_PAGE_SIZE = 500;
 const MAX_LOCATION_ROWS = 5_000;
 const MAX_PLANTS_PER_USER = 5_000;
+const MAX_LOCATION_NAMES_PER_USER = 50;
 
 function isoWeekKey(date: Date): string {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
@@ -99,6 +100,11 @@ Deno.serve(async (req: Request) => {
   for (const row of (locationRows || [])) {
     const settings = row.locations && !Array.isArray(row.locations) ? row.locations : {};
     const names: string[] = Array.isArray(settings.names) ? settings.names : [];
+    // Bound user-controlled location metadata before filtering or making upstream calls.
+    if (names.length > MAX_LOCATION_NAMES_PER_USER) {
+      errors.push("A growing-location list exceeded the processing limit.");
+      continue;
+    }
     const types = settings.types || {};
     const coords = settings.coordinates || {};
     const postcodes = settings.postcodes || {};
