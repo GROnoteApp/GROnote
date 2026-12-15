@@ -64,15 +64,19 @@ assert.ok(storage.includes("clearJournalPhotoUrlCache(path);\n            return
 
 // Deletion is constrained to paths rooted in the requested user's folder;
 // data/blob URLs and duplicate object paths must never reach Storage.remove.
-assert.ok(storage.includes("new Set((Array.isArray(paths) ? paths : []).filter(path =>"),
+const deletionStart = app.indexOf("async function deleteJournalPhotoFiles");
+const deletionEnd = app.indexOf("async function deletePlantFromCloud", deletionStart);
+assert.ok(deletionStart >= 0 && deletionEnd > deletionStart, "Journal photo deletion helper must exist.");
+const deletion = app.slice(deletionStart, deletionEnd);
+assert.ok(deletion.includes("new Set((Array.isArray(paths) ? paths : []).filter(path =>"),
   "Deletion must accept only a normalized array of unique object paths.");
-assert.ok(storage.includes("path.startsWith(requestedUserId + '/')"),
+assert.ok(deletion.includes("path.startsWith(requestedUserId + '/')"),
   "Deletion must reject objects outside the requested user's Storage folder.");
-assert.ok(storage.includes("!path.startsWith('data:') &&\n                !path.startsWith('blob:')"),
+assert.ok(deletion.includes("!path.startsWith('data:') &&\n                !path.startsWith('blob:')"),
   "Deletion must reject local data and blob URLs.");
-assert.ok(storage.includes("requestedClient.storage.from(JOURNAL_PHOTO_BUCKET).remove(safePaths)"),
+assert.ok(deletion.includes("requestedClient.storage.from(JOURNAL_PHOTO_BUCKET).remove(safePaths)"),
   "Only validated owner-scoped object paths may be removed.");
-assert.ok(storage.includes("safePaths.forEach(clearJournalPhotoUrlCache)"),
+assert.ok(deletion.includes("safePaths.forEach(clearJournalPhotoUrlCache)"),
   "Successful deletion must invalidate cached signed URLs.");
 
 console.log("Journal photo signed-URL lifecycle audit passed: one-hour TTL, early refresh, account/project isolation, sign-out cleanup, async race protection, JPEG-only upload and owner-scoped deletion.");
