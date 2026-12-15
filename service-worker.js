@@ -1,4 +1,5 @@
 const CACHE_NAME = 'gronote-shell-v154';
+const APP_SHELL_FETCH_TIMEOUT_MS = 10_000;
 const APP_SHELL = [
     './',
     './index.html',
@@ -188,7 +189,7 @@ self.addEventListener('install', event => {
         if (cache) await Promise.allSettled(APP_SHELL.map(async resource => {
             try {
                 const request = new Request(resource, { mode: resource.startsWith('http') ? 'cors' : 'same-origin' });
-                const response = await fetchWithoutRedirects(request, resource.startsWith('http') ? { signal: AbortSignal.timeout(10000) } : {});
+                const response = await fetchWithoutRedirects(request, { signal: AbortSignal.timeout(APP_SHELL_FETCH_TIMEOUT_MS) });
                 if (isSafeInstallResponse(response, resource)) {
                     await putCacheSafely(cache, request, response);
                 }
