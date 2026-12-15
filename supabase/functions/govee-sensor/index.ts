@@ -184,7 +184,7 @@ Deno.serve(async (req: Request) => {
         (item: any) => item.instance === instance,
       );
       const value = capability?.state?.value;
-      return typeof value === "number" ? value : null;
+      return typeof value === "number" && Number.isFinite(value) ? value : null;
     };
 
     const temperatureF = findReading("sensorTemperature");
@@ -192,6 +192,10 @@ Deno.serve(async (req: Request) => {
       ? null
       : Number(((temperatureF - 32) * 5 / 9).toFixed(1));
     const humidity = findReading("sensorHumidity");
+
+    if (humidity !== null && (humidity < 0 || humidity > 100)) {
+      return respond({ error: "Govee returned an invalid humidity reading." }, 502);
+    }
 
     if (temperature === null && humidity === null) {
       return respond({
