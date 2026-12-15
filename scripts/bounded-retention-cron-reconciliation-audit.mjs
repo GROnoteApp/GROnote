@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const path = new URL("../supabase/migrations/20261216000600_reconcile_bounded_retention_cron_jobs.sql", import.meta.url);
+const path = new URL("../supabase/migrations/20261215204704_reconcile_bounded_retention_cron_jobs.sql", import.meta.url);
 const sql = readFileSync(path, "utf8");
 const jobs = [
   {

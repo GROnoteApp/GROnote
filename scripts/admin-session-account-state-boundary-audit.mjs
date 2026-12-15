@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(
-  "supabase/migrations/20261216000400_harden_admin_session_account_state.sql",
+  "supabase/migrations/20261215204127_harden_admin_session_account_state.sql",
   "utf8"
 );
 const runner = readFileSync("scripts/run-security-audits.mjs", "utf8");

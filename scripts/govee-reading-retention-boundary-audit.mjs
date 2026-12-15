@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const sampler = readFileSync("supabase/functions/govee-sensor-sampler/index.ts", "utf8");
-const migration = readFileSync("supabase/migrations/20261216000500_reject_null_govee_retention_batch.sql", "utf8");
+const migration = readFileSync("supabase/migrations/20261215204132_reject_null_govee_retention_batch.sql", "utf8");
 const normalized = migration.replace(/\s+/g, " ");
 
 assert.match(sampler, /supabase\.rpc\("cleanup_govee_sensor_readings"/);
