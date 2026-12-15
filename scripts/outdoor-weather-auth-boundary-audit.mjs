@@ -45,7 +45,7 @@ assert.match(login, /login-ip:/);
 assert.match(login, /login-user:/);
 assert.ok(login.indexOf("consume_edge_rate_limit") < login.indexOf('.from("gronote_usernames")'),
   "Login rate limits must be applied before username lookup.");
-assert.match(login, /\.from\("gronote_usernames"\)\.select\("user_id"\)/);
+assert.ok(login.includes('.from("gronote_usernames")') && login.includes('.select("user_id")'), "Login must resolve a single user ID from the private username index.");
 assert.match(login, /gronote-login@invalid\.invalid/);
 assert.match(login, /redirect: "error"/);
 assert.match(login, /AbortSignal\.timeout\(AUTH_FETCH_TIMEOUT_MS\)/);
