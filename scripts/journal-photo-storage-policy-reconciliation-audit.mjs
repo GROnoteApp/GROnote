@@ -30,7 +30,7 @@ const policyNames = [
 ];
 for (const name of policyNames) {
   const dropCount = (migration.match(new RegExp("drop policy if exists \"" + name + "\" on storage\\.objects", "g")) || []).length;
-  const createCount = (migration.match(new RegExp("create policy \"" + name + "\" on storage\\.objects", "g")) || []).length;
+  const createCount = (normalized.match(new RegExp("create policy \"" + name + "\" on storage\\.objects", "g")) || []).length;
   if (dropCount !== 1 || createCount !== 1) failures.push("Storage migration must recreate exactly one " + name + " policy.");
   const oldDrop = renameMigration.indexOf('drop policy if exists "' + name + '" on storage.objects;');
   const create = renameMigration.indexOf('create policy "' + name + '"');
