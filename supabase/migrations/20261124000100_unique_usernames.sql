@@ -10,6 +10,8 @@ create table if not exists public.gronote_usernames (
 
 alter table public.gronote_usernames enable row level security;
 revoke all on table public.gronote_usernames from anon, authenticated, public;
+-- This migration may be replayed after the invoker-scoped RPC migration is already recorded.
+grant select, insert, update on table public.gronote_usernames to authenticated;
 
 insert into public.gronote_usernames (user_id, username)
 select id, btrim(raw_user_meta_data->>'username')

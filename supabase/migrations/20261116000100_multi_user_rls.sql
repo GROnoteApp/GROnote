@@ -2,6 +2,11 @@
 -- Each authenticated gardener can only read or modify their own garden records.
 -- Admin privileges are deliberately NOT included in these data policies.
 
+-- Replayed migrations must retain RLS even when later policy migrations are already recorded.
+alter table public.plants enable row level security;
+alter table public.plant_logs enable row level security;
+alter table public.user_plant_locations enable row level security;
+
 drop policy if exists "Users can manage own plants" on public.plants;
 drop policy if exists "Users can read own plants" on public.plants;
 drop policy if exists "Users can insert own plants" on public.plants;
