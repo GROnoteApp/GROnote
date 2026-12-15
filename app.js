@@ -1526,6 +1526,12 @@
                             // A newer sign-out, account switch or auth event may have arrived
                             // while the MFA check was pending. Do not activate this stale session.
                             if (restoreGeneration !== floraAuthRestoreGeneration) return;
+                            if (currentUser?.id && currentUser.id !== session.user.id) {
+                                clearJournalPhotoUrlCacheForUser(currentUser.id);
+                                stopGROnoteIdleProtection();
+                                currentUser = null;
+                                resetFloraAccountStateForSignedOut();
+                            }
                             currentUser = session.user;
                             startGROnoteIdleProtection();
                             const emailInput = document.getElementById('setting-login-email');
