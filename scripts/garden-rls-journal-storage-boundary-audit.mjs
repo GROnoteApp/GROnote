@@ -13,9 +13,9 @@ const storageMfa = readFileSync("supabase/storage-policies/require-active-sessio
 assert.ok(usernameBootstrap.includes("security invoker"), "The initial username-claim migration must not restore SECURITY DEFINER.");
 assert.ok(usernameBootstrap.includes("grant select, insert, update on table public.gronote_usernames to authenticated"), "Replaying username bootstrap must preserve the invoker RPC table grants.");
 assert.ok(usernameBootstrap.includes("on conflict (user_id) do nothing"), "Replaying username bootstrap must never overwrite an already claimed username.");
-assert.doesNotMatch(usernameBootstrap, /on conflict\s*\(user_id\)\s*do update set username/i, "Username bootstrap must not reset existing usernames from stale auth metadata.");
+assert.doesNotMatch(usernameSeed, /on conflict\s*\(user_id\)\s*do update set username/i, "Username bootstrap seed must not reset existing usernames from stale auth metadata.");
 assert.ok(publicGrants.includes("grant select, insert, update on table public.gronote_usernames to authenticated"), "Replaying public data hardening must preserve the invoker RPC table grants.");
-assert.doesNotMatch(usernameBootstrap, /on conflict\s*\(user_id\)\s*do update set username/i, "Username bootstrap must not reset existing usernames from stale auth metadata.");
+assert.doesNotMatch(usernameSeed, /on conflict\s*\(user_id\)\s*do update set username/i, "Username bootstrap seed must not reset existing usernames from stale auth metadata.");
 for (const [table, names] of [
   ["public.plants", ["Users can read own plants", "Users can insert own plants", "Users can update own plants", "Users can delete own plants"]],
   ["public.plant_logs", ["Users can read own plant logs", "Users can insert own plant logs", "Users can update own plant logs", "Users can delete own plant logs"]],
