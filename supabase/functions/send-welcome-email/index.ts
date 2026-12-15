@@ -173,7 +173,9 @@ Deno.serve(async (req: Request) => {
         .delete()
         .eq("user_id", user.id)
         .eq("claim_token", claimToken);
-      if (releaseError) {\n        console.error("Welcome email delivery claim release failed. Error code:", safeErrorCode(releaseError));\n      }
+      if (releaseError) {
+        console.error("Welcome email delivery claim release failed. Error code:", safeErrorCode(releaseError));
+      }
       console.error("Resend welcome email failed. HTTP status:", response.status);
       return Response.json({ error: "The welcome email could not be sent." }, { status: 502, headers: corsHeaders });
     }
