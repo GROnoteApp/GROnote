@@ -10,6 +10,7 @@ const DATABASE_PAGE_SIZE = 500;
 const MAX_LOCATION_ROWS = 5_000;
 const MAX_PLANTS_PER_USER = 5_000;
 const MAX_LOCATION_NAMES_PER_USER = 50;
+const MAX_WEEKLY_OUTDOOR_LOCATIONS = 1_000;
 
 function isoWeekKey(date: Date): string {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
@@ -92,6 +93,26 @@ Deno.serve(async (req: Request) => {
       return jsonNoStore({ error: "The weekly weather summary exceeded its processing limit. No summaries were written." }, 503);
     }
     if (data.length < DATABASE_PAGE_SIZE) break;
+  }
+
+  // Bound total upstream fan-out across all accounts before any weather
+  // requests or journal writes. Per-account caps alone still permit a large
+  // global number of outbound calls in one scheduled invocation.
+  const outdoorLocationCount = locationRows.reduce((total, row) => {
+    const settings = row.locations && !Array.isArray(row.locations) ? row.locations : {};
+    const names: string[] = Array.isArray(settings.names) ? settings.names : [];
+    if (names.length > MAX_LOCATION_NAMES_PER_USER) return total;
+    const types = settings.types || {};
+    const coords = settings.coordinates || {};
+    return total + names.filter((name: string) =>
+      types[name] === "outdoor" &&
+      typeof coords[name]?.latitude === "number" &&
+      typeof coords[name]?.longitude === "number"
+    ).length;
+  }, 0);
+  if (outdoorLocationCount > MAX_WEEKLY_OUTDOOR_LOCATIONS) {
+    console.error("Weekly weather summary exceeded the configured outbound location limit.");
+    return jsonNoStore({ error: "The weekly weather summary exceeded its processing limit. No summaries were written." }, 503);
   }
 
   let locationsProcessed = 0, logsCreated = 0, skippedLocations = 0;
