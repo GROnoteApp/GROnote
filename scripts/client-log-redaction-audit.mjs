@@ -7,6 +7,32 @@ const allowedMessages = new Map([
   ["scripts/inline-03.js", ["Could not identify page navigation type."]],
   ["scripts/inline-04.js", ["GROnote offline preparation could not start."]],
   ["scripts/auth-events.js", ["GROnote account handler is unavailable.", "GROnote invitation password handler is unavailable."]],
+  // Scan every separately loaded browser runtime script, not only the first
+  // four generated inline bundles. This keeps new diagnostics in later bundles
+  // subject to the same static-message-only rule.
+  ["scripts/inline-05.js", null],
+  ["scripts/inline-06.js", null],
+  ["scripts/inline-07.js", null],
+  ["scripts/inline-08.js", null],
+  ["scripts/inline-09.js", null],
+  ["scripts/inline-10.js", null],
+  ["scripts/inline-11.js", null],
+  ["scripts/inline-12.js", null],
+  ["scripts/inline-13.js", null],
+  ["scripts/inline-14.js", null],
+  ["scripts/inline-15.js", null],
+  ["scripts/inline-16.js", null],
+  ["scripts/inline-17.js", null],
+  ["scripts/inline-18.js", null],
+  ["scripts/inline-19.js", null],
+  ["scripts/inline-20.js", null],
+  ["scripts/inline-21.js", null],
+  ["scripts/inline-22.js", null],
+  ["scripts/feed-reminder-events.js", null],
+  ["scripts/journal-events.js", null],
+  ["scripts/qr-nfc-events.js", null],
+  ["scripts/settings-events.js", null],
+  ["service-worker.js", null],
   ["app.js", null]
 ]);
 
