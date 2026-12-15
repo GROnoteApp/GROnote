@@ -137,7 +137,9 @@ Deno.serve(async (req: Request) => {
       const { error: releaseError } = await supabase.from("feed_reminders")
         .update({ delivery_claimed_at: null })
         .eq("id", reminder.id).eq("delivery_claimed_at", claimTime).is("sent_at", null);
-      if (releaseError) console.error("Could not release a failed feed reminder claim. Error code:", safeErrorCode(releaseError));
+      if (releaseError) {
+        console.error("Could not release a failed feed reminder claim. Error code:", safeErrorCode(releaseError));
+      }
       results.push({ id: reminder.id, sent: false });
       continue;
     }
