@@ -46,7 +46,8 @@ for (const [action, handler] of [
   ["send-invite-recovery", "sendFloraInviteRecoveryEmail"],
   ["leave-invite", "leaveFloraInviteScreen"]
 ]) {
-  assert.ok(authActions.includes("'" + action + "': '" + handler + "'"),
+  const key = action === "login" ? "login" : "'" + action + "'";
+  assert.ok(authActions.includes(key + ": '" + handler + "'"),
     "Authentication action must map to its explicitly approved handler: " + action);
 }
 assert.match(source, /const handlerName = actions\[action\];\s*if \(handlerName\) invoke\(handlerName\);/,
