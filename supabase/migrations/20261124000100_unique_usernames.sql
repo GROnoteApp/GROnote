@@ -20,7 +20,7 @@ on conflict (user_id) do update set username = excluded.username;
 create or replace function public.gronote_claim_username(p_username text)
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
