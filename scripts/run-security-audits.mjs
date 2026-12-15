@@ -52,6 +52,7 @@ const audits = [
   "scripts/edge-function-log-redaction-audit.mjs",
   "scripts/service-worker-cache-policy-test.mjs",
   "scripts/github-actions-supply-chain-permissions-audit.mjs",
+  "scripts/browser-auth-session-storage-boundary-audit.mjs",
   "scripts/picker-handler-audit.mjs",
   "scripts/response-headers-audit.mjs",
   "scripts/rate-limit-migration-audit.mjs",
