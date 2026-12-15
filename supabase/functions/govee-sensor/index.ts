@@ -136,12 +136,12 @@ Deno.serve(async (req: Request) => {
     }
 
     const devices = devicesResult?.data;
+    // Bind live readings to the configured sensor identity. Do not silently
+    // fall back to another H5179 if the expected device is absent.
     const device = Array.isArray(devices)
       ? devices.find((item: any) =>
           String(item.sku || "").toUpperCase() === "H5179" &&
           String(item.device || "").toUpperCase() === DEVICE_ID
-        ) || devices.find((item: any) =>
-          String(item.sku || "").toUpperCase() === "H5179"
         )
       : null;
 
