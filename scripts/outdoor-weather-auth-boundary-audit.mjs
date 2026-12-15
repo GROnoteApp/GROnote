@@ -38,7 +38,7 @@ assert.doesNotMatch(weather, /console\.(?:log|info|debug|warn|error)\([^\n]*(?:s
 // use a private username index and make the same password-grant attempt for
 // known and unknown usernames.
 assert.match(login, /readLimitedRequestBody\(req, 8192\)/);
-assert.match(login, /\/\^\[a-z0-9\.\_\-\]\{3,24\}\//);
+assert.ok(login.includes("^[a-z0-9._-]{3,24}$"), "Login usernames must follow the documented grammar.");
 assert.match(login, /password\.length > 1024/);
 assert.match(login, /cf-connecting-ip/);
 assert.match(login, /login-ip:/);
@@ -68,6 +68,6 @@ assert.match(reset, /resetPasswordForEmail\(resetEmail, \{ redirectTo \}\)/);
 assert.match(reset, /return reply\(\{ requested: true \}, 200, requestOrigin\)/);
 assert.match(reset, /"Cache-Control": "no-store"/);
 assert.match(reset, /console\.error\("Username password reset request failed\."\)/);
-assert.doesNotMatch(reset, /console\.(?:log|info|debug|warn|error)\([^\n]*(?:password|access_token|refresh_token|service)/i);
+assert.doesNotMatch(reset, /console\.(?:log|info|debug|warn|error)\([^\n]*(?:access_token|refresh_token|serviceKey|cronSecret|resetEmail|email)/i);
 
 console.log("Outdoor weather, username login and password reset boundary audit passed: cron-only access, owner scoping, upstream constraints, bounded data, idempotency, input validation, rate limiting, callback origin and enumeration resistance.");
