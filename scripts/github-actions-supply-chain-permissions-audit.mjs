@@ -81,9 +81,9 @@ assert.ok(codeql.includes("upload: ${{ github.event_name != 'pull_request' || gi
   "CodeQL SARIF upload must be disabled for fork pull requests.");
 
 const fixtures = [
-  { source: "uses: actions/checkout@0123456789abcdef0123456789abcdef01234567", valid: true },
-  { source: "uses: actions/checkout@v4", valid: false },
-  { source: "uses: actions/checkout@0123456789abcdef0123456789abcdef0123456", valid: false }
+  { source: "  uses: actions/checkout@0123456789abcdef0123456789abcdef01234567", valid: true },
+  { source: "  uses: actions/checkout@v4", valid: false },
+  { source: "  uses: actions/checkout@0123456789abcdef0123456789abcdef0123456", valid: false }
 ];
 for (const fixture of fixtures) {
   const match = fixture.source.match(/^\s+uses:\s*([^\s#]+)$/);
