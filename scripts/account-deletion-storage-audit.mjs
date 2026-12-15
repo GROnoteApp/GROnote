@@ -23,6 +23,11 @@ function inspectAccountDeletion(source) {
     if (!bucketsMatch[1].includes(JSON.stringify(bucket))) failures.push("Account deletion is missing Storage cleanup for bucket " + bucket + ".");
   }
   if (!/await\s+walkFolder\(targetId\)/.test(handler)) failures.push("Storage cleanup must be scoped to the target user's folder.");
+  if (!/MAX_ACCOUNT_PHOTO_OBJECTS\s*=\s*10_000/.test(source) ||
+      !/paths\.length\s*>=\s*MAX_ACCOUNT_PHOTO_OBJECTS/.test(handler) ||
+      !/throw new Error\("Account photo cleanup exceeds the supported object limit in " \+ bucket\)/.test(handler)) {
+    failures.push("Storage cleanup must fail closed at the per-bucket photo-object limit before accumulating unbounded paths.");
+  }
   if (!/storage\.remove\(batch\)/.test(handler)) failures.push("Storage cleanup must remove enumerated object paths through the Storage API.");
   if (!/entry\.id\s*===\s*null/.test(handler)) failures.push("Storage cleanup must recursively traverse nested folders.");
   if (!/if\s*\(listError\)\s*throw/.test(handler)) failures.push("Storage listing failures must stop account deletion.");
@@ -41,6 +46,7 @@ const valid = [
   '  if (!targetId || targetId === user.id) return reply({}, 400);',
   '  const { data: target } = await admin.auth.admin.getUserById(targetId);',
   '  if (target.user.app_metadata?.role === "admin") return reply({}, 403);',
+  '  const MAX_ACCOUNT_PHOTO_OBJECTS = 10_000;',
   '  for (const bucket of ["journal-photos", "FloraScan"]) {',
   '    const storage = admin.storage.from(bucket);',
   '    const walkFolder = async (prefix) => {',
@@ -48,6 +54,10 @@ const valid = [
   '      if (listError) throw new Error("list failed");',
   '      for (const entry of entries) {',
   '        if (entry.id === null) await walkFolder(prefix + "/" + entry.name);',
+  '        else {',
+  '          if (paths.length >= MAX_ACCOUNT_PHOTO_OBJECTS) throw new Error("Account photo cleanup exceeds the supported object limit in " + bucket);',
+  '          paths.push(prefix + "/" + entry.name);',
+  '        }',
   '      }',
   '    };',
   '    await walkFolder(targetId);',
@@ -68,6 +78,7 @@ assert.ok(inspectAccountDeletion(valid.replace('"journal-photos", ', "")).some(x
 assert.ok(inspectAccountDeletion(valid.replace('"feed_reminders", ', "")).some(x => x.includes("feed_reminders")), "Missing account table must fail.");
 assert.ok(inspectAccountDeletion(valid.replace("await admin.auth.admin.deleteUser(targetId);", "/* deleted earlier */")).some(x => x.includes("Auth user deletion")), "Early/missing Auth deletion must fail.");
 assert.ok(inspectAccountDeletion(valid.replace("await walkFolder(targetId);", "await walkFolder('');")).some(x => x.includes("target user's folder")), "Unscoped Storage traversal must fail.");
+assert.ok(inspectAccountDeletion(valid.replace("paths.length >= MAX_ACCOUNT_PHOTO_OBJECTS", "paths.length > MAX_ACCOUNT_PHOTO_OBJECTS")).some(x => x.includes("object limit")), "Unbounded Storage path accumulation must fail.");
 
 const app = readFileSync("supabase/functions/admin-users/index.ts", "utf8");
 const failures = inspectAccountDeletion(app);
