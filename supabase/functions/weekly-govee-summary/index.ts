@@ -53,11 +53,16 @@ Deno.serve(async (req: Request) => {
     console.error("Weekly Govee summary exceeded the configured reading limit.");
     return jsonNoStore({ error: "The weekly sensor summary exceeded its supported data limit" }, 500);
   }
-  const temps = (readings || []).map((r: any) => Number(r.temperature)).filter(Number.isFinite);
-  const humidities = (readings || []).map((r: any) => Number(r.humidity)).filter(Number.isFinite);
+  // Do not coerce nulls or strings into numeric readings (for example, Number(null) is zero).
+  const temps = (readings || []).map((r: any) => r.temperature)
+    .filter((value: unknown): value is number => typeof value === "number" && Number.isFinite(value));
+  const humidities = (readings || []).map((r: any) => r.humidity)
+    .filter((value: unknown): value is number => typeof value === "number" && Number.isFinite(value));
   const timestamps = (readings || []).map((r: any) => new Date(r.recorded_at).getTime()).filter(Number.isFinite);
-  const coverageOk = timestamps.length >= 500 && Math.min(...timestamps) <= start.getTime() + 30 * 60000 && Math.max(...timestamps) >= end.getTime() - 30 * 60000;
-  if (!temps.length || !humidities.length || !coverageOk) return jsonNoStore({ ok: false, week, readings: (readings || []).length, error: "Insufficient coverage for a reliable full-week summary; no logs were written." }, 200);
+  // Require at least 500 valid values for each sensor dimension, not merely 500 timestamps.
+  const coverageOk = timestamps.length >= 500 && temps.length >= 500 && humidities.length >= 500 &&
+    Math.min(...timestamps) <= start.getTime() + 30 * 60000 && Math.max(...timestamps) >= end.getTime() - 30 * 60000;
+  if (!coverageOk) return jsonNoStore({ ok: false, week, readings: (readings || []).length, error: "Insufficient coverage for a reliable full-week summary; no logs were written." }, 200);
 
   // Weekly Govee journal entries are created only for the account that owns the physical sensor.
   const { data: plants, error: plantsError } = await supabase.from("plants")
