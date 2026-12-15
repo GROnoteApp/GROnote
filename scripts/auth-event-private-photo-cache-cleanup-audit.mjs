@@ -17,7 +17,7 @@ assert.ok(emailCacheClear >= 0 && emailSignOut > emailCacheClear,
 // Password-recovery sessions must not retain the previous account's signed
 // photo URLs while the garden UI is reset for the recovery-only screen.
 const listenerStart = app.indexOf("restoreClient.auth.onAuthStateChange(");
-const listenerEnd = app.indexOf("function formatGROnoteSyncTime()", listenerStart);
+const listenerEnd = app.indexOf("function formatGROnoteSyncTime(", listenerStart);
 assert.ok(listenerStart >= 0 && listenerEnd > listenerStart, "The Supabase auth-state listener must exist.");
 const listener = app.slice(listenerStart, listenerEnd);
 const recoveryStart = listener.indexOf("if (event === 'PASSWORD_RECOVERY' && !isFloraInviteFlow)");
