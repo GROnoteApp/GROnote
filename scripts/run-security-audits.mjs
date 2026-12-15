@@ -72,7 +72,8 @@ const audits = [
   "scripts/client-log-redaction-audit.mjs",
   "scripts/auth-session-race-audit.mjs",
   "scripts/postgres-security-definer-audit.mjs",
-  "scripts/postgres-cron-private-data-boundary-audit.mjs"
+  "scripts/postgres-cron-private-data-boundary-audit.mjs",
+  "scripts/garden-rls-journal-storage-boundary-audit.mjs"
 ];
 
 const concurrency = 4;
