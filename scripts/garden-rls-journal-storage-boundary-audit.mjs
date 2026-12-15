@@ -11,6 +11,8 @@ const storageMfa = readFileSync("supabase/storage-policies/require-active-sessio
 // Bootstrap migrations must be safe to re-run when an older version is still pending.
 assert.ok(usernameBootstrap.includes("security invoker"), "The initial username-claim migration must not restore SECURITY DEFINER.");
 assert.ok(usernameBootstrap.includes("grant select, insert, update on table public.gronote_usernames to authenticated"), "Replaying username bootstrap must preserve the invoker RPC table grants.");
+assert.ok(usernameBootstrap.includes("on conflict (user_id) do nothing"), "Replaying username bootstrap must never overwrite an already claimed username.");
+assert.doesNotMatch(usernameBootstrap, /on conflict \(user_id\) do update set username/i, "Username bootstrap must not reset existing usernames from stale auth metadata.");
 assert.ok(publicGrants.includes("grant select, insert, update on table public.gronote_usernames to authenticated"), "Replaying public data hardening must preserve the invoker RPC table grants.");
 assert.doesNotMatch(usernameBootstrap, /security\s+definer/i, "The initial username-claim migration must remain invoker-scoped.");
 for (const [table, names] of [
