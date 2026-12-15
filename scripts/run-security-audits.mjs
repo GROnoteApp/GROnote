@@ -55,6 +55,7 @@ const audits = [
   "scripts/browser-auth-session-storage-boundary-audit.mjs",
   "scripts/journal-photo-storage-policy-reconciliation-audit.mjs",
   "scripts/weekly-outdoor-weather-data-boundary-audit.mjs",
+  "scripts/weekly-govee-summary-data-boundary-audit.mjs",
   "scripts/picker-handler-audit.mjs",
   "scripts/response-headers-audit.mjs",
   "scripts/rate-limit-migration-audit.mjs",

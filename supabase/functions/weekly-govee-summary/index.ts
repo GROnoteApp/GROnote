@@ -1,6 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 import { isCronBearerAuthorized } from "../_shared/cron-auth.js";
 
+const MAX_WEEKLY_GOVEE_READINGS = 2500;
+
 function dateOnly(d: Date): string { return d.toISOString().slice(0, 10); }
 function isoWeekKey(date: Date): string {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
@@ -39,10 +41,17 @@ Deno.serve(async (req: Request) => {
   const week = isoWeekKey(start);
 
   const { data: readings, error: readError } = await supabase.from("govee_sensor_readings")
-    .select("recorded_at, temperature, humidity").gte("recorded_at", startIso).lt("recorded_at", endIso);
+    .select("recorded_at, temperature, humidity").gte("recorded_at", startIso).lt("recorded_at", endIso)
+    .order("recorded_at", { ascending: true }).limit(MAX_WEEKLY_GOVEE_READINGS + 1);
   if (readError) {
     console.error("Weekly Govee summary reading query failed with database code:", readError.code || "unknown");
     return jsonNoStore({ error: "The weekly sensor summary could not be generated" }, 500);
+  }
+  // Fetch one record beyond the supported weekly maximum so oversized weeks fail closed.
+  // This also bounds all subsequent mapping and Math.min/Math.max operations.
+  if ((readings || []).length > MAX_WEEKLY_GOVEE_READINGS) {
+    console.error("Weekly Govee summary exceeded the configured reading limit.");
+    return jsonNoStore({ error: "The weekly sensor summary exceeded its supported data limit" }, 500);
   }
   const temps = (readings || []).map((r: any) => Number(r.temperature)).filter(Number.isFinite);
   const humidities = (readings || []).map((r: any) => Number(r.humidity)).filter(Number.isFinite);
