@@ -23,4 +23,16 @@ assert.ok(samplerLookup.includes("devices.find") && !/\|\|\s*devices\.find/.test
 assert.ok(live.includes("if (!device?.sku)") && sampler.includes("if (!device?.sku || !device?.device)"),
   "Both endpoints must fail closed when the configured sensor is not found.");
 
-console.log("Govee exact-device binding audit passed.");
+assert.ok(live.includes('typeof value === "number" && Number.isFinite(value)'),
+  "Live sensor values must reject NaN and infinite readings.");
+assert.ok(sampler.includes('typeof raw === "number" && Number.isFinite(raw)'),
+  "Scheduled sensor values must reject NaN and infinite readings.");
+for (const [name, source] of [["live", live], ["sampler", sampler]]) {
+  assert.ok(source.includes("humidity < 0 || humidity > 100"),
+    name + " readings must reject humidity outside the physical percentage range.");
+}
+const validHumidity = value => Number.isFinite(value) && value >= 0 && value <= 100;
+for (const value of [0, 35.5, 100]) assert.equal(validHumidity(value), true);
+for (const value of [-0.1, 100.1, NaN, Infinity, -Infinity]) assert.equal(validHumidity(value), false);
+
+console.log("Govee device identity and sensor-reading validation audit passed.");

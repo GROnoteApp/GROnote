@@ -74,6 +74,9 @@ Deno.serve(async (req: Request) => {
     const tempF = value("sensorTemperature");
     const temperature = tempF === null ? null : Number(((tempF - 32) * 5 / 9).toFixed(2));
     const humidity = value("sensorHumidity");
+    if (humidity !== null && (humidity < 0 || humidity > 100)) {
+      return jsonNoStore({ error: "Invalid humidity reading returned" }, 502);
+    }
     if (temperature === null && humidity === null) return jsonNoStore({ error: "No sensor readings returned" }, 502);
 
     const { error: insertError } = await supabase.from("govee_sensor_readings").insert({

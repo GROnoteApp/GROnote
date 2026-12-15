@@ -47,7 +47,7 @@ assert.match(source, /requestId: crypto\.randomUUID\(\)/);
 
 // Sensor values are converted to a stable numeric representation and
 // responses and diagnostics must not expose private provider details.
-assert.match(source, /typeof value === "number" \? value : null/);
+assert.match(source, /typeof value === "number" && Number\.isFinite\(value\) \? value : null/);
 assert.match(source, /Number\(\(\(temperatureF - 32\) \* 5 \/ 9\)\.toFixed\(1\)\)/);
 assert.match(source, /temperature,\s*humidity,\s*unit: "°C"/);
 assert.match(source, /"Cache-Control": "no-store"/);
