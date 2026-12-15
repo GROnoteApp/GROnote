@@ -34,7 +34,7 @@ assert.match(sampler, /if \(req\.headers\.has\("Origin"\)\)/);
 assert.match(sampler, /if \(req\.method !== "POST"\)/);
 assert.match(sampler, /GOVEE_SAMPLER_CRON_SECRET/);
 assert.match(sampler, /isCronBearerAuthorized\(req, cronSecret\)/);
-assert.match(sampler, /const DEVICE_MAC = "[A-F0-9:]{17}"/);
+assert.match(sampler, /const DEVICE_ID = "6B:42:C5:85:C5:C6:69:73"/);
 assert.ok(["openapi", "api", "govee", "com"].every((part) => sampler.includes(part)) && sampler.includes("/router/api/v1/user/devices"),
   "The device-list request must use the fixed Govee host components and route.");
 assert.ok(["openapi", "api", "govee", "com"].every((part) => sampler.includes(part)) && sampler.includes("/router/api/v1/device/state"),
@@ -57,7 +57,7 @@ assert.match(sampler, /console\.error\("Govee sampler failed:", error instanceof
 // misleading journal entries when coverage is incomplete.
 assert.match(weekly, /\.gte\("recorded_at", startIso\)\.lt\("recorded_at", endIso\)/,
   "Weekly aggregation must be constrained to the exact prior UTC week.");
-assert.match(weekly, /\.eq\("device_id", "D4:13:68:66:A0:3A"\)/,
+assert.match(weekly, /\.eq\("device_id", "6B:42:C5:85:C5:C6:69:73"\)/,
   "Weekly aggregation must include readings only from the configured H5179 device.");
 assert.match(weekly, /timestamps\.length >= 500 && temps\.length >= 500 && humidities\.length >= 500/);
 assert.match(weekly, /typeof value === "number" && Number\.isFinite\(value\)/,
