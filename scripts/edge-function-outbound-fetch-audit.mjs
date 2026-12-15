@@ -93,7 +93,9 @@ function splitTopLevelArguments(argumentsSource) {
 
 function inspectFetchCalls(source) {
   const violations = [];
-  const matches = [...source.matchAll(/\bfetch\s*\(/g)];
+  // Include optional-chained and explicitly qualified fetch calls so syntax
+  // variations cannot bypass redirect and timeout enforcement.
+  const matches = [...source.matchAll(/\b(?:globalThis\s*\.\s*)?fetch\s*(?:\?\.)?\s*\(/g)];
   for (const match of matches) {
     const openIndex = match.index + match[0].lastIndexOf("(");
     const callArguments = extractCallArguments(source, openIndex);
@@ -116,6 +118,9 @@ function inspectFetchCalls(source) {
 
 const fixtures = [
   { source: 'fetch("https://example.test", { redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) })', valid: true },
+  { source: 'fetch?.("https://example.test", { redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) })', valid: true },
+  { source: 'globalThis.fetch("https://example.test", { redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) })', valid: true },
+  { source: 'globalThis.fetch?.("https://example.test")', valid: false },
   { source: 'fetch("https://example.test", { signal: AbortSignal.timeout(TIMEOUT_MS) })', valid: false },
   { source: 'fetch("https://example.test", { redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) })', valid: false },
   { source: 'fetch("https://example.test")', valid: false },
