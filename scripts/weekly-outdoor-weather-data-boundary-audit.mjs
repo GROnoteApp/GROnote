@@ -11,7 +11,7 @@ const requirements = [
   ["reject browser-originated requests and non-POST methods", /req\.headers\.has\("Origin"\)[\s\S]*?req\.method !== "POST"/],
   ["create a non-persistent service-role client", /createClient\(url, serviceKey, \{ auth: \{ persistSession: false, autoRefreshToken: false \} \}\)/],
   ["accept only bounded, non-empty string location names with coordinates stored as actual numbers", /typeof name === "string" && name\.length > 0 && name\.length <= MAX_LOCATION_NAME_LENGTH[\s\S]*?typeof coords\[name\]\?\.latitude === "number"[\s\S]*?typeof coords\[name\]\?\.longitude === "number"/],
-  ["apply the same strict location-name validation before per-location processing", /names\.filter\(\(name: unknown\): name is string\) => typeof name === "string" && name\.length > 0 && name\.length <= MAX_LOCATION_NAME_LENGTH/],
+  ["apply the same strict location-name validation before per-location processing", /names\.filter\(\(name: unknown\): name is string => typeof name === "string" && name\.length > 0 && name\.length <= MAX_LOCATION_NAME_LENGTH/],
   ["validate latitude and longitude as finite numbers within geographic bounds without coercion", /const latitude = coords\[location\]\.latitude, longitude = coords\[location\]\.longitude[\s\S]*?Number\.isFinite\(latitude\)[\s\S]*?latitude < -90 \|\| latitude > 90 \|\| longitude < -180 \|\| longitude > 180/],
   ["use only the fixed Open-Meteo archive endpoint", /new URL\("https:\/\/archive-api\.open-meteo\.com\/v1\/archive"\)/],
   ["reject redirects and bound outbound request time", /fetch\(api, \{ redirect: "error", signal: AbortSignal\.timeout\(WEATHER_FETCH_TIMEOUT_MS\) \}\)/],
