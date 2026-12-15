@@ -80,8 +80,15 @@ const audits = [
   "scripts/feed-reminder-rls-session-guard-audit.mjs",
   "scripts/journal-photo-signed-url-lifecycle-audit.mjs",
   "scripts/offline-account-cache-isolation-audit.mjs",
-  "scripts/auth-event-private-photo-cache-cleanup-audit.mjs"
+  "scripts/auth-event-private-photo-cache-cleanup-audit.mjs",
+  "scripts/security-audit-runner-env-boundary-audit.mjs"
 ];
+
+const auditEnvironment = Object.fromEntries(
+  ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "SystemRoot", "WINDIR"]
+    .filter((key) => typeof process.env[key] === "string")
+    .map((key) => [key, process.env[key]])
+);
 
 const concurrency = 4;
 const results = new Array(audits.length);
@@ -92,7 +99,7 @@ function runAudit(script) {
     const child = spawn(process.execPath, [script], {
       cwd: process.cwd(),
       stdio: ["ignore", "pipe", "pipe"],
-      env: process.env
+      env: auditEnvironment
     });
     let stdout = "";
     let stderr = "";
