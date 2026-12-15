@@ -135,7 +135,7 @@ const fixtures = [
   // Nested commas and braces must not split the options object incorrectly.
   { source: 'fetch(url, { headers: { "x-test": "a,b" }, redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) })', valid: true },
   // Options belonging to a nested fetch are not options for the outer call.
-  { source: 'fetch(makeUrl(fetch(url, { redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) })))', valid: false }
+  { source: 'fetch(makeUrl(fetch(url, { redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) })))', valid: false },
   // Comments and string values must not impersonate real option properties.
   { source: 'fetch(url, { /* redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) */ })', valid: false },
   { source: 'fetch(url, { note: "redirect: error signal: AbortSignal.timeout(TIMEOUT_MS)" })', valid: false },
