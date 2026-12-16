@@ -77,6 +77,7 @@ const audits = [
   "scripts/password-reset-enumeration-audit.mjs",
   "scripts/feedback-response-size-audit.mjs",
   "scripts/username-login-enumeration-audit.mjs",
+  "scripts/auth-redirect-origin-boundary-audit.mjs",
   "scripts/feed-reminder-cron-secret-audit.mjs",
   "scripts/feed-reminder-delivery-claim-audit.mjs",
   "scripts/scheduled-cron-security-audit.mjs",
