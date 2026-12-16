@@ -11,6 +11,22 @@ const approvedLocalActionPattern = /^\.\/[A-Za-z0-9._/-]+$/;
 const immutableActionReferencePattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?@[a-f0-9]{40}$/i;
 const immutableDockerReferencePattern = /^docker:\/\/[^\s@]+@sha256:[a-f0-9]{64}$/i;
 
+function parseUsesLine(line) {
+  const match = line.match(/^\s*-?\s*(?:"uses"|'uses'|uses):\s*(?:"([^"]+)"|'([^']+)'|([^\s#]+))(?:\s+#.*)?$/);
+  return match ? (match[1] ?? match[2] ?? match[3]) : null;
+}
+
+const usesFixtures = [
+  { line: "  - uses: actions/checkout@v4", reference: "actions/checkout@v4" },
+  { line: '  - "uses": "actions/checkout@0123456789012345678901234567890123456789"', reference: "actions/checkout@0123456789012345678901234567890123456789" },
+  { line: "  - 'uses': 'actions/checkout@v4'", reference: "actions/checkout@v4" },
+  { line: "  - uses: docker://example/action@sha256:abcdef", reference: "docker://example/action@sha256:abcdef" }
+];
+for (const fixture of usesFixtures) {
+  assert.equal(parseUsesLine(fixture.line), fixture.reference,
+    "Quoted or unquoted GitHub Actions uses-key parsing fixture failed.");
+}
+
 let externalActionCount = 0;
 const violations = [];
 
