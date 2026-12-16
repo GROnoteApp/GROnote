@@ -6,36 +6,46 @@ function auditJobTimeouts(workflows) {
   const issues = [];
   for (const [file, source] of Object.entries(workflows)) {
     const lines = source.split("\n");
-    const jobsIndex = lines.findIndex(line => /^jobs:\s*$/.test(line));
-    if (jobsIndex < 0) continue;
+    const jobsIndices = lines.flatMap((line, index) =>
+      /^(?:jobs|"jobs"|'jobs'):\s*$/.test(line) ? [index] : []);
+    if (jobsIndices.length !== 1) {
+      issues.push(file + " must declare exactly one top-level jobs mapping.");
+      continue;
+    }
+    const jobsIndex = jobsIndices[0];
     let inJob = false;
     let jobName = "";
     let timeout = null;
+    let timeoutCount = 0;
     const finishJob = () => {
       if (!inJob) return;
-      if (!Number.isInteger(timeout) || timeout < 1 || timeout > 30) {
-        issues.push(file + ":" + jobName + " must set timeout-minutes between 1 and 30.");
+      if (timeoutCount !== 1 || !Number.isInteger(timeout) || timeout < 1 || timeout > 30) {
+        issues.push(file + ":" + jobName + " must declare exactly one timeout-minutes value between 1 and 30.");
       }
     };
     for (let index = jobsIndex + 1; index < lines.length; index++) {
       const line = lines[index];
-      const job = line.match(/^  ([A-Za-z0-9_-]+):\s*$/);
+      if (/^[^\s#][^:]*:/.test(line)) break;
+      const job = line.match(/^  (?:"([A-Za-z0-9_-]+)"|'([A-Za-z0-9_-]+)'|([A-Za-z0-9_-]+)):\s*$/);
       if (job) {
         finishJob();
         inJob = true;
-        jobName = job[1];
+        jobName = job[1] ?? job[2] ?? job[3];
         timeout = null;
+        timeoutCount = 0;
         continue;
       }
       if (!inJob) continue;
-      const value = line.match(/^\s+timeout-minutes:\s*(\d+)\s*(?:#.*)?$/);
-      if (value) timeout = Number(value[1]);
+      const value = line.match(/^\s+(?:"timeout-minutes"|'timeout-minutes'|timeout-minutes):\s*(\d+)\s*(?:#.*)?$/);
+      if (value) {
+        timeoutCount++;
+        timeout = Number(value[1]);
+      }
     }
     finishJob();
   }
   return issues;
 }
-
 function auditDiagnosticGating(source) {
   const marker = "- name: Diagnose upstream SDK CDN responses";
   const start = source.indexOf(marker);
@@ -68,8 +78,11 @@ const workflows = Object.fromEntries(files.map(file => [
 
 const timeoutFixtures = [
   { "workflow.yml": "jobs:\n  build:\n    timeout-minutes: 10", valid: true },
+  { "workflow.yml": "'jobs':\n  'build':\n    'timeout-minutes': 10", valid: true },
   { "workflow.yml": "jobs:\n  build:\n    steps: []", valid: false },
-  { "workflow.yml": "jobs:\n  build:\n    timeout-minutes: 45", valid: false }
+  { "workflow.yml": "jobs:\n  build:\n    timeout-minutes: 45", valid: false },
+  { "workflow.yml": "jobs:\n  build:\n    timeout-minutes: 10\n    'timeout-minutes': 10", valid: false },
+  { "workflow.yml": "jobs:\n  build:\n    timeout-minutes: 10\njobs:\n  deploy:\n    timeout-minutes: 10", valid: false }
 ];
 for (const fixture of timeoutFixtures) {
   const { valid, ...input } = fixture;
