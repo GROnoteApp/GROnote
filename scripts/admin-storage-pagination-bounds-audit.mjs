@@ -55,7 +55,7 @@ const valid = [
   "  const { data: entries, error: listError } = await storage.list(prefix, {",
   "    limit: pageSize,",
   "    offset,",
-  "    sortBy: { column: 'name', order: 'asc' }",
+  '    sortBy: { column: "name", order: "asc" }',
   "  });",
   "  if (listError) throw listError;",
   "  if (!entries || entries.length === 0) break;",
