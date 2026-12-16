@@ -45,12 +45,18 @@ function auditManualDispatchBoundary(source) {
       const entry = parseEntry(line);
       if (entry?.indent === 6) permissions.push([entry.key, entry.value]);
     }
+    const names = permissions.map(([name]) => name);
+    if (new Set(names).size !== names.length) {
+      issues.push("The CodeQL job must not duplicate permission scope keys.");
+    }
     permissions.sort(([a], [b]) => a.localeCompare(b));
-    assert.deepEqual(permissions, [
+    if (JSON.stringify(permissions) !== JSON.stringify([
       ["actions", "read"],
       ["contents", "read"],
       ["security-events", "write"]
-    ], "CodeQL job permissions must remain exactly least-privilege.");
+    ])) {
+      issues.push("CodeQL job permissions must remain exactly least-privilege.");
+    }
   }
   const uploads = lines.map(parseEntry).filter(entry => entry?.key === "upload");
   if (uploads.length !== 1 ||
