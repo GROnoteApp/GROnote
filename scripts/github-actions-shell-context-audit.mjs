@@ -36,6 +36,37 @@ function findUnsafeExpressions(script) {
   return [...script.matchAll(/\$\{\{[\s\S]*?\}\}/g)].map(match => match[0]);
 }
 
+function findUnsafeEnvironmentExpressions(source) {
+  const lines = source.split("\n");
+  const violations = [];
+  let stepsIndent = null;
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const steps = line.match(/^(\\s*)(?:"steps"|'steps'|steps):\\s*(?:#.*)?$/);
+    if (steps) { stepsIndent = steps[1].length; continue; }
+    if (stepsIndent !== null && line.trim() && !/^\\s*#/.test(line) &&
+        line.match(/^ */)[0].length <= stepsIndent) stepsIndent = null;
+    const env = line.match(/^(\\s*)(?:"env"|'env'|env):\\s*(.*)$/);
+    if (!env) continue;
+    const envIndent = env[1].length;
+    const values = [env[2]];
+    let end = index + 1;
+    while (end < lines.length) {
+      const candidate = lines[end];
+      if (candidate.trim() && !/^\\s*#/.test(candidate) &&
+          candidate.match(/^ */)[0].length <= envIndent) break;
+      values.push(candidate); end++;
+    }
+    const untrusted = values.flatMap(findUnsafeExpressions).filter(expression =>
+      /(?:github\\.event(?:\\.|\\s)|github\\.head_ref\\b|inputs\\.)/.test(expression));
+    if (untrusted.length && (stepsIndent === null || envIndent !== stepsIndent + 4)) {
+      violations.push("line " + (index + 1) +
+        " places untrusted event/input data outside a direct step-level env block.");
+    }
+  }
+  return violations;
+}
+
 const expression = "$" + "{{ github.event.pull_request.title }}";
 const fixture = [
   "steps:",
@@ -77,12 +108,27 @@ assert.equal(findUnsafeExpressions(fixtureScripts[6].source).length, 1);
 assert.equal(findUnsafeExpressions(fixtureScripts[7].source).length, 0,
   "Expressions in env mappings must not be mistaken for shell interpolation.");
 
+const environmentScopeFixtures = [
+  { source: "env:\\n  TITLE: " + expression + "\\njobs:\\n", valid: false },
+  { source: "jobs:\\n  build:\\n    env:\\n      TITLE: " + expression + "\\n    steps:\\n      - run: echo safe\\n", valid: false },
+  { source: "jobs:\\n  build:\\n    steps:\\n      - name: safe transfer\\n        env:\\n          TITLE: " + expression + "\\n        run: echo safe\\n", valid: true },
+  { source: "jobs:\\n  build:\\n    steps:\\n      - name: nested mapping\\n        with:\\n          env:\\n            TITLE: " + expression + "\\n", valid: false },
+  { source: "jobs:\\n  build:\\n    steps:\\n      - name: static env\\n        env:\\n          TITLE: fixed text\\n        run: echo safe\\n", valid: true }
+];
+for (const fixture of environmentScopeFixtures) {
+  assert.equal(findUnsafeEnvironmentExpressions(fixture.source).length === 0, fixture.valid,
+    "Untrusted environment scope fixture failed.");
+}
+
 const workflowFiles = readdirSync(workflowRoot).filter(name => /\.ya?ml$/i.test(name)).sort();
 assert.ok(workflowFiles.length > 0, "No GitHub Actions workflow files were found.");
 const violations = [];
 let checkedScripts = 0;
 for (const file of workflowFiles) {
   const source = readFileSync(join(workflowRoot, file), "utf8");
+  for (const issue of findUnsafeEnvironmentExpressions(source)) {
+    violations.push(file + " " + issue);
+  }
   for (const script of extractRunScripts(source)) {
     checkedScripts++;
     for (const unsafe of findUnsafeExpressions(script.source)) {
