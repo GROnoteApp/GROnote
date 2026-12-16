@@ -22,3 +22,8 @@ const mark = handler.indexOf('sent_at: new Date().toISOString()');
 assert.ok(claim >= 0 && send > claim && mark > send, "The durable claim must precede provider delivery and completion must follow success.");
 assert.match(handler, /Idempotency-Key/);
 console.log("Welcome email one-time delivery audit passed.");
+
+const denyPolicyMigration = readFileSync("supabase/migrations/20261216000400_deny_browser_welcome_email_deliveries.sql", "utf8");
+assert.match(denyPolicyMigration, /drop policy if exists "Deny browser access to welcome email deliveries" on public\\.welcome_email_deliveries/i);
+assert.match(denyPolicyMigration, /create policy "Deny browser access to welcome email deliveries"\\s+on public\\.welcome_email_deliveries for all to anon, authenticated\\s+using \\(false\\) with check \\(false\\)/i);
+assert.doesNotMatch(denyPolicyMigration, /to public\\s+using \\(true\\)|to anon, authenticated\\s+using \\(true\\)/i);
