@@ -15,6 +15,7 @@ const audits = [
   "scripts/edge-function-outbound-fetch-audit.mjs",
   "scripts/edge-function-outbound-destination-audit.mjs",
   "scripts/edge-function-cors-boundary-audit.mjs",
+  "scripts/edge-function-http-method-policy-audit.mjs",
   "scripts/edge-function-dependency-import-audit.mjs",
   "scripts/edge-function-gateway-jwt-config-audit.mjs",
   "scripts/edge-function-service-role-session-audit.mjs",
