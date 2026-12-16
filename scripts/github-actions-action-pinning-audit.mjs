@@ -12,7 +12,7 @@ const immutableActionReferencePattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[
 const immutableDockerReferencePattern = /^docker:\/\/[^\s@]+@sha256:[a-f0-9]{64}$/i;
 
 function parseUsesLine(line) {
-  const match = line.match(/^\\s*-?\\s*(?:"uses"|'uses'|uses):\\s*(?:"([^"]+)"|'([^']+)'|([^\\s#]+))(?:\\s+#.*)?$/);
+  const match = line.match(/^\s*-?\s*(?:"uses"|'uses'|uses):\s*(?:"([^"]+)"|'([^']+)'|([^\s#]+))(?:\s+#.*)?$/);
   return match ? (match[1] ?? match[2] ?? match[3]) : null;
 }
 
