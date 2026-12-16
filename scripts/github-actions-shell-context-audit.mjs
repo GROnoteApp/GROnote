@@ -8,7 +8,7 @@ function extractRunScripts(source) {
   const lines = source.split("\n");
   const scripts = [];
   for (let index = 0; index < lines.length; index++) {
-    const match = lines[index].match(/^(\s*)run:\s*(.*)$/);
+    const match = lines[index].match(/^(\s*)(?:"run"|'run'|run):\s*(.*)$/);
     if (!match) continue;
     const indent = match[1].length;
     const value = match[2].trim();
@@ -45,19 +45,26 @@ const fixture = [
   "  - name: unsafe block",
   "    run: |",
   "      echo " + expression,
+  "  - name: quoted unsafe block",
+  "    'run': |",
+  "      echo " + expression,
   "  - name: unsafe inline",
   "    run: echo " + expression,
+  "  - name: quoted unsafe inline",
+  '    "run": echo ' + expression,
   "  - name: environment expression (not shell interpolation)",
   "    env:",
   "      REF: " + expression,
   "    run: echo \"$REF\""
 ].join("\n");
 const fixtureScripts = extractRunScripts(fixture);
-assert.equal(fixtureScripts.length, 4, "Run-script extraction must detect block and inline commands.");
+assert.equal(fixtureScripts.length, 6, "Run-script extraction must detect quoted and unquoted block and inline commands.");
 assert.equal(findUnsafeExpressions(fixtureScripts[0].source).length, 0);
 assert.equal(findUnsafeExpressions(fixtureScripts[1].source).length, 1);
 assert.equal(findUnsafeExpressions(fixtureScripts[2].source).length, 1);
-assert.equal(findUnsafeExpressions(fixtureScripts[3].source).length, 0,
+assert.equal(findUnsafeExpressions(fixtureScripts[3].source).length, 1);
+assert.equal(findUnsafeExpressions(fixtureScripts[4].source).length, 1);
+assert.equal(findUnsafeExpressions(fixtureScripts[5].source).length, 0,
   "Expressions in env mappings must not be mistaken for shell interpolation.");
 
 const workflowFiles = readdirSync(workflowRoot).filter(name => /\.ya?ml$/i.test(name)).sort();
