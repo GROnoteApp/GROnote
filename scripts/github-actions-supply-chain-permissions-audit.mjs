@@ -8,6 +8,7 @@ function parseMappingLine(line) {
   let value = match[5];
   if ((value.startsWith('"') && value.endsWith('"')) ||
       (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+  else value = value.replace(/\s+#.*$/, "").trim();
   return { indent: match[1].length, key: match[2] ?? match[3] ?? match[4], value };
 }
 
@@ -145,6 +146,7 @@ const fixtures = [
   { source: "  uses: actions/checkout@0123456789abcdef0123456789abcdef0123456", valid: false },
   { source: '  "uses": "actions/checkout@0123456789abcdef0123456789abcdef01234567"', valid: true },
   { source: "  'uses': 'actions/checkout@0123456789abcdef0123456789abcdef01234567'", valid: true },
+  { source: "  uses: actions/checkout@0123456789abcdef0123456789abcdef01234567 # v7.0.1", valid: true },
   { source: '  "uses": "actions/checkout@v4"', valid: false }
 ];
 for (const fixture of fixtures) {
