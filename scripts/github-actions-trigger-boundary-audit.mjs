@@ -77,7 +77,7 @@ for (const fixture of fixtures) {
     fixture.valid, "GitHub Actions workflow trigger boundary self-test failed.");
 }
 
-const files = readdirSync(workflowRoot).filter(name => /\\.ya?ml$/i.test(name)).sort();
+const files = readdirSync(workflowRoot).filter(name => /\.ya?ml$/i.test(name)).sort();
 assert.ok(files.length > 0, "No GitHub Actions workflow files were found.");
 const violations = [];
 let eventCount = 0;
