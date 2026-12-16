@@ -17,7 +17,7 @@ function inspectTokenExposure(source) {
     const end = jobIndex + 1 < jobs.length ? jobs[jobIndex + 1].start : lines.length;
     const block = lines.slice(job.start, end);
     for (let index = 0; index < block.length; index++) {
-      if (!/^\s{4}-\s/.test(block[index])) continue;
+      if (!/^ {4,}-\s/.test(block[index])) continue;
       const stepIndent = block[index].match(/^ */)[0].length;
       let stepEnd = index + 1;
       while (stepEnd < block.length) {
