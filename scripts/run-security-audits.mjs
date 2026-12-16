@@ -86,6 +86,7 @@ const audits = [
   "scripts/database-bootstrap-rls-audit.mjs",
   "scripts/account-deletion-storage-audit.mjs",
   "scripts/admin-storage-folder-traversal-boundary-audit.mjs",
+  "scripts/admin-storage-pagination-bounds-audit.mjs",
   "scripts/pg-net-response-archive-retention-audit.mjs",
   "scripts/pg-cron-run-history-retention-audit.mjs",
   "scripts/bounded-retention-cron-reconciliation-audit.mjs",
