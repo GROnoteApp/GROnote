@@ -100,7 +100,7 @@ if (!fs.existsSync(workflowDirectory) || !fs.statSync(workflowDirectory).isDirec
           !source.includes('queries: security-extended') ||
           !source.includes('github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3') ||
           !source.includes('github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3') ||
-          /^\s*if:\s*github\.event_name/m.test(source) ||
+          !/^    if:\s*github\.event_name != 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'\s*$/m.test(source) ||
           !source.includes('upload: ${{ github.event_name != \'pull_request\' || github.event.pull_request.head.repo.full_name == github.repository }}')) {
         failures.push('CodeQL must analyze fork pull requests without privileged SARIF uploads, while retaining uploads for trusted repository events.');
       }
