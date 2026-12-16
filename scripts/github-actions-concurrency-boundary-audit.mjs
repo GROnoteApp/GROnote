@@ -69,6 +69,7 @@ for (const file of workflowFiles) {
   const concurrencyIndex = concurrencyLines.findIndex(line => /^(?:concurrency|"concurrency"|'concurrency'):\s*$/.test(line));
   const concurrencyBlock = concurrencyIndex < 0 ? "" : concurrencyLines.slice(concurrencyIndex + 1).join("\n");
   const group = concurrencyBlock.match(/^  (?:"group"|'group'|group):\s*(.*?)\s*$/m)?.[1];
+  if (group) {
     const previous = groups.get(group);
     if (previous) violations.push(file + " shares concurrency group with " + previous + ".");
     else groups.set(group, file);
