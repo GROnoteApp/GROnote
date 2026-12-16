@@ -35,6 +35,7 @@ jobs:
       # Keep this required check focused on syntax so CI does not repeat the same work.
       - name: Check JavaScript syntax
         shell: bash
+        shell: bash
         run: |
           set -euo pipefail
           while IFS= read -r -d '' file; do
@@ -43,4 +44,5 @@ jobs:
           done < <(find . -type f \( -name '*.js' -o -name '*.mjs' \) -not -path './node_modules/*' -not -path './.git/*' -print0)
 
       - name: Verify parallel security audit runner syntax
+        shell: bash
         run: node --check ./scripts/run-security-audits.mjs
