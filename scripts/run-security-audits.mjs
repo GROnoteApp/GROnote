@@ -98,7 +98,8 @@ const audits = [
   "scripts/offline-account-cache-isolation-audit.mjs",
   "scripts/auth-event-private-photo-cache-cleanup-audit.mjs",
   "scripts/security-audit-runner-env-boundary-audit.mjs",
-  "scripts/security-audit-runner-resource-boundary-audit.mjs",\n  "scripts/github-actions-pwa-icon-automation-boundary-audit.mjs"
+  "scripts/security-audit-runner-resource-boundary-audit.mjs",
+  "scripts/github-actions-pwa-icon-automation-boundary-audit.mjs"
 ];
 
 const auditEnvironment = Object.fromEntries(
