@@ -27,7 +27,7 @@ function inspectWorkflowTriggers(source) {
     if (!line.trim() || /^\s*#/.test(line)) continue;
     if (/^[^\s#][^:]*:/.test(line)) break;
 
-    const event = line.match(/^  (?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+)):\s*(?:#.*)?$/);
+    const event = line.match(/^  (?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+)):\s*.*$/);
     if (!event) {
       violations.push("uses an unsupported or malformed trigger declaration at line " + (index + 1) +
         "; use explicit event mapping keys under on:.");
