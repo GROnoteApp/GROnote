@@ -2175,3 +2175,29 @@ body:has(#view-plants:not(.hidden)) #view-plants {
         background-color: #ffffff !important;
     }
 }
+
+
+/* All app page canvases are white across desktop and mobile. Keep branded
+   headers, cards, navigation, dialogs, overlays, and the loading screen unchanged. */
+html,
+body,
+body > main,
+body > main > #view-plants,
+body > main > #view-scanner,
+body > main > #view-settings,
+#view-plants,
+#view-scanner,
+#view-settings {
+    background-color: #ffffff !important;
+    background-image: none !important;
+}
+
+/* Page-level wrappers used by the account and authentication screens. */
+#login-screen,
+#auth-screen,
+#account-screen,
+.auth-page,
+.login-page {
+    background-color: #ffffff !important;
+    background-image: none !important;
+}
