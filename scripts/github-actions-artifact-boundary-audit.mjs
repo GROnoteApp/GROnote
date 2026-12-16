@@ -23,6 +23,21 @@ function inspectArtifactStep(kind, block) {
   return { name, violations };
 }
 
+function inspectWorkflowArtifactLinks(uploads, downloads) {
+  const violations = [];
+  const uploadNames = new Set();
+  for (const name of uploads) {
+    if (uploadNames.has(name)) violations.push("declares duplicate artifact upload name: " + name);
+    uploadNames.add(name);
+  }
+  for (const name of downloads) {
+    if (!uploadNames.has(name)) {
+      violations.push("downloads artifact without an upload in the same workflow: " + name);
+    }
+  }
+  return violations;
+}
+
 const fixtures = [
   { kind: "upload", block: "with:\n  name: build-output\n  path: dist\n  if-no-files-found: error\n  retention-days: 1", valid: true },
   { kind: "upload", block: "with:\n  name: build-output\n  path: dist\n  if-no-files-found: warn\n  retention-days: 30", valid: false },
@@ -34,17 +49,30 @@ for (const fixture of fixtures) {
     fixture.valid, "GitHub Actions artifact policy self-test failed.");
 }
 
+const linkFixtures = [
+  { uploads: ["release-bundle"], downloads: ["release-bundle"], valid: true },
+  { uploads: ["release-bundle"], downloads: ["unrelated-workflow-artifact"], valid: false },
+  { uploads: ["same", "same"], downloads: ["same"], valid: false },
+  { uploads: [], downloads: ["orphan"], valid: false }
+];
+for (const fixture of linkFixtures) {
+  assert.equal(inspectWorkflowArtifactLinks(fixture.uploads, fixture.downloads).length === 0,
+    fixture.valid, "GitHub Actions per-workflow artifact linkage self-test failed.");
+}
+
 const workflowRoot = ".github/workflows";
 const workflowFiles = readdirSync(workflowRoot).filter(name => /\.ya?ml$/i.test(name)).sort();
-const uploads = new Set();
-const downloads = new Set();
 const violations = [];
 let uploadCount = 0;
 let downloadCount = 0;
+let namedArtifactCount = 0;
 
 for (const file of workflowFiles) {
   const path = join(workflowRoot, file);
   const lines = readFileSync(path, "utf8").split("\n");
+  const workflowUploads = [];
+  const workflowDownloads = [];
+
   for (let index = 0; index < lines.length; index++) {
     const match = lines[index].match(/^(\s*)uses:\s*actions\/(upload|download)-artifact@/i);
     if (!match) continue;
@@ -61,15 +89,19 @@ for (const file of workflowFiles) {
     const result = inspectArtifactStep(kind, block);
     const location = path + ":" + (index + 1);
     for (const issue of result.violations) violations.push(location + " " + issue + ".");
-    if (result.name) (kind === "upload" ? uploads : downloads).add(result.name);
+    if (result.name) {
+      (kind === "upload" ? workflowUploads : workflowDownloads).push(result.name);
+    }
     if (kind === "upload") uploadCount++;
     else downloadCount++;
   }
+
+  namedArtifactCount += new Set(workflowUploads).size;
+  for (const issue of inspectWorkflowArtifactLinks(workflowUploads, workflowDownloads)) {
+    violations.push(path + " " + issue + ".");
+  }
 }
 
-for (const name of downloads) {
-  if (!uploads.has(name)) violations.push("Artifact download has no matching upload in the workflow set: " + name + ".");
-}
 assert.ok(workflowFiles.length > 0, "No GitHub Actions workflow files were found.");
 assert.ok(uploadCount > 0, "No artifact uploads were found; audit cannot silently pass an empty set.");
 assert.ok(downloadCount > 0, "No artifact downloads were found; audit cannot silently pass an empty set.");
@@ -77,4 +109,5 @@ assert.deepEqual(violations, [],
   "GitHub Actions artifact boundary violations were found.\n" + violations.join("\n"));
 
 console.log("GitHub Actions artifact boundary audit passed (" +
-  uploadCount + " uploads; " + downloadCount + " downloads; " + uploads.size + " named artifacts).");
+  uploadCount + " uploads; " + downloadCount + " downloads; " +
+  namedArtifactCount + " workflow-local artifact names; upload/download links validated per workflow).");
