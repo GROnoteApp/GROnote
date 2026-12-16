@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 const allowedFile = ".github/workflows/generate-pwa-icon.yml";
 const allowedExpression = "${{ secrets.GITHUB_TOKEN }}";
+const secretPattern = /\\$\\{\\{\\s*secrets\\.[A-Za-z_][A-Za-z0-9_]*\\s*\\}\\}/g;
 
 function inspectSecretReferences(source, file) {
   const lines = source.split("\n");
@@ -70,7 +71,7 @@ let referenceCount = 0;
 for (const name of files) {
   const file = join(root, name);
   const source = readFileSync(file, "utf8");
-  referenceCount += [...source.matchAll(pattern)].length;
+  referenceCount += [...source.matchAll(new RegExp(secretPattern.source, "g"))].length;
   for (const issue of inspectSecretReferences(source, file)) issues.push(file + ": " + issue);
 }
 assert.equal(referenceCount, 1,
