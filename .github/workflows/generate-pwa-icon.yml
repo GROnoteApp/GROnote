@@ -35,12 +35,15 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - name: Install locked PWA icon renderer
+        shell: bash
         run: npm ci --ignore-scripts --no-audit --no-fund --prefix tools/pwa-icon
 
       - name: Audit locked PWA icon renderer
+        shell: bash
         run: npm audit --prefix tools/pwa-icon --audit-level=moderate
 
       - name: Render a genuine 192 x 192 PNG from the existing GROnote artwork
+        shell: bash
         run: |
           node -e "require('./tools/pwa-icon/node_modules/sharp')('gronote-app-icon-192.svg').resize(192, 192, { fit: 'fill' }).png().toFile('gronote-app-icon-192.png').then(() => console.log('Created 192 x 192 PNG'))"
       - name: Upload generated icon
@@ -71,6 +74,7 @@ jobs:
       - name: Commit generated icon
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
