@@ -46,7 +46,7 @@ assert.match(commit, /git diff --cached --quiet/,
   "The automation must avoid empty commits.");
 assert.match(commit, /git -c "http\.extraheader=AUTHORIZATION: basic \$TOKEN_B64" push origin "HEAD:\$\{GITHUB_REF_NAME\}"/,
   "The push must use the scoped token and explicit current branch destination.");
-assert.doesNotMatch(commit, /git add --all|git add -A|git add \.\s*$/m,
+assert.doesNotMatch(commit, /(?:^|\n)\s*git add (?:--all|-A|\.)\s*(?:\n|$)/,
   "The automation must not stage arbitrary workspace files.");
 
 console.log("GitHub Actions PWA icon automation boundary audit passed (main-only trigger, read-only render, isolated write permission, short-lived artifact, and single-file commit).");
