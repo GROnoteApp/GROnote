@@ -64,9 +64,9 @@ function inspectWorkflow(source) {
 
 const fixtures = [
   { source: "jobs:\n  build:\n    steps:\n      - name: Checkout\n        uses: actions/checkout@0123456789012345678901234567890123456789\n        with:\n          persist-credentials: false", valid: true },
-  { source: "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@0123456789012345678901234567890123456789\n        with:\n          persist-credentials: true", valid: false },
-  { source: "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@0123456789012345678901234567890123456789\n        with:\n          fetch-depth: 1", valid: false },
-  { source: "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@0123456789012345678901234567890123456789\n        with:\n          persist-credentials: false\n          persist-credentials: true", valid: false },
+  { source: "jobs:\n  build:\n    steps:\n      - name: Checkout\n        uses: actions/checkout@0123456789012345678901234567890123456789\n        with:\n          persist-credentials: true", valid: false },
+  { source: "jobs:\n  build:\n    steps:\n      - name: Checkout\n        uses: actions/checkout@0123456789012345678901234567890123456789\n        with:\n          fetch-depth: 1", valid: false },
+  { source: "jobs:\n  build:\n    steps:\n      - name: Checkout\n        uses: actions/checkout@0123456789012345678901234567890123456789\n        with:\n          persist-credentials: false\n          persist-credentials: true", valid: false },
   { source: "jobs:\n  build:\n    steps:\n      - uses: actions/setup-node@0123456789012345678901234567890123456789\n        with:\n          node-version: 22", valid: true }
 ];
 for (const fixture of fixtures) {
