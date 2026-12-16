@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 const allowedFile = ".github/workflows/generate-pwa-icon.yml";
 const allowedExpression = "${{ secrets.GITHUB_TOKEN }}";
-const secretPattern = /\\$\\{\\{\\s*secrets\\.[A-Za-z_][A-Za-z0-9_]*\\s*\\}\\}/g;
+const secretPattern = /\$\{\{\s*secrets\.[A-Za-z_][A-Za-z0-9_]*\s*\}\}/g;
 
 function inspectSecretReferences(source, file) {
   const lines = source.split("\n");
@@ -64,7 +64,7 @@ for (const fixture of fixtures) {
 }
 
 const root = ".github/workflows";
-const files = readdirSync(root).filter(name => /\\.ya?ml$/i.test(name)).sort();
+const files = readdirSync(root).filter(name => /\.ya?ml$/i.test(name)).sort();
 assert.ok(files.length > 0, "No GitHub Actions workflow files found.");
 const issues = [];
 let referenceCount = 0;
