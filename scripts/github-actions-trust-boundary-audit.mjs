@@ -76,7 +76,7 @@ const workflowFiles = readdirSync(workflowRoot)
   .sort();
 
 function parseCheckoutUsesLine(line) {
-  const match = line.match(/^(\\s*)-?\\s*(?:"uses"|'uses'|uses):\\s*(?:"(actions\\/checkout@[^"]+)"|'(actions\\/checkout@[^']+)'|(actions\\/checkout@[^\\s#]+))(?:\\s+#.*)?$/i);
+  const match = line.match(/^(\s*)-?\s*(?:"uses"|'uses'|uses):\s*(?:"(actions\/checkout@[^"]+)"|'(actions\/checkout@[^']+)'|(actions\/checkout@[^\s#]+))(?:\s+#.*)?$/i);
   return match ? { indent: match[1].length, reference: match[2] ?? match[3] ?? match[4] } : null;
 }
 
