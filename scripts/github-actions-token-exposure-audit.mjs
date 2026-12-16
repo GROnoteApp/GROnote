@@ -2,16 +2,36 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
+function parseYamlKeyValue(line) {
+  const match = line.match(/^\s*-?\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+)):\s*(.*?)\s*$/);
+  return match ? { key: match[1] ?? match[2] ?? match[3], value: match[4] } : null;
+}
+
+function hasStepKey(step, key) {
+  return step.split("\n").some(line => parseYamlKeyValue(line)?.key === key);
+}
+
+function hasTokenAssignment(step, tokenSource) {
+  return step.split("\n").some(line => {
+    const entry = parseYamlKeyValue(line);
+    return entry && /^(?:GITHUB_TOKEN|GH_TOKEN)$/i.test(entry.key) &&
+      new RegExp("^\\$\\{\\{\\s*" + tokenSource + "\\s*\\}\\}$", "i").test(entry.value);
+  });
+}
+
 function inspectTokenExposure(source) {
   const lines = source.split("\n");
   const issues = [];
-  const jobsIndex = lines.findIndex(line => /^jobs:\s*$/.test(line));
-  if (jobsIndex < 0) return ["workflow must declare jobs."];
+  const jobsIndices = lines.flatMap((line, index) =>
+    /^(?:jobs|"jobs"|'jobs'):\s*$/.test(line) ? [index] : []);
+  if (jobsIndices.length !== 1) return ["workflow must declare exactly one top-level jobs mapping."];
   const jobs = [];
-  for (let index = jobsIndex + 1; index < lines.length; index++) {
-    const match = lines[index].match(/^  ([A-Za-z0-9_-]+):\s*$/);
-    if (match) jobs.push({ name: match[1], start: index });
+  for (let index = jobsIndices[0] + 1; index < lines.length; index++) {
+    if (/^[^\s#][^:]*:/.test(lines[index])) break;
+    const match = lines[index].match(/^  (?:"([A-Za-z0-9_-]+)"|'([A-Za-z0-9_-]+)'|([A-Za-z0-9_-]+)):\s*$/);
+    if (match) jobs.push({ name: match[1] ?? match[2] ?? match[3], start: index });
   }
+  if (jobs.length === 0) return ["workflow must declare at least one job."];
   for (let jobIndex = 0; jobIndex < jobs.length; jobIndex++) {
     const job = jobs[jobIndex];
     const end = jobIndex + 1 < jobs.length ? jobs[jobIndex + 1].start : lines.length;
@@ -26,15 +46,16 @@ function inspectTokenExposure(source) {
         stepEnd++;
       }
       const step = block.slice(index, stepEnd).join("\n");
-      const tokenReference = /(?:GITHUB_TOKEN|GH_TOKEN)\s*:\s*\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}/i.test(step);
-      if (tokenReference && /^\s*-?\s*uses:/m.test(step)) {
+      const secretToken = hasTokenAssignment(step, "secrets\\.GITHUB_TOKEN");
+      const actionStep = hasStepKey(step, "uses");
+      const shellStep = hasStepKey(step, "run");
+      if (secretToken && actionStep) {
         issues.push("job " + job.name + " exposes the repository token to an action step; keep credentials in a narrowly scoped run step.");
       }
-      if (tokenReference && !/^\s*run:/m.test(step)) {
+      if (secretToken && !shellStep) {
         issues.push("job " + job.name + " exposes the repository token outside a shell run step.");
       }
-      if (/^\s*(?:GITHUB_TOKEN|GH_TOKEN)\s*:\s*\$\{\{\s*github\.token\s*\}\}/im.test(step) &&
-          /^\s*-?\s*uses:/m.test(step)) {
+      if (hasTokenAssignment(step, "github\\.token") && actionStep) {
         issues.push("job " + job.name + " passes github.token to an action step.");
       }
       index = stepEnd - 1;
@@ -42,13 +63,15 @@ function inspectTokenExposure(source) {
   }
   return issues;
 }
-
 const token = "${{ secrets.GITHUB_TOKEN }}";
 const fixtures = [
   { source: "jobs:\n  commit:\n    steps:\n      - name: push\n        env:\n          GH_TOKEN: " + token + "\n        run: git push", valid: true },
   { source: "jobs:\n  deploy:\n    steps:\n      - uses: third-party/action@0123456789abcdef0123456789abcdef01234567\n        env:\n          GH_TOKEN: " + token, valid: false },
-  { source: "jobs:\n  deploy:\n    steps:\n      - uses: trusted/action@0123456789abcdef0123456789abcdef01234567\n        with:\n          token: ${{ github.token }}", valid: true },
-  { source: "jobs:\n  inspect:\n    steps:\n      - name: no token\n        run: echo safe", valid: true }
+  { source: "jobs:\n  deploy:\n    steps:\n      - uses: trusted/action@0123456789abcdef0123456789abcdef01234567\n        with:\n          token: \u0024{{ github.token }}", valid: true },
+  { source: "jobs:\n  inspect:\n    steps:\n      - name: no token\n        run: echo safe", valid: true },
+  { source: "'jobs':\n  'deploy':\n    steps:\n      - 'uses': 'third-party/action@0123456789abcdef0123456789abcdef01234567'\n        env:\n          'GH_TOKEN': \u0024{{ github.token }}", valid: false },
+  { source: "'jobs':\n  'commit':\n    steps:\n      - name: push\n        env:\n          'GH_TOKEN': " + token + "\n        'run': git push", valid: true },
+  { source: "jobs:\n  deploy:\n    steps:\n      - 'uses': 'third-party/action@0123456789abcdef0123456789abcdef01234567'\n        env:\n          'GITHUB_TOKEN': " + token, valid: false }
 ];
 for (const fixture of fixtures) {
   assert.equal(inspectTokenExposure(fixture.source).length === 0, fixture.valid,
@@ -63,7 +86,7 @@ let checkedJobs = 0;
 for (const file of files) {
   const path = join(root, file);
   const source = readFileSync(path, "utf8");
-  checkedJobs += (source.match(/^  [A-Za-z0-9_-]+:\s*$/gm) || []).length;
+  checkedJobs += (source.match(/^  (?:"([A-Za-z0-9_-]+)"|'([A-Za-z0-9_-]+)'|([A-Za-z0-9_-]+)):\s*$/gm) || []).length;
   for (const issue of inspectTokenExposure(source)) issues.push(path + ": " + issue);
 }
 assert.ok(checkedJobs > 0, "No workflow jobs found; audit cannot silently pass.");
