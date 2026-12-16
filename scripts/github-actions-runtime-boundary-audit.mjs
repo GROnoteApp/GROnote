@@ -36,7 +36,7 @@ function auditJobTimeouts(workflows) {
         continue;
       }
       if (!inJob) continue;
-      const value = line.match(/^\s+(?:"timeout-minutes"|'timeout-minutes'|timeout-minutes):\s*(\d+)\s*(?:#.*)?$/);
+      const value = line.match(/^    (?:"timeout-minutes"|'timeout-minutes'|timeout-minutes):\s*(\d+)\s*(?:#.*)?$/);
       if (value) {
         timeoutCount++;
         timeout = Number(value[1]);
@@ -82,6 +82,7 @@ const timeoutFixtures = [
   { "workflow.yml": "jobs:\n  build:\n    steps: []", valid: false },
   { "workflow.yml": "jobs:\n  build:\n    timeout-minutes: 45", valid: false },
   { "workflow.yml": "jobs:\n  build:\n    timeout-minutes: 10\n    'timeout-minutes': 10", valid: false },
+  { "workflow.yml": "jobs:\n  build:\n    steps:\n      - name: misleading nested timeout\n        timeout-minutes: 10", valid: false },
   { "workflow.yml": "jobs:\n  build:\n    timeout-minutes: 10\njobs:\n  deploy:\n    timeout-minutes: 10", valid: false }
 ];
 for (const fixture of timeoutFixtures) {
