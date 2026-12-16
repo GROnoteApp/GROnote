@@ -27,14 +27,14 @@ function inspectTokenExposure(source) {
       }
       const step = block.slice(index, stepEnd).join("\n");
       const tokenReference = /(?:GITHUB_TOKEN|GH_TOKEN)\s*:\s*\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}/i.test(step);
-      if (tokenReference && /^\s*uses:/m.test(step)) {
+      if (tokenReference && /^\s*-?\s*uses:/m.test(step)) {
         issues.push("job " + job.name + " exposes the repository token to an action step; keep credentials in a narrowly scoped run step.");
       }
       if (tokenReference && !/^\s*run:/m.test(step)) {
         issues.push("job " + job.name + " exposes the repository token outside a shell run step.");
       }
       if (/^\s*(?:GITHUB_TOKEN|GH_TOKEN)\s*:\s*\$\{\{\s*github\.token\s*\}\}/im.test(step) &&
-          /^\s*uses:/m.test(step)) {
+          /^\s*-?\s*uses:/m.test(step)) {
         issues.push("job " + job.name + " passes github.token to an action step.");
       }
       index = stepEnd - 1;
