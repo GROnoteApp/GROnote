@@ -53,7 +53,7 @@ const fixture = [
   "    run: |2-",
   "      echo " + expression,
   "  - name: explicit folded block",
-  "    run: >-2 # folded scalar with explicit indentation",
+  "    run: >2- # folded scalar with explicit indentation",
   "      echo " + expression,
   "  - name: unsafe inline",
   "    run: echo " + expression,
@@ -70,7 +70,8 @@ assert.equal(findUnsafeExpressions(fixtureScripts[0].source).length, 0);
 assert.equal(findUnsafeExpressions(fixtureScripts[1].source).length, 1);
 assert.equal(findUnsafeExpressions(fixtureScripts[2].source).length, 1);
 assert.equal(findUnsafeExpressions(fixtureScripts[3].source).length, 1);
-assert.equal(findUnsafeExpressions(fixtureScripts[4].source).length, 1);
+assert.equal(findUnsafeExpressions(fixtureScripts[4].source).length, 1,
+  "Explicit-indentation folded block must be scanned.");
 assert.equal(findUnsafeExpressions(fixtureScripts[5].source).length, 1);
 assert.equal(findUnsafeExpressions(fixtureScripts[6].source).length, 1);
 assert.equal(findUnsafeExpressions(fixtureScripts[7].source).length, 0,
