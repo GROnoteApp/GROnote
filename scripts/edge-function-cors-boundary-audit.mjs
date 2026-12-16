@@ -20,7 +20,7 @@ function hasMinimalBrowserCorsHeaders(source) {
     !/["']Access-Control-Allow-Credentials["']\s*:/.test(source);
 }
 function isBrowserCorsSafe(source) {
-  return !/["']Access-Control-Allow-Origin["']\s*:\s*["']\\*["']/.test(source) &&
+  return !/["']Access-Control-Allow-Origin["']\s*:\s*["']\*["']/.test(source) &&
     hasExactBrowserOrigin(source) && hasBrowserOriginGuard(source) &&
     hasMinimalBrowserCorsHeaders(source);
 }
