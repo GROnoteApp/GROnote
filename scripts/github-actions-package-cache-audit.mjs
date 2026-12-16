@@ -6,11 +6,11 @@ function hasDisabledPackageManagerCache(stepLines, stepIndent) {
   const withBlocks = [];
   for (let index = 0; index < stepLines.length; index++) {
     const match = stepLines[index].match(/^( *)with:\s*(?:#.*)?$/);
-    if (match && match[1].length === stepIndent + 2) withBlocks.push(index);
+    if (match && match[1].length === stepIndent) withBlocks.push(index);
   }
   if (withBlocks.length !== 1) return false;
   const withIndex = withBlocks[0];
-  const withIndent = stepIndent + 2;
+  const withIndent = stepIndent;
   const values = [];
   for (let index = withIndex + 1; index < stepLines.length; index++) {
     const line = stepLines[index];
