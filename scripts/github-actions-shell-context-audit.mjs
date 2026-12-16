@@ -12,7 +12,7 @@ function extractRunScripts(source) {
     if (!match) continue;
     const indent = match[1].length;
     const value = match[2].trim();
-    const blockScalar = value.match(/^([|>](?:[+-]?[1-9]?|[1-9][+-]?))(?:\\s+#.*)?$/);
+    const blockScalar = value.match(/^([|>](?:[+-]?[1-9]?|[1-9][+-]?))(?:\s+#.*)?$/);
     if (blockScalar) {
       const body = [];
       let end = index + 1;
