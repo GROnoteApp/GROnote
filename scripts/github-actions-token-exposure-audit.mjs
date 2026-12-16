@@ -56,7 +56,7 @@ for (const fixture of fixtures) {
 }
 
 const root = ".github/workflows";
-const files = readdirSync(root).filter(name => /\\.ya?ml$/i.test(name)).sort();
+const files = readdirSync(root).filter(name => /\.ya?ml$/i.test(name)).sort();
 assert.ok(files.length > 0, "No workflow files found.");
 const issues = [];
 let checkedJobs = 0;
