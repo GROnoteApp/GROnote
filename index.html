@@ -1048,6 +1048,49 @@
         }
     }
 </style>
+
+    <style id="gronote-white-page-backgrounds">
+        /* Use clean white page surfaces throughout the app on desktop and mobile.
+           Keep the branded green header, navigation active states, cards and dialogs intact. */
+        html,
+        html body,
+        html body.dark,
+        body > main,
+        body > main > [id^="view-"] {
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+            background-image: none !important;
+        }
+        body > main {
+            color-scheme: light !important;
+        }
+        #main-navigation-tabs,
+        #main-navigation-tabs::before {
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+            background-image: none !important;
+        }
+        html.flora-sign-in-only,
+        html.flora-sign-in-only body,
+        html.flora-sign-in-only #cloud-auth-screen,
+        html.flora-sign-in-only body > main {
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+        }
+        html.flora-auth-setup-navigation,
+        html.flora-auth-setup-navigation body,
+        html.flora-signup-confirmation-complete,
+        html.flora-signup-confirmation-complete body,
+        html.flora-auth-pending,
+        html.flora-auth-pending body {
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+        }
+        #flora-invite-registration {
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+        }
+    </style>
 </head>
 <body class="h-full bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
     <!-- Standalone invitation registration screen, outside Settings and collapsed accordions. -->
