@@ -103,7 +103,8 @@ const audits = [
   "scripts/codeql-manual-dispatch-boundary-audit.mjs",
   "scripts/github-actions-manual-dispatch-privilege-boundary-audit.mjs",
   "scripts/github-actions-token-exposure-audit.mjs",
-  "scripts/github-actions-secret-exposure-audit.mjs"
+  "scripts/github-actions-secret-exposure-audit.mjs",
+  "scripts/github-actions-runner-isolation-audit.mjs"
 ];
 
 const auditEnvironment = Object.fromEntries(
