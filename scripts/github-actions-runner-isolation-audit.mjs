@@ -47,7 +47,8 @@ function inspectWorkflow(source, file) {
     }
 
     for (const key of ["container", "services"]) {
-      const occurrences = block.filter(line => /^    (?:"?\QKEY\E"?):/.test(line.replace("KEY", key)));
+      const keyPattern = new RegExp("^    (?:\"" + key + "\"|\x27" + key + "\x27|" + key + "):");
+      const occurrences = block.filter(line => keyPattern.test(line));
       if (occurrences.length) {
         issues.push(file + ":" + jobName + " must not introduce job-level " + key +
           " execution environments without a separate isolation review.");
