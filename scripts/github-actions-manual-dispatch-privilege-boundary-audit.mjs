@@ -4,7 +4,11 @@ import { join } from "node:path";
 
 function parseKey(line) {
   const match = line.match(/^(\s*)(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+)):\s*(.*?)\s*$/);
-  return match ? { indent: match[1].length, key: match[2] ?? match[3] ?? match[4], value: match[5] } : null;
+  if (!match) return null;
+  let value = match[5].trim();
+  if ((value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+  return { indent: match[1].length, key: match[2] ?? match[3] ?? match[4], value };
 }
 
 function hasWorkflowDispatch(source) {
@@ -54,8 +58,41 @@ function inspectDispatchJobs(source) {
     if (permissionMappings.length === 0) continue;
     const permissionIndex = permissionMappings[0];
     const permissionEntry = parseKey(block[permissionIndex]);
-    const permissionLines = block.slice(permissionIndex + 1).map(parseKey)
-      .filter(entry => entry?.indent === 6);
+    const permissionLines = [];
+    if (permissionEntry.value.trim().startsWith("{")) {
+      const inline = permissionEntry.value.trim();
+      if (!inline.endsWith("}")) {
+        issues.push("job " + job.name + " has a malformed inline permissions mapping.");
+      } else {
+        const body = inline.slice(1, -1);
+        const pattern = /(?:^|,)\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))\s*:\s*(?:"([^"]+)"|'([^']+)'|([^,}]+))\s*(?=,|$)/g;
+        let match;
+        let consumed = "";
+        while ((match = pattern.exec(body)) !== null) {
+          consumed += match[0];
+          permissionLines.push({
+            key: match[1] ?? match[2] ?? match[3],
+            value: (match[4] ?? match[5] ?? match[6]).trim()
+          });
+        }
+        if (consumed.replace(/,/g, "").replace(/\s/g, "") !== body.replace(/,/g, "").replace(/\s/g, "")) {
+          issues.push("job " + job.name + " has an unrecognised inline permissions entry.");
+        }
+      }
+    } else {
+      for (let index = permissionIndex + 1; index < block.length; index++) {
+        const line = block[index];
+        if (!line.trim() || /^\s*#/.test(line)) continue;
+        const entry = parseKey(line);
+        if (!entry) continue;
+        if (entry.indent <= 4) break;
+        if (entry.indent === 6) permissionLines.push(entry);
+      }
+    }
+    const scopeNames = permissionLines.map(entry => entry.key);
+    if (new Set(scopeNames).size !== scopeNames.length) {
+      issues.push("job " + job.name + " must not duplicate individual permission scopes.");
+    }
     const grantsWrite = permissionEntry.value.trim() === "write-all" ||
       permissionLines.some(entry => entry.value.trim() === "write");
     if (!grantsWrite) continue;
@@ -79,7 +116,14 @@ const fixtures = [
   { source: "'on':\n  'workflow_dispatch':\n'jobs':\n  'deploy':\n    'if': github.ref == 'refs/heads/main'\n    'permissions':\n      'contents': write\n", valid: true },
   { source: "'on':\n  'workflow_dispatch':\n'jobs':\n  'deploy':\n    'permissions':\n      'contents': write\n", valid: false },
   { source: "on:\n  workflow_dispatch:\njobs:\n  deploy:\n    permissions:\n      contents: read\n    'permissions':\n      contents: write\n", valid: false },
-  { source: "on:\n  workflow_dispatch:\njobs:\n  deploy:\n    'if': always()\n    'permissions':\n      'contents': write\n", valid: false }
+  { source: "on:\n  workflow_dispatch:\njobs:\n  deploy:\n    'if': always()\n    'permissions':\n      'contents': write\n", valid: false },
+  { source: "on:\n  workflow_dispatch:\njobs:\n  deploy:\n    permissions: { contents: write }\n", valid: false },
+  { source: "on:\n  workflow_dispatch:\njobs:\n  deploy:\n    if: github.ref == 'refs/heads/main'\n    permissions: { contents: write }\n", valid: true },
+  { source: "on:\n  workflow_dispatch:\njobs:\n  deploy:\n    permissions: { 'contents': 'write' }\n", valid: false },
+  { source: "on:\n  workflow_dispatch:\njobs:\n  deploy:\n    permissions: { contents: read, contents: write }\n", valid: false },
+  { source: "on:\n  workflow_dispatch:\njobs:\n  deploy:\n    permissions: { contents: read }\n", valid: true },
+  { source: "on:\n  workflow_dispatch:\njobs:\n  deploy:\n    permissions: { contents: write-all }\n", valid: false },
+  { source: "on:\n  workflow_dispatch:\njobs:\n  deploy:\n    permissions: { contents: \"write\" }\n", valid: false },
 ];
 for (const fixture of fixtures) {
   assert.equal(inspectDispatchJobs(fixture.source).length === 0, fixture.valid,
