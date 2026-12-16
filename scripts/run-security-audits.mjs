@@ -100,7 +100,8 @@ const audits = [
   "scripts/security-audit-runner-env-boundary-audit.mjs",
   "scripts/security-audit-runner-resource-boundary-audit.mjs",
   "scripts/github-actions-pwa-icon-automation-boundary-audit.mjs",
-  "scripts/codeql-manual-dispatch-boundary-audit.mjs"
+  "scripts/codeql-manual-dispatch-boundary-audit.mjs",
+  "scripts/github-actions-manual-dispatch-privilege-boundary-audit.mjs"
 ];
 
 const auditEnvironment = Object.fromEntries(
