@@ -306,7 +306,7 @@ self.addEventListener('fetch', event => {
     if (isAppOrigin) {
         event.respondWith((async () => {
             try {
-                const response = await fetchWithoutRedirects(request, { cache: 'no-cache' });
+                const response = await fetchWithoutRedirects(request, { cache: 'no-cache', signal: AbortSignal.timeout(APP_SHELL_FETCH_TIMEOUT_MS) });
                 if (isSafeAppShellResponse(response, request.url)) {
                     const cache = await openCacheSafely(CACHE_NAME);
                     if (cache) await putCacheSafely(cache, request, response.clone());

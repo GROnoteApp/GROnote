@@ -1879,6 +1879,10 @@ const serviceWorkerCdnTimeoutRequirements = [
       /APP_SHELL\.map\(async resource =>[\s\S]*?fetchWithoutRedirects\(request, \{ signal: AbortSignal\.timeout\(APP_SHELL_FETCH_TIMEOUT_MS\) \}\)/.test(normalizedServiceWorker)
   },
   {
+    label: 'bound network-first app-shell requests and preserve offline fallback after a stalled response',
+    check: /fetchWithoutRedirects\(request, \{ cache: 'no-cache', signal: AbortSignal\.timeout\(APP_SHELL_FETCH_TIMEOUT_MS\) \}\)/.test(normalizedServiceWorker)
+  },
+  {
     label: 'bound cache-first CDN background refreshes and cache-miss requests to ten seconds',
     check: [...normalizedServiceWorker.matchAll(/fetchWithoutRedirects\(request, \{ signal: AbortSignal\.timeout\(10000\) \}\)/g)].length === 2
   }

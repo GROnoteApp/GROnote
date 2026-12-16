@@ -162,6 +162,7 @@ assert.equal(typeof appShellFetch?.then, 'function');
 const appShellNetworkResponse = await appShellFetch;
 assert.equal(appShellNetworkResponse.url, origin + '/app.js?v=20261209-1');
 assert.equal(fetchCalls.at(-1).options.redirect, 'error');
+assert.equal(fetchCalls.at(-1).options.signal instanceof AbortSignal, true);
 
 const publicLibraryFetch = dispatchFetch(request('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', { destination: 'style', mode: 'no-cors' }));
 assert.equal(typeof publicLibraryFetch?.then, 'function');
