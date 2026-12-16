@@ -28,7 +28,8 @@ function inspectSecretReferences(source, file) {
       reference.expression === allowedExpression &&
       lines[index] === "          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}" &&
       lines[index - 1] === "        env:" &&
-      lines[index + 1] === "        run: |" &&
+      lines[index + 1] === "        shell: bash" &&
+      lines[index + 2] === "        run: |" &&
       stepStart >= 0 && jobStart >= 0 &&
       !lines.slice(stepStart, index).some(line => /^        uses:/.test(line));
     if (!allowed) {
@@ -47,6 +48,7 @@ const fixtures = [
     "      - name: Commit generated icon",
     "        env:",
     "          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
+    "        shell: bash",
     "        run: |",
     "          git push"
   ].join("\n"), valid: true },
