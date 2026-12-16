@@ -51,7 +51,7 @@ const fixtures = [
   { names: ["alpha"], config: "[functions.alpha]\nverify_jwt = true\nverify_jwt = false\n", errors: ["alpha: verify_jwt must be declared exactly once as true or false"] },
   { names: ["alpha"], config: "[functions.alpha]\nverify_jwt = maybe\n", errors: ["alpha: verify_jwt must be declared exactly once as true or false"] },
   { names: ["alpha"], config: "[functions.alpha]\nverify_jwt = false\n[functions.orphan]\nverify_jwt = true\n", errors: ["orphan: config section has no discovered index.ts entry point"] },
-  { names: ["alpha"], config: "[functions.alpha]\nverify_jwt = true\n[functions.alpha]\nverify_jwt = true\n", errors: ["alpha: function config section must appear exactly once"] }
+  { names: ["alpha"], config: "[functions.alpha]\nverify_jwt = true\n[functions.alpha]\nverify_jwt = true\n", errors: ["alpha: function config section must appear exactly once", "alpha: verify_jwt must be declared exactly once as true or false"] }
 ];
 for (const fixture of fixtures) {
   assert.deepEqual(validateFunctionConfig(fixture.names, fixture.config), fixture.errors,
