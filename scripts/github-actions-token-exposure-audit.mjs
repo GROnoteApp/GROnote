@@ -15,7 +15,7 @@ function hasTokenAssignment(step, tokenSource) {
   return step.split("\n").some(line => {
     const entry = parseYamlKeyValue(line);
     return entry && /^(?:GITHUB_TOKEN|GH_TOKEN)$/i.test(entry.key) &&
-      new RegExp("^\\\\$\\\\{\\\\{\\\\s*" + tokenSource + "\\\\s*\\\\}\\\\}$", "i").test(entry.value);
+      new RegExp("^\\$\\{\\{\\s*" + tokenSource + "\\s*\\}\\}$", "i").test(entry.value);
   });
 }
 
@@ -46,7 +46,7 @@ function inspectTokenExposure(source) {
         stepEnd++;
       }
       const step = block.slice(index, stepEnd).join("\n");
-      const secretToken = hasTokenAssignment(step, "secrets\\\\.GITHUB_TOKEN");
+      const secretToken = hasTokenAssignment(step, "secrets\\.GITHUB_TOKEN");
       const actionStep = hasStepKey(step, "uses");
       const shellStep = hasStepKey(step, "run");
       if (secretToken && actionStep) {
@@ -55,7 +55,7 @@ function inspectTokenExposure(source) {
       if (secretToken && !shellStep) {
         issues.push("job " + job.name + " exposes the repository token outside a shell run step.");
       }
-      if (hasTokenAssignment(step, "github\\\\.token") && actionStep) {
+      if (hasTokenAssignment(step, "github\\.token") && actionStep) {
         issues.push("job " + job.name + " passes github.token to an action step.");
       }
       index = stepEnd - 1;
@@ -86,7 +86,7 @@ let checkedJobs = 0;
 for (const file of files) {
   const path = join(root, file);
   const source = readFileSync(path, "utf8");
-  checkedJobs += (source.match(/^  [A-Za-z0-9_-]+:\s*$/gm) || []).length;
+  checkedJobs += (source.match(/^  (?:"([A-Za-z0-9_-]+)"|'([A-Za-z0-9_-]+)'|([A-Za-z0-9_-]+)):\s*$/gm) || []).length;
   for (const issue of inspectTokenExposure(source)) issues.push(path + ": " + issue);
 }
 assert.ok(checkedJobs > 0, "No workflow jobs found; audit cannot silently pass.");
