@@ -23,6 +23,21 @@ const reviewedJobPermissions = new Map([
   ]]
 ]);
 
+function hasYamlKey(line, key, indent) {
+  const rest = line.slice(indent);
+  return line.length - rest.length === indent &&
+    (rest.startsWith(key + ":") || rest.startsWith("'" + key + "':") || rest.startsWith("\"" + key + "\":"));
+}
+
+function yamlKeyValue(line, key, indent) {
+  return line.slice(indent).replace(new RegExp("^(?:" + key + "|'" + key + "'|\\\"" + key + "\\\"):\\s*"), "");
+}
+
+function matchJobStart(line) {
+  const match = line.match(/^  (?:(?:"|')?([A-Za-z0-9_-]+)(?:"|')?):\\s*$/);
+  return match;
+}
+
 function parsePermissionBlock(block, inlineValue = "") {
   const inline = inlineValue.trim();
   if (inline === "{}") return [];
@@ -54,10 +69,10 @@ function extractPermissionBlock(lines, startIndex, indent) {
 
 function parseWorkflowPermissions(source, file) {
   const lines = source.split("\n");
-  const workflowPermissionIndices = lines.flatMap((line, index) => /^permissions:\s*(?:\{\s*\})?\s*$/.test(line) ? [index] : []);
+  const workflowPermissionIndices = lines.flatMap((line, index) => hasYamlKey(line, "permissions", 0) ? [index] : []);
   assert.equal(workflowPermissionIndices.length, 1, file + " must declare exactly one top-level workflow permission block.");
   const workflowPermissionIndex = workflowPermissionIndices[0];
-  const workflowInline = lines[workflowPermissionIndex].replace(/^permissions:/, "").trim();
+  const workflowInline = yamlKeyValue(lines[workflowPermissionIndex], "permissions", 0).trim();
   if (workflowInline === "{}") {
     // No token permissions are granted by default.
   } else {
@@ -73,12 +88,12 @@ function parseWorkflowPermissions(source, file) {
       file + " may grant only workflow-level contents: read or an empty permission set.");
   }
 
-  const jobsIndices = lines.flatMap((line, index) => /^jobs:\s*$/.test(line) ? [index] : []);
+  const jobsIndices = lines.flatMap((line, index) => hasYamlKey(line, "jobs", 0) ? [index] : []);
   assert.equal(jobsIndices.length, 1, file + " must declare exactly one top-level jobs block.");
   const jobsIndex = jobsIndices[0];
   const jobStarts = [];
   for (let index = jobsIndex + 1; index < lines.length; index++) {
-    const match = lines[index].match(/^  ([A-Za-z0-9_-]+):\s*$/);
+    const match = matchJobStart(lines[index]);
     if (match) jobStarts.push({ index, name: match[1] });
   }
   assert.ok(jobStarts.length > 0, file + " must declare at least one job.");
@@ -90,7 +105,7 @@ function parseWorkflowPermissions(source, file) {
     const jobLines = lines.slice(start, end);
     // Match every permissions form, including inline write-all or read-all,
     // so shorthand grants cannot bypass the reviewed exception list.
-    const permissionLines = jobLines.flatMap((line, index) => /^    permissions:\s*.*$/.test(line) ? [index] : []);
+    const permissionLines = jobLines.flatMap((line, index) => hasYamlKey(line, "permissions", 4) ? [index] : []);
     assert.ok(permissionLines.length <= 1, file + ":" + jobStarts[jobIndex].name + " must not contain duplicate job-level permissions keys.");
     const permissionLine = permissionLines[0] ?? -1;
     const key = file + ":" + jobStarts[jobIndex].name;
@@ -102,7 +117,7 @@ function parseWorkflowPermissions(source, file) {
       continue;
     }
 
-    const inline = jobLines[permissionLine].replace(/^    permissions:/, "").trim();
+    const inline = yamlKeyValue(jobLines[permissionLine], "permissions", 4).trim();
     const block = extractPermissionBlock(jobLines, permissionLine, 6);
     const actual = parsePermissionBlock(block, inline);
     assert.ok(expected, key + " has an unreviewed job-level permission override.");
@@ -114,14 +129,17 @@ function parseWorkflowPermissions(source, file) {
 const duplicateKeyFixtures = [
   { source: "permissions: {}\njobs:\n  build:\n", valid: true },
   { source: "permissions: {}\npermissions: {}\njobs:\n  build:\n", valid: false },
-  { source: "permissions: {}\njobs:\n  build:\n  build:\n", valid: false }
+  { source: "permissions: {}\n'permissions': {}\njobs:\n  build:\n", valid: false },
+  { source: "permissions: {}\njobs:\n  build:\n  build:\n", valid: false },
+  { source: "permissions: {}\njobs:\n  build:\n  'build':\n", valid: false },
+  { source: "'permissions': {}\n'jobs':\n  'build':\n", valid: true }
 ];
 for (const fixture of duplicateKeyFixtures) {
   const lines = fixture.source.split("\n");
-  const permissionCount = lines.filter(line => /^permissions:\s*(?:\{\s*\})?\s*$/.test(line)).length;
-  const jobsCount = lines.filter(line => /^jobs:\s*$/.test(line)).length;
+  const permissionCount = lines.filter(line => hasYamlKey(line, "permissions", 0)).length;
+  const jobsCount = lines.filter(line => hasYamlKey(line, "jobs", 0)).length;
   const jobNames = lines.flatMap(line => {
-    const match = line.match(/^  ([A-Za-z0-9_-]+):\s*$/);
+    const match = matchJobStart(line);
     return match ? [match[1]] : [];
   });
   const valid = permissionCount === 1 && jobsCount === 1 && new Set(jobNames).size === jobNames.length;
