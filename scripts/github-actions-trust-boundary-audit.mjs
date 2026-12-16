@@ -15,13 +15,15 @@ const privilegedEvents = new Set([
 function inspectWorkflowTriggers(source) {
   const lines = source.split("\n");
   const violations = [];
-  const triggerIndex = lines.findIndex(line => /^(?:on|"on"|'on'):\s*(?:#.*)?$/.test(line));
+  const triggerIndices = lines.flatMap((line, index) => /^(?:on|"on"|'on'):\s*(?:#.*)?$/.test(line) ? [index] : []);
 
-  if (triggerIndex === -1) {
-    return ["must declare workflow triggers in an explicit top-level on: mapping (inline shorthand is not accepted)."];
+  if (triggerIndices.length !== 1) {
+    return ["must declare exactly one top-level on: mapping (inline shorthand and duplicate keys are not accepted)."];
   }
+  const triggerIndex = triggerIndices[0];
 
   let eventCount = 0;
+  const seenEvents = new Set();
   for (let index = triggerIndex + 1; index < lines.length; index++) {
     const line = lines[index];
     if (!line.trim() || /^\s*#/.test(line)) continue;
@@ -35,8 +37,12 @@ function inspectWorkflowTriggers(source) {
       continue;
     }
 
-    eventCount++;
     const eventName = event[1] || event[2] || event[3];
+    if (seenEvents.has(eventName)) {
+      violations.push("declares duplicate workflow event key " + eventName + ".");
+    }
+    seenEvents.add(eventName);
+    eventCount++;
     if (privilegedEvents.has(eventName)) {
       violations.push("uses privileged event trigger " + eventName +
         ", which requires a separate security review.");
@@ -53,6 +59,8 @@ function inspectWorkflowTriggers(source) {
 const triggerFixtures = [
   { source: "name: safe\non:\n  push:\n  pull_request:\njobs:\n", valid: true },
   { source: "on:\n  schedule:\n  workflow_dispatch:\n", valid: true },
+  { source: "on:\n  push:\n  \"on\":\n  workflow_run:\n", valid: false },
+  { source: "on:\n  push:\n  \"push\":\n", valid: false },
   { source: "on:\n  workflow_run:\n", valid: false },
   { source: "on:\n  issue_comment:\n", valid: false },
   { source: "on:\n  pull_request_review:\n", valid: false },
@@ -104,11 +112,11 @@ for (const file of workflowFiles) {
   }
 
   for (let index = 0; index < lines.length; index++) {
-    const match = lines[index].match(/^(\s*)-?\s*uses:\s*actions\/checkout@([^\s#]+)(?:\s+#.*)?$/i);
+    const match = parseCheckoutUsesLine(lines[index]);
     if (!match) continue;
 
     checkoutCount++;
-    const indent = match[1].length;
+    const indent = match.indent;
     const stepIndent = indent;
     let end = index + 1;
     while (end < lines.length) {
