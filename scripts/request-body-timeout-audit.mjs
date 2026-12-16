@@ -71,7 +71,7 @@ for (const [path, call] of endpoints) {
   assert.doesNotMatch(source, /req\.body\?\.getReader\(\)/, path + " must use the shared reader");
 }
 
-const directBodyRead = /\\breq\\.(?:json|text|formData|arrayBuffer|blob)\\s*\\(|\\breq\\.body\\s*(?:\\?\\.|\\.)\\s*getReader\\s*\\(/;
+const directBodyRead = /\breq\.(?:json|text|formData|arrayBuffer|blob)\s*\(|\breq\.body\s*(?:\?\.|\.)\s*getReader\s*\(/;
 assert.equal(directBodyRead.test("await req.json()"), true, "Direct JSON body parsing must be detected.");
 assert.equal(directBodyRead.test("await req.text()"), true, "Direct text body parsing must be detected.");
 assert.equal(directBodyRead.test("req.body?.getReader()"), true, "Direct stream reads must be detected.");
