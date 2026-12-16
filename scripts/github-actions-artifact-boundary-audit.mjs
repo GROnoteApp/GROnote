@@ -2,11 +2,35 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
+function readMappingValues(block, key) {
+  return block.split("\n").flatMap(line => {
+    const match = line.match(/^\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z-]+)):\s*(.*?)\s*$/);
+    if (!match || (match[1] ?? match[2] ?? match[3]) !== key) return [];
+    let value = match[4].trim();
+    if ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+    else value = value.replace(/\s+#.*$/, "").trim();
+    return [value];
+  });
+}
+
+function parseArtifactActionLine(line) {
+  const match = line.match(/^(\s*)-?\s*(?:"uses"|'uses'|uses):\s*(?:"([^"]+)"|'([^']+)'|([^\s#]+))(?:\s+#.*)?$/i);
+  if (!match) return null;
+  const reference = match[2] ?? match[3] ?? match[4];
+  const action = reference.match(/^actions\/(upload|download)-artifact@/i);
+  return action ? { indent: match[1].length, kind: action[1].toLowerCase() } : null;
+}
+
 function inspectArtifactStep(kind, block) {
-  const value = key => block.match(new RegExp("^\\s*" + key + ":\\s*([^\\s#]+)", "m"))?.[1];
+  const violations = [];
+  const value = key => {
+    const values = readMappingValues(block, key);
+    if (values.length > 1) violations.push("must not duplicate the " + key + " input");
+    return values.length === 1 ? values[0] : undefined;
+  };
   const name = value("name");
   const path = value("path");
-  const violations = [];
   if (!name) violations.push("must declare an explicit artifact name");
   if (!path) violations.push("must declare an explicit artifact path");
 
@@ -22,7 +46,6 @@ function inspectArtifactStep(kind, block) {
   }
   return { name, violations };
 }
-
 function inspectWorkflowArtifactLinks(uploads, downloads) {
   const violations = [];
   const uploadNames = new Set();
@@ -38,8 +61,21 @@ function inspectWorkflowArtifactLinks(uploads, downloads) {
   return violations;
 }
 
+const actionLineFixtures = [
+  { line: "        uses: actions/upload-artifact@abcdef", kind: "upload" },
+  { line: '        "uses": "actions/download-artifact@abcdef"', kind: "download" },
+  { line: "        'uses': 'actions/upload-artifact@abcdef'", kind: "upload" },
+  { line: "        run: actions/upload-artifact@abcdef", kind: null }
+];
+for (const fixture of actionLineFixtures) {
+  assert.equal(parseArtifactActionLine(fixture.line)?.kind ?? null, fixture.kind,
+    "Quoted or unquoted artifact action declaration fixture failed.");
+}
+
 const fixtures = [
   { kind: "upload", block: "with:\n  name: build-output\n  path: dist\n  if-no-files-found: error\n  retention-days: 1", valid: true },
+  { kind: "upload", block: "with:\n  name: first\n  'name': second\n  path: dist\n  if-no-files-found: error\n  retention-days: 1", valid: false },
+  { kind: "upload", block: 'with:\n  "name": "build-output"\n  \'path\': \'dist\'\n  "if-no-files-found": "error"\n  \'retention-days\': "1"', valid: true },
   { kind: "upload", block: "with:\n  name: build-output\n  path: dist\n  if-no-files-found: warn\n  retention-days: 30", valid: false },
   { kind: "download", block: "with:\n  name: build-output\n  path: ./dist", valid: true },
   { kind: "download", block: "with:\n  pattern: '*'\n  path: .\n  merge-multiple: true", valid: false }
@@ -74,11 +110,11 @@ for (const file of workflowFiles) {
   const workflowDownloads = [];
 
   for (let index = 0; index < lines.length; index++) {
-    const match = lines[index].match(/^(\s*)uses:\s*actions\/(upload|download)-artifact@/i);
+    const match = parseArtifactActionLine(lines[index]);
     if (!match) continue;
 
-    const kind = match[2].toLowerCase();
-    const indent = match[1].length;
+    const kind = match.kind;
+    const indent = match.indent;
     let end = index + 1;
     while (end < lines.length) {
       const line = lines[end];
