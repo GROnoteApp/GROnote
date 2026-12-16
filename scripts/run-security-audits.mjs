@@ -97,7 +97,8 @@ const audits = [
   "scripts/journal-photo-signed-url-lifecycle-audit.mjs",
   "scripts/offline-account-cache-isolation-audit.mjs",
   "scripts/auth-event-private-photo-cache-cleanup-audit.mjs",
-  "scripts/security-audit-runner-env-boundary-audit.mjs"
+  "scripts/security-audit-runner-env-boundary-audit.mjs",
+  "scripts/security-audit-runner-resource-boundary-audit.mjs"
 ];
 
 const auditEnvironment = Object.fromEntries(
@@ -110,6 +111,9 @@ const concurrency = 4;
 const results = new Array(audits.length);
 let nextIndex = 0;
 
+const auditTimeoutMs = 120_000;
+const maxOutputBytes = 1024 * 1024;
+
 function runAudit(script) {
   return new Promise(resolve => {
     const child = spawn(process.execPath, [script], {
@@ -119,12 +123,47 @@ function runAudit(script) {
     });
     let stdout = "";
     let stderr = "";
+    let capturedBytes = 0;
+    let failureReason = "";
+    let settled = false;
+    const timeout = setTimeout(() => {
+      failureReason = "Audit exceeded the " + auditTimeoutMs + " ms execution limit.";
+      child.kill("SIGKILL");
+    }, auditTimeoutMs);
+
+    function finish(result) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      resolve(result);
+    }
+
+    function capture(stream, chunk) {
+      if (failureReason) return;
+      const chunkBytes = Buffer.byteLength(chunk, "utf8");
+      if (capturedBytes + chunkBytes > maxOutputBytes) {
+        failureReason = "Audit output exceeded the " + maxOutputBytes + " byte capture limit.";
+        child.kill("SIGKILL");
+        return;
+      }
+      capturedBytes += chunkBytes;
+      if (stream === "stdout") stdout += chunk;
+      else stderr += chunk;
+    }
+
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
-    child.stdout.on("data", chunk => { stdout += chunk; });
-    child.stderr.on("data", chunk => { stderr += chunk; });
-    child.on("error", error => resolve({ script, code: 1, stdout, stderr: stderr + error.message }));
-    child.on("close", code => resolve({ script, code: code ?? 1, stdout, stderr }));
+    child.stdout.on("data", chunk => capture("stdout", chunk));
+    child.stderr.on("data", chunk => capture("stderr", chunk));
+    child.on("error", error => finish({
+      script, code: 1, stdout, stderr: stderr + error.message
+    }));
+    child.on("close", code => finish({
+      script,
+      code: failureReason ? 1 : (code ?? 1),
+      stdout,
+      stderr: failureReason ? stderr + failureReason + "\\n" : stderr
+    }));
   });
 }
 
