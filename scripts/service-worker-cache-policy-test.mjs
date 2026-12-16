@@ -164,9 +164,39 @@ assert.equal(appShellNetworkResponse.url, origin + '/app.js?v=20261209-1');
 assert.equal(fetchCalls.at(-1).options.redirect, 'error');
 assert.equal(fetchCalls.at(-1).options.signal instanceof AbortSignal, true);
 
+// A timed-out same-origin app-shell request must promptly use only a response
+// that passes the same cache-safety policy as a successful network response.
+const timedOutAssetUrl = origin + '/app.js?v=20261209-1';
+const safeCachedAsset = headerResponse(timedOutAssetUrl, 'application/javascript');
+cacheStorage.open = async () => ({ match: async requested => requested.url === timedOutAssetUrl ? safeCachedAsset : null });
+fetchImplementation = async (fetchRequest, options = {}) => {
+  fetchCalls.push({ request: fetchRequest, options });
+  throw new DOMException('The operation was aborted', 'TimeoutError');
+};
+const timedOutAppShellFetch = dispatchFetch(request(timedOutAssetUrl, { destination: 'script', mode: 'no-cors' }));
+const timedOutAppShellResponse = await timedOutAppShellFetch;
+assert.equal(timedOutAppShellResponse.url, timedOutAssetUrl);
+assert.equal(fetchCalls.at(-1).options.signal instanceof AbortSignal, true);
+
+// If the offline cache misses, the worker must fail closed instead of returning
+// an unrelated, stale, or otherwise unvalidated response.
+cacheStorage.open = async () => ({ match: async () => null });
+const timedOutCacheMiss = dispatchFetch(request(timedOutAssetUrl, { destination: 'script', mode: 'no-cors' }));
+const timedOutCacheMissResponse = await timedOutCacheMiss;
+assert.equal(timedOutCacheMissResponse.type, 'error');
+
+fetchImplementation = async (fetchRequest, options = {}) => {
+  fetchCalls.push({ request: fetchRequest, options });
+  const fetchUrl = typeof fetchRequest === 'string' ? fetchRequest : fetchRequest.url;
+  const isCdn = fetchUrl.startsWith('https://cdnjs.cloudflare.com/');
+  return headerResponse(fetchUrl, isCdn ? 'text/css' : 'application/javascript', {
+    type: isCdn ? 'cors' : 'basic'
+  });
+};
+
 const publicLibraryFetch = dispatchFetch(request('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', { destination: 'style', mode: 'no-cors' }));
 assert.equal(typeof publicLibraryFetch?.then, 'function');
 const publicLibraryNetworkResponse = await publicLibraryFetch;
 assert.equal(publicLibraryNetworkResponse.type, 'cors');
 assert.equal(fetchCalls.at(-1).options.redirect, 'error');
-console.log('Service worker cache policy tests passed (57 assertions).');
+console.log('Service worker cache policy tests passed, including timeout fallback and fail-closed cache-miss coverage.');
