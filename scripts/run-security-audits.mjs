@@ -107,6 +107,7 @@ const audits = [
   "scripts/github-actions-job-timeout-audit.mjs",
   "scripts/github-actions-trigger-boundary-audit.mjs",
   "scripts/github-actions-job-dependency-graph-audit.mjs",
+  "scripts/github-actions-fail-open-tolerance-audit.mjs",
   "scripts/github-actions-runner-isolation-audit.mjs"
 ];
 
