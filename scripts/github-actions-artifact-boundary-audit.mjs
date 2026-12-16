@@ -39,10 +39,10 @@ function inspectWorkflowArtifactLinks(uploads, downloads) {
 }
 
 const fixtures = [
-  { kind: "upload", block: "with:\\n  name: build-output\\n  path: dist\\n  if-no-files-found: error\\n  retention-days: 1", valid: true },
-  { kind: "upload", block: "with:\\n  name: build-output\\n  path: dist\\n  if-no-files-found: warn\\n  retention-days: 30", valid: false },
-  { kind: "download", block: "with:\\n  name: build-output\\n  path: ./dist", valid: true },
-  { kind: "download", block: "with:\\n  pattern: '*'\\n  path: .\\n  merge-multiple: true", valid: false }
+  { kind: "upload", block: "with:\n  name: build-output\n  path: dist\n  if-no-files-found: error\n  retention-days: 1", valid: true },
+  { kind: "upload", block: "with:\n  name: build-output\n  path: dist\n  if-no-files-found: warn\n  retention-days: 30", valid: false },
+  { kind: "download", block: "with:\n  name: build-output\n  path: ./dist", valid: true },
+  { kind: "download", block: "with:\n  pattern: '*'\n  path: .\n  merge-multiple: true", valid: false }
 ];
 for (const fixture of fixtures) {
   assert.equal(inspectArtifactStep(fixture.kind, fixture.block).violations.length === 0,
@@ -61,7 +61,7 @@ for (const fixture of linkFixtures) {
 }
 
 const workflowRoot = ".github/workflows";
-const workflowFiles = readdirSync(workflowRoot).filter(name => /\\.ya?ml$/i.test(name)).sort();
+const workflowFiles = readdirSync(workflowRoot).filter(name => /\.ya?ml$/i.test(name)).sort();
 const violations = [];
 let uploadCount = 0;
 let downloadCount = 0;
@@ -69,12 +69,12 @@ let namedArtifactCount = 0;
 
 for (const file of workflowFiles) {
   const path = join(workflowRoot, file);
-  const lines = readFileSync(path, "utf8").split("\\n");
+  const lines = readFileSync(path, "utf8").split("\n");
   const workflowUploads = [];
   const workflowDownloads = [];
 
   for (let index = 0; index < lines.length; index++) {
-    const match = lines[index].match(/^(\\s*)uses:\\s*actions\\/(upload|download)-artifact@/i);
+    const match = lines[index].match(/^(\s*)uses:\s*actions\/(upload|download)-artifact@/i);
     if (!match) continue;
 
     const kind = match[2].toLowerCase();
@@ -82,10 +82,10 @@ for (const file of workflowFiles) {
     let end = index + 1;
     while (end < lines.length) {
       const line = lines[end];
-      if (line.trim() && line.match(/^ */)[0].length <= indent && /^\\s*-\\s/.test(line)) break;
+      if (line.trim() && line.match(/^ */)[0].length <= indent && /^\s*-\s/.test(line)) break;
       end++;
     }
-    const block = lines.slice(index + 1, end).join("\\n");
+    const block = lines.slice(index + 1, end).join("\n");
     const result = inspectArtifactStep(kind, block);
     const location = path + ":" + (index + 1);
     for (const issue of result.violations) violations.push(location + " " + issue + ".");
@@ -106,7 +106,7 @@ assert.ok(workflowFiles.length > 0, "No GitHub Actions workflow files were found
 assert.ok(uploadCount > 0, "No artifact uploads were found; audit cannot silently pass an empty set.");
 assert.ok(downloadCount > 0, "No artifact downloads were found; audit cannot silently pass an empty set.");
 assert.deepEqual(violations, [],
-  "GitHub Actions artifact boundary violations were found.\\n" + violations.join("\\n"));
+  "GitHub Actions artifact boundary violations were found.\n" + violations.join("\n"));
 
 console.log("GitHub Actions artifact boundary audit passed (" +
   uploadCount + " uploads; " + downloadCount + " downloads; " +
