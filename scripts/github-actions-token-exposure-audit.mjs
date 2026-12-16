@@ -48,11 +48,12 @@ function inspectTokenExposure(source) {
       }
       const step = block.slice(index, stepEnd);
       const stepKeys = step.map(parseYamlKeyValue);
-      const uses = stepKeys.filter(entry => entry?.indent === stepIndent + 2 && entry.key === "uses");
-      const runs = stepKeys.filter(entry => entry?.indent === stepIndent + 2 && entry.key === "run");
-      const envs = stepKeys.filter(entry => entry?.indent === stepIndent + 2 && entry.key === "env");
-      const tokenEntries = stepKeys.map((entry, offset) => ({ ...entry, offset }))
-        .filter(entry => /^(?:GITHUB_TOKEN|GH_TOKEN)$/i.test(entry?.key || ""));
+      const stepEntries = stepKeys.map((entry, offset) => ({ ...entry, offset }));
+      const uses = stepEntries.filter(entry => entry?.indent === stepIndent + 2 && entry.key === "uses");
+      const runs = stepEntries.filter(entry => entry?.indent === stepIndent + 2 && entry.key === "run");
+      const envs = stepEntries.filter(entry => entry?.indent === stepIndent + 2 && entry.key === "env");
+      const tokenEntries = stepEntries.filter(entry =>
+        /^(?:GITHUB_TOKEN|GH_TOKEN)$/i.test(entry?.key || ""));
       if (tokenEntries.length) {
         const envIndex = envs.length === 1 ? envs[0].offset : -1;
         const allowed = tokenEntries.length === 1 && envs.length === 1 &&
