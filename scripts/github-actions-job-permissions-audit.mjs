@@ -54,8 +54,9 @@ function extractPermissionBlock(lines, startIndex, indent) {
 
 function parseWorkflowPermissions(source, file) {
   const lines = source.split("\n");
-  const workflowPermissionIndex = lines.findIndex(line => /^permissions:\s*(?:\{\s*\})?\s*$/.test(line));
-  assert.notEqual(workflowPermissionIndex, -1, file + " must declare workflow-level token permissions.");
+  const workflowPermissionIndices = lines.flatMap((line, index) => /^permissions:\s*(?:\{\s*\})?\s*$/.test(line) ? [index] : []);
+  assert.equal(workflowPermissionIndices.length, 1, file + " must declare exactly one top-level workflow permission block.");
+  const workflowPermissionIndex = workflowPermissionIndices[0];
   const workflowInline = lines[workflowPermissionIndex].replace(/^permissions:/, "").trim();
   if (workflowInline === "{}") {
     // No token permissions are granted by default.
@@ -72,14 +73,16 @@ function parseWorkflowPermissions(source, file) {
       file + " may grant only workflow-level contents: read or an empty permission set.");
   }
 
-  const jobsIndex = lines.findIndex(line => /^jobs:\s*$/.test(line));
-  assert.notEqual(jobsIndex, -1, file + " must declare jobs.");
+  const jobsIndices = lines.flatMap((line, index) => /^jobs:\s*$/.test(line) ? [index] : []);
+  assert.equal(jobsIndices.length, 1, file + " must declare exactly one top-level jobs block.");
+  const jobsIndex = jobsIndices[0];
   const jobStarts = [];
   for (let index = jobsIndex + 1; index < lines.length; index++) {
     const match = lines[index].match(/^  ([A-Za-z0-9_-]+):\s*$/);
     if (match) jobStarts.push({ index, name: match[1] });
   }
   assert.ok(jobStarts.length > 0, file + " must declare at least one job.");
+  assert.equal(new Set(jobStarts.map(job => job.name)).size, jobStarts.length, file + " must not declare duplicate job identifiers.");
 
   for (let jobIndex = 0; jobIndex < jobStarts.length; jobIndex++) {
     const start = jobStarts[jobIndex].index;
@@ -87,7 +90,9 @@ function parseWorkflowPermissions(source, file) {
     const jobLines = lines.slice(start, end);
     // Match every permissions form, including inline write-all or read-all,
     // so shorthand grants cannot bypass the reviewed exception list.
-    const permissionLine = jobLines.findIndex(line => /^    permissions:\s*.*$/.test(line));
+    const permissionLines = jobLines.flatMap((line, index) => /^    permissions:\s*.*$/.test(line) ? [index] : []);
+    assert.ok(permissionLines.length <= 1, file + ":" + jobStarts[jobIndex].name + " must not contain duplicate job-level permissions keys.");
+    const permissionLine = permissionLines[0] ?? -1;
     const key = file + ":" + jobStarts[jobIndex].name;
     const expected = reviewedJobPermissions.get(key);
 
@@ -104,6 +109,23 @@ function parseWorkflowPermissions(source, file) {
     assert.deepEqual(actual, expected,
       key + " must retain its exact least-privilege permission allowlist.");
   }
+}
+
+const duplicateKeyFixtures = [
+  { source: "permissions: {}\\njobs:\\n  build:\\n", valid: true },
+  { source: "permissions: {}\\npermissions: {}\\njobs:\\n  build:\\n", valid: false },
+  { source: "permissions: {}\\njobs:\\n  build:\\n  build:\\n", valid: false }
+];
+for (const fixture of duplicateKeyFixtures) {
+  const lines = fixture.source.split("\\n");
+  const permissionCount = lines.filter(line => /^permissions:\\s*(?:\\{\\s*\\})?\\s*$/.test(line)).length;
+  const jobsCount = lines.filter(line => /^jobs:\\s*$/.test(line)).length;
+  const jobNames = lines.flatMap(line => {
+    const match = line.match(/^  ([A-Za-z0-9_-]+):\\s*$/);
+    return match ? [match[1]] : [];
+  });
+  const valid = permissionCount === 1 && jobsCount === 1 && new Set(jobNames).size === jobNames.length;
+  assert.equal(valid, fixture.valid, "Duplicate workflow permission/job key fixture failed.");
 }
 
 assert.deepEqual([...reviewedJobPermissions.keys()].sort(), [
