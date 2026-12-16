@@ -13,6 +13,10 @@ function eventName(line) {
 
 function inspectWorkflow(source, file) {
   const lines = source.split("\n");
+  const jobsHeaders = lines.filter(line => /^(?:jobs|"jobs"|'jobs'):\s*$/.test(line));
+  if (jobsHeaders.length !== 1) {
+    return [file + " must declare exactly one top-level jobs mapping."];
+  }
   const onHeaders = lines.flatMap((line, index) =>
     /^(?:on|"on"|'on'):\s*$/.test(line) ? [index] : []);
   if (onHeaders.length !== 1) {
