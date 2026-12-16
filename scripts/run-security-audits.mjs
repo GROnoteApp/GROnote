@@ -35,7 +35,6 @@ const audits = [
   "scripts/admin-session-account-state-boundary-audit.mjs",
   "scripts/welcome-feedback-email-boundary-audit.mjs",
   "scripts/welcome-email-one-time-delivery-audit.mjs",
-  "scripts/welcome-email-one-time-delivery-audit.mjs",
   "scripts/scheduled-sensor-feed-data-boundary-audit.mjs",
   "scripts/outdoor-weather-auth-boundary-audit.mjs",
   "scripts/govee-live-sensor-edge-boundary-audit.mjs",
