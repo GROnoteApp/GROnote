@@ -3,7 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 function parseKey(line) {
-  const match = line.match(/^(\s*)(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+)):\s*(.*?)\s*$/);
+  const normalized = line.replace(/^(\s*)-\s+/, "$1");
+  const match = normalized.match(/^(\s*)(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+)):\s*(.*?)\s*$/);
   if (!match) return null;
   let value = match[5].trim();
   if ((value.startsWith('"') && value.endsWith('"')) ||
