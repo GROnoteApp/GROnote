@@ -94,11 +94,18 @@ function parseIndentedKey(line) {
 }
 
 function checkoutCredentialsDisabled(stepLines, stepIndent) {
-  const withEntries = stepLines.map(parseIndentedKey)
+  const withEntries = stepLines.map((line, index) => ({ ...parseIndentedKey(line), index }))
     .filter(entry => entry?.indent === stepIndent + 2 && entry.key === "with");
   if (withEntries.length !== 1 || withEntries[0].value !== "") return false;
-  const inputs = stepLines.map(parseIndentedKey)
-    .filter(entry => entry?.indent === stepIndent + 4 && entry.key === "persist-credentials");
+  const inputs = [];
+  for (let index = withEntries[0].index + 1; index < stepLines.length; index++) {
+    const line = stepLines[index];
+    if (!line.trim() || /^\s*#/.test(line)) continue;
+    const entry = parseIndentedKey(line);
+    if (!entry) continue;
+    if (entry.indent <= stepIndent + 2) break;
+    if (entry.indent === stepIndent + 4 && entry.key === "persist-credentials") inputs.push(entry);
+  }
   return inputs.length === 1 && inputs[0].value === "false";
 }
 
@@ -131,7 +138,7 @@ const credentialFixtures = [
 ];
 for (const fixture of credentialFixtures) {
   assert.equal(checkoutCredentialsDisabled(fixture.lines, 6), fixture.valid,
-    "Checkout credential mapping scope fixture failed.");
+    "Checkout credential mapping scope fixture failed at fixture " + credentialFixtures.indexOf(fixture) + ".");
 }
 
 let checkoutCount = 0;
