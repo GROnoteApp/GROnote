@@ -26,6 +26,7 @@ function inspectWorkflowTriggers(source) {
     const line = lines[index];
     if (!line.trim() || /^\s*#/.test(line)) continue;
     if (/^[^\s#][^:]*:/.test(line)) break;
+    if (line.match(/^ */)[0].length > 2) continue;
 
     const event = line.match(/^  (?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+)):\s*.*$/);
     if (!event) {
