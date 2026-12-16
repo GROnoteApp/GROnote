@@ -21,6 +21,7 @@ function inspectWorkflowTriggers(source) {
     return ["must declare workflow triggers in an explicit top-level on: mapping (inline shorthand is not accepted)."];
   }
 
+  let eventCount = 0;
   for (let index = triggerIndex + 1; index < lines.length; index++) {
     const line = lines[index];
     if (!line.trim() || /^\s*#/.test(line)) continue;
@@ -33,6 +34,7 @@ function inspectWorkflowTriggers(source) {
       continue;
     }
 
+    eventCount++;
     const eventName = event[1] || event[2] || event[3];
     if (privilegedEvents.has(eventName)) {
       violations.push("uses privileged event trigger " + eventName +
@@ -40,10 +42,7 @@ function inspectWorkflowTriggers(source) {
     }
   }
 
-  if (!lines.slice(triggerIndex + 1).some((line, offset) => {
-    const absoluteIndex = triggerIndex + 1 + offset;
-    return absoluteIndex < lines.length && /^  (?:[A-Za-z0-9_-]+|"[^"]+"|'[^']+'):\s*(?:#.*)?$/.test(line);
-  })) {
+  if (eventCount === 0) {
     violations.push("must declare at least one explicit workflow event mapping under on:.");
   }
 
