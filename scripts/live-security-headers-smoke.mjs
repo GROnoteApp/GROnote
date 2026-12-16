@@ -10,14 +10,14 @@ const response = await fetch(productionUrl, {
 
 assert.equal(response.status, 200, 'Production homepage must return HTTP 200.');
 assert.equal(response.url, productionUrl, 'Production homepage must not redirect.');
-assert.match(response.headers.get('content-type') || '', /^text\\/html(?:;|$)/i,
+assert.ok((response.headers.get('content-type') || '').toLowerCase().startsWith('text/html'),
   'Production homepage must be served as HTML.');
 
 const requiredHeaders = [
-  ['strict-transport-security', value => {
-    const match = value.match(/(?:^|;)\\s*max-age=(\\d+)/i);
-    return Boolean(match && Number(match[1]) >= 31_536_000);
-  }],
+  ['strict-transport-security', value => value.split(';').some(part => {
+    const [name, rawAge] = part.trim().split('=');
+    return name?.toLowerCase() === 'max-age' && Number(rawAge) >= 31_536_000;
+  })],
   ['x-content-type-options', value => value.toLowerCase() === 'nosniff'],
   ['x-frame-options', value => value.toUpperCase() === 'DENY'],
   ['cross-origin-resource-policy', value => value.toLowerCase() === 'same-origin'],
@@ -36,7 +36,7 @@ const cspValue = response.headers.get('content-security-policy');
 assert.ok(cspValue, 'Production Content-Security-Policy header is required.');
 const csp = new Map();
 for (const segment of cspValue.split(';')) {
-  const tokens = segment.trim().split(/\\s+/).filter(Boolean);
+  const tokens = segment.trim().split(' ').filter(Boolean);
   if (!tokens.length) continue;
   const directive = tokens.shift().toLowerCase();
   assert.ok(!csp.has(directive), 'Production CSP contains a duplicate directive: ' + directive);
