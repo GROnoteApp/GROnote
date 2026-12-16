@@ -75,6 +75,22 @@ const workflowFiles = readdirSync(workflowRoot)
   .filter(name => /\.ya?ml$/i.test(name))
   .sort();
 
+function parseCheckoutUsesLine(line) {
+  const match = line.match(/^(\\s*)-?\\s*(?:"uses"|'uses'|uses):\\s*(?:"(actions\\/checkout@[^"]+)"|'(actions\\/checkout@[^']+)'|(actions\\/checkout@[^\\s#]+))(?:\\s+#.*)?$/i);
+  return match ? { indent: match[1].length, reference: match[2] ?? match[3] ?? match[4] } : null;
+}
+
+const checkoutFixtures = [
+  { line: "      - uses: actions/checkout@0123456789012345678901234567890123456789", expected: true },
+  { line: '      - "uses": "actions/checkout@0123456789012345678901234567890123456789"', expected: true },
+  { line: "      - 'uses': 'actions/checkout@0123456789012345678901234567890123456789'", expected: true },
+  { line: "      - run: actions/checkout@0123456789012345678901234567890123456789", expected: false }
+];
+for (const fixture of checkoutFixtures) {
+  assert.equal(parseCheckoutUsesLine(fixture.line) !== null, fixture.expected,
+    "Quoted or unquoted actions/checkout uses-key fixture failed.");
+}
+
 let checkoutCount = 0;
 const violations = [];
 
