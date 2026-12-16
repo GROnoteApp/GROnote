@@ -34,7 +34,7 @@ function yamlKeyValue(line, key, indent) {
 }
 
 function matchJobStart(line) {
-  const match = line.match(/^  (?:(?:"|')?([A-Za-z0-9_-]+)(?:"|')?):\\s*$/);
+  const match = line.match(/^  (?:"|')?([A-Za-z0-9_-]+)(?:"|')?: *$/);
   return match;
 }
 
