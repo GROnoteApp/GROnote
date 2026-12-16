@@ -17,13 +17,13 @@ function inspectConcurrency(source, file) {
     block.push(line);
   }
   const issues = [];
-  const value = key => {
+  const value = (key, allowQuotedScalar = false) => {
     const matches = [...block.join("\n").matchAll(new RegExp("^  (?:\"" + key + "\"|'" + key + "'|" + key + "):\\s*(.*?)\\s*$", "gm"))];
     if (matches.length > 1) issues.push("must not duplicate the " + key + " concurrency input.");
-    return matches[0]?.[1]?.replace(/^(['"])(.*)\1$/, "$2");
-    return match?.[1];
+    const raw = matches[0]?.[1];
+    return allowQuotedScalar ? raw?.replace(/^(['"])(.*)\1$/, "$2") : raw;
   };
-  const group = value("group");
+  const group = value("group", true);
   const cancel = value("cancel-in-progress");
   if (!group || !/^[a-z0-9-]+-(?:\$\{\{ github\.workflow \}\}-)?\$\{\{ github\.ref \}\}$/.test(group)) {
     issues.push("must use a stable workflow-specific concurrency group ending in github.ref.");
@@ -45,6 +45,7 @@ const fixtures = [
   { file: "security-audit.yml", source: "concurrency:\n  group: security-audit-\u0024{{ github.ref }}\n  cancel-in-progress: true\njobs:\n'concurrency':\n  group: duplicate-\u0024{{ github.ref }}\n", valid: false },
   { file: "security-audit.yml", source: "concurrency:\n  group: security-audit-\u0024{{ github.ref }}\n  'group': duplicate-\u0024{{ github.ref }}\n  cancel-in-progress: true\n", valid: false },
   { file: "security-audit.yml", source: "concurrency:\n  group: security-audit-\u0024{{ github.ref }}\n  cancel-in-progress: true\n  'cancel-in-progress': false\n", valid: false },
+  { file: "security-audit.yml", source: 'concurrency:\n  group: security-audit-\u0024{{ github.ref }}\n  cancel-in-progress: "true"\n', valid: false },
   { file: "security-audit.yml", source: "concurrency:\n  group: security-audit-\u0024{{ github.ref }}\n  cancel-in-progress: true\njobs:\n", valid: true },
   { file: "generate-pwa-icon.yml", source: "concurrency:\n  group: pwa-icon-\u0024{{ github.ref }}\n  cancel-in-progress: false\njobs:\n", valid: true },
   { file: "security-audit.yml", source: "jobs:\n", valid: false },
