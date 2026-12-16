@@ -75,6 +75,8 @@ jobs:
             throw new Error('SDK response does not appear to contain the Supabase browser SDK');
           }
           NODE
+      - name: Verify live production security headers
+        run: node scripts/live-security-headers-smoke.mjs
       - name: Diagnose upstream SDK CDN responses
         if: failure()
         run: |
