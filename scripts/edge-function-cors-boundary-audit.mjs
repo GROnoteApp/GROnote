@@ -15,12 +15,12 @@ function hasBrowserOriginGuard(source) {
     /allowedOrigins\.has\(\s*(?:requestOrigin|origin)\s*\)/.test(source));
 }
 function hasMinimalBrowserCorsHeaders(source) {
-  return /["']Access-Control-Allow-Headers["']\\s*:\\s*["']authorization, x-client-info, apikey, content-type["']/.test(source) &&
-    /["']Vary["']\\s*:\\s*["']Origin["']/.test(source) &&
-    !/["']Access-Control-Allow-Credentials["']\\s*:/.test(source);
+  return /["']Access-Control-Allow-Headers["']\s*:\s*["']authorization, x-client-info, apikey, content-type["']/.test(source) &&
+    /["']Vary["']\s*:\s*["']Origin["']/.test(source) &&
+    !/["']Access-Control-Allow-Credentials["']\s*:/.test(source);
 }
 function isBrowserCorsSafe(source) {
-  return !/["']Access-Control-Allow-Origin["']\\s*:\\s*["']\\*["']/.test(source) &&
+  return !/["']Access-Control-Allow-Origin["']\s*:\s*["']\\*["']/.test(source) &&
     hasExactBrowserOrigin(source) && hasBrowserOriginGuard(source) &&
     hasMinimalBrowserCorsHeaders(source);
 }
