@@ -9,7 +9,7 @@ function jobBlock(name) {
   const start = lines.findIndex(line => line === "  " + name + ":");
   assert.notEqual(start, -1, "PWA icon workflow must retain the " + name + " job.");
   let end = start + 1;
-  while (end < lines.length && !/^  [A-Za-z0-9_-]+:\\s*$/.test(lines[end])) end++;
+  while (end < lines.length && !/^  [A-Za-z0-9_-]+:\s*$/.test(lines[end])) end++;
   return lines.slice(start, end).join("\n");
 }
 
