@@ -112,16 +112,16 @@ function parseWorkflowPermissions(source, file) {
 }
 
 const duplicateKeyFixtures = [
-  { source: "permissions: {}\\njobs:\\n  build:\\n", valid: true },
-  { source: "permissions: {}\\npermissions: {}\\njobs:\\n  build:\\n", valid: false },
-  { source: "permissions: {}\\njobs:\\n  build:\\n  build:\\n", valid: false }
+  { source: "permissions: {}\njobs:\n  build:\n", valid: true },
+  { source: "permissions: {}\npermissions: {}\njobs:\n  build:\n", valid: false },
+  { source: "permissions: {}\njobs:\n  build:\n  build:\n", valid: false }
 ];
 for (const fixture of duplicateKeyFixtures) {
-  const lines = fixture.source.split("\\n");
-  const permissionCount = lines.filter(line => /^permissions:\\s*(?:\\{\\s*\\})?\\s*$/.test(line)).length;
-  const jobsCount = lines.filter(line => /^jobs:\\s*$/.test(line)).length;
+  const lines = fixture.source.split("\n");
+  const permissionCount = lines.filter(line => /^permissions:\s*(?:\{\s*\})?\s*$/.test(line)).length;
+  const jobsCount = lines.filter(line => /^jobs:\s*$/.test(line)).length;
   const jobNames = lines.flatMap(line => {
-    const match = line.match(/^  ([A-Za-z0-9_-]+):\\s*$/);
+    const match = line.match(/^  ([A-Za-z0-9_-]+):\s*$/);
     return match ? [match[1]] : [];
   });
   const valid = permissionCount === 1 && jobsCount === 1 && new Set(jobNames).size === jobNames.length;
