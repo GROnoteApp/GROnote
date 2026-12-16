@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { readLimitedRequestBody } from "../supabase/functions/_shared/request-body.js";
 
 function makeRequest(body = null, headers = {}) {
@@ -69,4 +70,27 @@ for (const [path, call] of endpoints) {
   assert.ok(source.includes(call), path);
   assert.doesNotMatch(source, /req\.body\?\.getReader\(\)/, path + " must use the shared reader");
 }
-console.log("Timed and bounded request-body audit passed.");
+
+const directBodyRead = /\\breq\\.(?:json|text|formData|arrayBuffer|blob)\\s*\\(|\\breq\\.body\\s*(?:\\?\\.|\\.)\\s*getReader\\s*\\(/;
+assert.equal(directBodyRead.test("await req.json()"), true, "Direct JSON body parsing must be detected.");
+assert.equal(directBodyRead.test("await req.text()"), true, "Direct text body parsing must be detected.");
+assert.equal(directBodyRead.test("req.body?.getReader()"), true, "Direct stream reads must be detected.");
+assert.equal(directBodyRead.test("await readLimitedRequestBody(req, 8192)"), false,
+  "The bounded shared reader must remain permitted.");
+
+const functionsRoot = "supabase/functions";
+const functionDirectories = readdirSync(functionsRoot, { withFileTypes: true })
+  .filter(entry => entry.isDirectory())
+  .map(entry => entry.name)
+  .sort();
+const edgeEndpoints = functionDirectories
+  .map(name => join(functionsRoot, name, "index.ts"))
+  .filter(existsSync);
+assert.ok(edgeEndpoints.length > 0, "Edge Function entry points must be discovered.");
+for (const path of edgeEndpoints) {
+  const source = readFileSync(path, "utf8");
+  assert.doesNotMatch(source, directBodyRead,
+    path + " must not consume request bodies through unbounded Request parsing or direct stream reads; use readLimitedRequestBody.");
+}
+
+console.log("Timed and bounded request-body audit passed (" + edgeEndpoints.length + " Edge Function entry points checked).");
