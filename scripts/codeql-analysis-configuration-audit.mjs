@@ -62,7 +62,7 @@ const fixtures = [
   { source: safe.replace("languages: javascript-typescript", "languages: javascript"), valid: false },
   { source: safe.replace("analyze@" + shaA, "analyze@" + shaB), valid: false },
   { source: safe.replace("upload: " + "$" + "{{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}", "upload: true"), valid: false },
-  { source: safe.replace("      - name: Initialize CodeQL", "      - name: Perform CodeQL analysis").replace("      - name: Perform CodeQL analysis\n        uses: github/codeql-action/analyze@" + shaA, "      - name: Initialize CodeQL\n        uses: github/codeql-action/init@" + shaA), valid: false }
+  { source: safe.replace("uses: github/codeql-action/init@" + shaA, "uses: TEMP").replace("uses: github/codeql-action/analyze@" + shaA, "uses: github/codeql-action/init@" + shaA).replace("uses: TEMP", "uses: github/codeql-action/analyze@" + shaA), valid: false }
 ];
 for (const fixture of fixtures) {
   assert.equal(inspectCodeQLWorkflow(fixture.source).length === 0, fixture.valid,
