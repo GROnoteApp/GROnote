@@ -7,21 +7,24 @@ const nonCancellableWorkflows = new Set(["generate-pwa-icon.yml"]);
 
 function inspectConcurrency(source, file) {
   const lines = source.split("\n");
-  const index = lines.findIndex(line => /^concurrency:\s*$/.test(line));
-  if (index < 0) return ["must declare workflow-level concurrency controls."];
+  const indices = lines.flatMap((line, index) => /^(?:concurrency|"concurrency"|'concurrency'):\s*$/.test(line) ? [index] : []);
+  if (indices.length !== 1) return ["must declare exactly one workflow-level concurrency mapping."];
+  const index = indices[0];
   const block = [];
   for (let cursor = index + 1; cursor < lines.length; cursor++) {
     const line = lines[cursor];
     if (line.trim() && !/^\s/.test(line)) break;
     block.push(line);
   }
-  const value = key => {
-    const match = block.join("\n").match(new RegExp("^  " + key + ":\\s*(.*?)\\s*$", "m"));
-    return match?.[1];
-  };
-  const group = value("group");
-  const cancel = value("cancel-in-progress");
   const issues = [];
+  const value = (key, allowQuotedScalar = false) => {
+    const matches = [...block.join("\n").matchAll(new RegExp("^  (?:\"" + key + "\"|'" + key + "'|" + key + "):\\s*(.*?)\\s*$", "gm"))];
+    if (matches.length > 1) issues.push("must not duplicate the " + key + " concurrency input.");
+    const raw = matches[0]?.[1];
+    return allowQuotedScalar ? raw?.replace(/^(['"])(.*)\1$/, "$2") : raw;
+  };
+  const group = value("group", true);
+  const cancel = value("cancel-in-progress");
   if (!group || !/^[a-z0-9-]+-(?:\$\{\{ github\.workflow \}\}-)?\$\{\{ github\.ref \}\}$/.test(group)) {
     issues.push("must use a stable workflow-specific concurrency group ending in github.ref.");
   }
@@ -38,6 +41,11 @@ function inspectConcurrency(source, file) {
 }
 
 const fixtures = [
+  { file: "security-audit.yml", source: "'concurrency':\n  'group': security-audit-\u0024{{ github.ref }}\n  'cancel-in-progress': true\njobs:\n", valid: true },
+  { file: "security-audit.yml", source: "concurrency:\n  group: security-audit-\u0024{{ github.ref }}\n  cancel-in-progress: true\njobs:\n'concurrency':\n  group: duplicate-\u0024{{ github.ref }}\n", valid: false },
+  { file: "security-audit.yml", source: "concurrency:\n  group: security-audit-\u0024{{ github.ref }}\n  'group': duplicate-\u0024{{ github.ref }}\n  cancel-in-progress: true\n", valid: false },
+  { file: "security-audit.yml", source: "concurrency:\n  group: security-audit-\u0024{{ github.ref }}\n  cancel-in-progress: true\n  'cancel-in-progress': false\n", valid: false },
+  { file: "security-audit.yml", source: 'concurrency:\n  group: security-audit-\u0024{{ github.ref }}\n  cancel-in-progress: "true"\n', valid: false },
   { file: "security-audit.yml", source: "concurrency:\n  group: security-audit-\u0024{{ github.ref }}\n  cancel-in-progress: true\njobs:\n", valid: true },
   { file: "generate-pwa-icon.yml", source: "concurrency:\n  group: pwa-icon-\u0024{{ github.ref }}\n  cancel-in-progress: false\njobs:\n", valid: true },
   { file: "security-audit.yml", source: "jobs:\n", valid: false },
@@ -57,8 +65,10 @@ const violations = [];
 for (const file of workflowFiles) {
   const source = readFileSync(join(workflowRoot, file), "utf8");
   for (const issue of inspectConcurrency(source, file)) violations.push(file + " " + issue);
-  const block = source.match(/^concurrency:\n([\s\S]*?)(?=^[^\s]|$)/m)?.[1] || "";
-  const group = block.match(/^  group:\s*(.*?)\s*$/m)?.[1];
+  const concurrencyLines = source.split("\n");
+  const concurrencyIndex = concurrencyLines.findIndex(line => /^(?:concurrency|"concurrency"|'concurrency'):\s*$/.test(line));
+  const concurrencyBlock = concurrencyIndex < 0 ? "" : concurrencyLines.slice(concurrencyIndex + 1).join("\n");
+  const group = concurrencyBlock.match(/^  (?:"group"|'group'|group):\s*(.*?)\s*$/m)?.[1];
   if (group) {
     const previous = groups.get(group);
     if (previous) violations.push(file + " shares concurrency group with " + previous + ".");
