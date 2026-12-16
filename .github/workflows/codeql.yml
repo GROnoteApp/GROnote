@@ -20,6 +20,9 @@ jobs:
     name: CodeQL analysis
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # Manual runs may analyse only the protected default branch; do not grant
+    # Code Scanning upload permissions to manually selected feature branches.
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     permissions:
       actions: read
       contents: read
