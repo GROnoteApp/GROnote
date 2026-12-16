@@ -22,7 +22,7 @@ function inspectConcurrency(source, file) {
   const group = value("group");
   const cancel = value("cancel-in-progress");
   const issues = [];
-  if (!group || !/^[a-z0-9-]+-\$\{\{ github\.ref \}\}$/.test(group)) {
+  if (!group || !/^[a-z0-9-]+-(?:\$\{\{ github\.workflow \}\}-)?\$\{\{ github\.ref \}\}$/.test(group)) {
     issues.push("must use a stable workflow-specific concurrency group ending in github.ref.");
   }
   if (cancel !== "true" && cancel !== "false") {
