@@ -83,9 +83,9 @@ assert.equal(valuesAt(render, 6, "contents").includes("write"), false,
   "The render job must never receive repository write permission.");
 assert.deepEqual(valuesAt(workflow, 0, "permissions"), ["{}"],
   "The workflow token must be empty by default.");
-assert.equal(valuesAt(workflow, 8, "persist-credentials").length, 2,
+assert.equal(valuesAt(workflow, 10, "persist-credentials").length, 2,
   "Both checkout steps must disable persisted Git credentials.");
-assert.equal(valuesAt(workflow, 8, "persist-credentials").every(value => value === "false"), true,
+assert.equal(valuesAt(workflow, 10, "persist-credentials").every(value => value === "false"), true,
   "Checkout must not persist Git credentials.");
 assert.match(workflow, /name: gronote-generated-icon[\s\S]*?if-no-files-found: error[\s\S]*?retention-days: 1/,
   "The generated icon must use a named, short-lived artifact and fail if missing.");
