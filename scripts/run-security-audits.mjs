@@ -110,6 +110,7 @@ const audits = [
   "scripts/github-actions-fail-open-tolerance-audit.mjs",
   "scripts/github-actions-explicit-shell-audit.mjs",
   "scripts/github-actions-shell-expression-audit.mjs",
+  "scripts/github-actions-checkout-credential-persistence-audit.mjs",
   "scripts/github-actions-runner-isolation-audit.mjs"
 ];
 
