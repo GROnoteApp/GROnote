@@ -92,7 +92,7 @@ for (const file of files) {
   const start = source.split("\n").findIndex(line => /^(?:on|"on"|'on'):\s*$/.test(line));
   if (start >= 0) {
     for (const line of source.split("\n").slice(start + 1)) {
-      if (/^[^\\s#][^:]*:/.test(line)) break;
+      if (/^[^\s#][^:]*:/.test(line)) break;
       if (eventName(line)) eventCount++;
     }
   }
