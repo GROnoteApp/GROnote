@@ -61,8 +61,20 @@ function inspectWorkflowArtifactLinks(uploads, downloads) {
   return violations;
 }
 
+const actionLineFixtures = [
+  { line: "        uses: actions/upload-artifact@abcdef", kind: "upload" },
+  { line: '        "uses": "actions/download-artifact@abcdef"', kind: "download" },
+  { line: "        'uses': 'actions/upload-artifact@abcdef'", kind: "upload" },
+  { line: "        run: actions/upload-artifact@abcdef", kind: null }
+];
+for (const fixture of actionLineFixtures) {
+  assert.equal(parseArtifactActionLine(fixture.line)?.kind ?? null, fixture.kind,
+    "Quoted or unquoted artifact action declaration fixture failed.");
+}
+
 const fixtures = [
   { kind: "upload", block: "with:\n  name: build-output\n  path: dist\n  if-no-files-found: error\n  retention-days: 1", valid: true },
+  { kind: "upload", block: "with:\n  name: first\n  'name': second\n  path: dist\n  if-no-files-found: error\n  retention-days: 1", valid: false },
   { kind: "upload", block: 'with:\n  "name": "build-output"\n  \'path\': \'dist\'\n  "if-no-files-found": "error"\n  \'retention-days\': "1"', valid: true },
   { kind: "upload", block: "with:\n  name: build-output\n  path: dist\n  if-no-files-found: warn\n  retention-days: 30", valid: false },
   { kind: "download", block: "with:\n  name: build-output\n  path: ./dist", valid: true },
