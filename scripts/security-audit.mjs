@@ -1864,7 +1864,7 @@ const serviceWorkerRedirectRequirements = [
   {
     label: 'reject redirects for every service-worker network fetch',
     check: /const fetchWithoutRedirects = \(request, options = \{\}\) => fetch\(request, \{ \.\.\.options, redirect: 'error' \}\)/.test(normalizedServiceWorker) &&
-      (normalizedServiceWorker.match(/fetchWithoutRedirects\(/g) || []).length === 6
+      (normalizedServiceWorker.match(/fetchWithoutRedirects\(/g) || []).length === 4
   }
 ];
 for (const requirement of serviceWorkerRedirectRequirements) {
