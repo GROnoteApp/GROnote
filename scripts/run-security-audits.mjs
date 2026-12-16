@@ -111,7 +111,8 @@ const audits = [
   "scripts/github-actions-explicit-shell-audit.mjs",
   "scripts/github-actions-shell-expression-audit.mjs",
   "scripts/github-actions-checkout-credential-persistence-audit.mjs",
-  "scripts/github-actions-runner-isolation-audit.mjs"
+  "scripts/github-actions-runner-isolation-audit.mjs",
+  "scripts/codeql-analysis-configuration-audit.mjs"
 ];
 
 const auditEnvironment = Object.fromEntries(
