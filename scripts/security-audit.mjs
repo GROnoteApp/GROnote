@@ -1864,7 +1864,7 @@ const serviceWorkerRedirectRequirements = [
   {
     label: 'reject redirects for every service-worker network fetch',
     check: /const fetchWithoutRedirects = \(request, options = \{\}\) => fetch\(request, \{ \.\.\.options, redirect: 'error' \}\)/.test(normalizedServiceWorker) &&
-      (normalizedServiceWorker.match(/fetchWithoutRedirects\(/g) || []).length === 4
+      (normalizedServiceWorker.match(/fetchWithoutRedirects\(/g) || []).length === 5
   }
 ];
 for (const requirement of serviceWorkerRedirectRequirements) {
@@ -1877,6 +1877,10 @@ const serviceWorkerCdnTimeoutRequirements = [
     label: 'bound external app-shell CDN requests during installation to ten seconds',
     check: /const APP_SHELL_FETCH_TIMEOUT_MS = 10_000/.test(normalizedServiceWorker) &&
       /APP_SHELL\.map\(async resource =>[\s\S]*?fetchWithoutRedirects\(request, \{ signal: AbortSignal\.timeout\(APP_SHELL_FETCH_TIMEOUT_MS\) \}\)/.test(normalizedServiceWorker)
+  },
+  {
+    label: 'bound network-first app-shell requests and preserve offline fallback after a stalled response',
+    check: /fetchWithoutRedirects\(request, \{ cache: 'no-cache', signal: AbortSignal\.timeout\(APP_SHELL_FETCH_TIMEOUT_MS\) \}\)/.test(normalizedServiceWorker)
   },
   {
     label: 'bound cache-first CDN background refreshes and cache-miss requests to ten seconds',
