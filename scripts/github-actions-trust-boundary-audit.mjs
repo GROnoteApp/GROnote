@@ -83,6 +83,25 @@ const workflowFiles = readdirSync(workflowRoot)
   .filter(name => /\.ya?ml$/i.test(name))
   .sort();
 
+
+function parseIndentedKey(line) {
+  const match = line.match(/^(\s*)(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+)):\s*(.*?)\s*$/);
+  if (!match) return null;
+  let value = match[5].trim();
+  if ((value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+  return { indent: match[1].length, key: match[2] ?? match[3] ?? match[4], value };
+}
+
+function checkoutCredentialsDisabled(stepLines, stepIndent) {
+  const withEntries = stepLines.map(parseIndentedKey)
+    .filter(entry => entry?.indent === stepIndent + 2 && entry.key === "with");
+  if (withEntries.length !== 1 || withEntries[0].value !== "") return false;
+  const inputs = stepLines.map(parseIndentedKey)
+    .filter(entry => entry?.indent === stepIndent + 4 && entry.key === "persist-credentials");
+  return inputs.length === 1 && inputs[0].value === "false";
+}
+
 function parseCheckoutUsesLine(line) {
   const match = line.match(/^(\s*)-?\s*(?:"uses"|'uses'|uses):\s*(?:"(actions\/checkout@[^"]+)"|'(actions\/checkout@[^']+)'|(actions\/checkout@[^\s#]+))(?:\s+#.*)?$/i);
   return match ? { indent: match[1].length, reference: match[2] ?? match[3] ?? match[4] } : null;
@@ -97,6 +116,22 @@ const checkoutFixtures = [
 for (const fixture of checkoutFixtures) {
   assert.equal(parseCheckoutUsesLine(fixture.line) !== null, fixture.expected,
     "Quoted or unquoted actions/checkout uses-key fixture failed.");
+}
+
+
+const credentialFixtures = [
+  { lines: ["        with:", "          persist-credentials: false"], valid: true },
+  { lines: ['        "with":', '          "persist-credentials": "false"'], valid: true },
+  { lines: ["        env:", "          persist-credentials: false", "        with:"], valid: false },
+  { lines: ["        with:", "          SAFE: true", "          nested:", "            persist-credentials: false"], valid: false },
+  { lines: ["        with:", "          persist-credentials: true"], valid: false },
+  { lines: ["        with:", "          persist-credentials: false", "        'with':", "          persist-credentials: false"], valid: false },
+  { lines: ["        run: |", "          persist-credentials: false", "        with:"], valid: false },
+  { lines: ["        with:", "          persist-credentials: false", "        env:", "          SAFE: true"], valid: true }
+];
+for (const fixture of credentialFixtures) {
+  assert.equal(checkoutCredentialsDisabled(fixture.lines, 6), fixture.valid,
+    "Checkout credential mapping scope fixture failed.");
 }
 
 let checkoutCount = 0;
@@ -125,11 +160,10 @@ for (const file of workflowFiles) {
       end++;
     }
 
-    const step = lines.slice(index + 1, end).join("\n");
-    if (!/^\s*with:\s*$/m.test(step) ||
-        !/^\s{1,}persist-credentials:\s*false\s*(?:#.*)?$/m.test(step)) {
+    const stepLines = lines.slice(index + 1, end);
+    if (!checkoutCredentialsDisabled(stepLines, stepIndent)) {
       violations.push(path + ":" + (index + 1) +
-        " must set persist-credentials: false for actions/checkout.");
+        " must set persist-credentials: false exactly once as a direct input under checkout's with mapping.");
     }
   }
 }
