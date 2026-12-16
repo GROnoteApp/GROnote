@@ -11,16 +11,16 @@ function hasExactBrowserOrigin(source) {
     source.includes('const allowedOrigins = new Set(["' + approvedOrigin + '"])');
 }
 function hasBrowserOriginGuard(source) {
-  return (/\\b(?:requestOrigin|origin)\\s*&&?\\s*(?:requestOrigin|origin)\\s*!==\\s*allowedOrigin/.test(source) ||
-    /allowedOrigins\\.has\\(\\s*(?:requestOrigin|origin)\\s*\\)/.test(source));
+  return (/\b(?:requestOrigin|origin)\s*&&?\s*(?:requestOrigin|origin)\s*!==\s*allowedOrigin/.test(source) ||
+    /allowedOrigins\.has\(\s*(?:requestOrigin|origin)\s*\)/.test(source));
 }
 function isBrowserCorsSafe(source) {
-  return !/["']Access-Control-Allow-Origin["']\\s*:\\s*["']\\*["']/.test(source) &&
+  return !/["']Access-Control-Allow-Origin["']\s*:\s*["']\*["']/.test(source) &&
     hasExactBrowserOrigin(source) && hasBrowserOriginGuard(source);
 }
 function isServerOnlyCorsSafe(source) {
   return !/Access-Control-Allow-Origin/.test(source) &&
-    /req\\.headers\\.has\\(\\s*["']Origin["']\\s*\\)/.test(source);
+    /req\.headers\.has\(\s*["']Origin["']\s*\)/.test(source);
 }
 
 const fixtures = [
