@@ -93,6 +93,9 @@ function inspectDispatchJobs(source) {
     if (new Set(scopeNames).size !== scopeNames.length) {
       issues.push("job " + job.name + " must not duplicate individual permission scopes.");
     }
+    if (permissionLines.some(entry => !["read", "write", "none"].includes(entry.value.trim()))) {
+      issues.push("job " + job.name + " contains an invalid permission value.");
+    }
     const grantsWrite = permissionEntry.value.trim() === "write-all" ||
       permissionLines.some(entry => entry.value.trim() === "write");
     if (!grantsWrite) continue;
@@ -127,7 +130,7 @@ const fixtures = [
 ];
 for (const fixture of fixtures) {
   assert.equal(inspectDispatchJobs(fixture.source).length === 0, fixture.valid,
-    "Manual-dispatch privilege boundary fixture failed.");
+    "Manual-dispatch privilege boundary fixture failed at fixture " + fixtures.indexOf(fixture) + ".");
 }
 
 const root = ".github/workflows";
