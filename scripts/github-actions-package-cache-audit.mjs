@@ -35,7 +35,7 @@ function hasDisabledPackageManagerCache(stepLines, stepIndent) {
 
 function actionUse(line) {
   const entry = yamlEntry(line);
-  return entry?.key === "uses" ? entry.value : null;
+  return entry?.key === "uses" ? entry.value.replace(/^(['"])(.*)\1$/, "$2") : null;
 }
 
 const fixtures = [
