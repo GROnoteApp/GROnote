@@ -6,7 +6,7 @@ function inspectCodeQLWorkflow(source) {
   const lines = source.split("\n");
   const actionLines = [];
   for (let index = 0; index < lines.length; index++) {
-    const match = lines[index].match(/^\s*-\s*uses:\s*([^\s#]+)/);
+    const match = lines[index].match(/^\s*uses:\s*([^\s#]+)/);
     if (!match) continue;
     if (/^github\/codeql-action\/(?:init|analyze)@/i.test(match[1])) {
       actionLines.push({ line: index + 1, reference: match[1], kind: match[1].split("/").pop().split("@")[0] });
