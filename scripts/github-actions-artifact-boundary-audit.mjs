@@ -2,18 +2,34 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-function readMappingValues(block, key) {
-  return block.split("\n").flatMap(line => {
-    const match = line.match(/^\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z-]+)):\s*(.*?)\s*$/);
-    if (!match || (match[1] ?? match[2] ?? match[3]) !== key) return [];
-    let value = match[4].trim();
+function readWithInputValues(block, key, actionIndent, violations) {
+  const lines = block.split("\n");
+  const withBlocks = lines.flatMap((line, index) => {
+    const match = line.match(/^(\s*)(?:"with"|'with'|with):\s*(.*?)\s*$/);
+    return match && match[1].length === actionIndent ? [{ index, value: match[2] }] : [];
+  });
+  if (withBlocks.length !== 1 || withBlocks[0].value !== "") {
+    violations.push("must declare exactly one direct with input mapping");
+    return [];
+  }
+  const values = [];
+  for (let index = withBlocks[0].index + 1; index < lines.length; index++) {
+    const line = lines[index];
+    if (!line.trim() || /^\s*#/.test(line)) continue;
+    const match = line.match(/^(\s*)(?:"([^"]+)"|'([^']+)'|([A-Za-z-]+)):\s*(.*?)\s*$/);
+    if (!match) continue;
+    const indent = match[1].length;
+    if (indent <= actionIndent) break;
+    if (indent !== actionIndent + 2) continue;
+    if ((match[2] ?? match[3] ?? match[4]) !== key) continue;
+    let value = match[5].trim();
     if ((value.startsWith('"') && value.endsWith('"')) ||
         (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
     else value = value.replace(/\s+#.*$/, "").trim();
-    return [value];
-  });
+    values.push(value);
+  }
+  return values;
 }
-
 function parseArtifactActionLine(line) {
   const match = line.match(/^(\s*)-?\s*(?:"uses"|'uses'|uses):\s*(?:"([^"]+)"|'([^']+)'|([^\s#]+))(?:\s+#.*)?$/i);
   if (!match) return null;
@@ -22,10 +38,10 @@ function parseArtifactActionLine(line) {
   return action ? { indent: match[1].length, kind: action[1].toLowerCase() } : null;
 }
 
-function inspectArtifactStep(kind, block) {
+function inspectArtifactStep(kind, block, actionIndent = 0) {
   const violations = [];
   const value = key => {
-    const values = readMappingValues(block, key);
+    const values = readWithInputValues(block, key, actionIndent, violations);
     if (values.length > 1) violations.push("must not duplicate the " + key + " input");
     return values.length === 1 ? values[0] : undefined;
   };
@@ -76,6 +92,9 @@ const fixtures = [
   { kind: "upload", block: "with:\n  name: build-output\n  path: dist\n  if-no-files-found: error\n  retention-days: 1", valid: true },
   { kind: "upload", block: "with:\n  name: first\n  'name': second\n  path: dist\n  if-no-files-found: error\n  retention-days: 1", valid: false },
   { kind: "upload", block: 'with:\n  "name": "build-output"\n  \'path\': \'dist\'\n  "if-no-files-found": "error"\n  \'retention-days\': "1"', valid: true },
+  { kind: "upload", block: "env:\n  name: build-output\nwith:\n  path: dist\n  if-no-files-found: error\n  retention-days: 1", valid: false },
+  { kind: "upload", block: "with:\n  nested:\n    name: build-output\n  path: dist\n  if-no-files-found: error\n  retention-days: 1", valid: false },
+  { kind: "upload", block: "with:\n  name: build-output\nwith:\n  path: dist\n  if-no-files-found: error\n  retention-days: 1", valid: false },
   { kind: "upload", block: "with:\n  name: build-output\n  path: dist\n  if-no-files-found: warn\n  retention-days: 30", valid: false },
   { kind: "download", block: "with:\n  name: build-output\n  path: ./dist", valid: true },
   { kind: "download", block: "with:\n  pattern: '*'\n  path: .\n  merge-multiple: true", valid: false }
@@ -122,7 +141,7 @@ for (const file of workflowFiles) {
       end++;
     }
     const block = lines.slice(index + 1, end).join("\n");
-    const result = inspectArtifactStep(kind, block);
+    const result = inspectArtifactStep(kind, block, indent);
     const location = path + ":" + (index + 1);
     for (const issue of result.violations) violations.push(location + " " + issue + ".");
     if (result.name) {
