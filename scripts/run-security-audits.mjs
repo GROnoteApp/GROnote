@@ -81,6 +81,7 @@ const audits = [
   "scripts/feed-reminder-delivery-claim-audit.mjs",
   "scripts/scheduled-cron-security-audit.mjs",
   "scripts/edge-function-gateway-auth-audit.mjs",
+  "scripts/edge-function-gateway-config-completeness-audit.mjs",
   "scripts/database-bootstrap-rls-audit.mjs",
   "scripts/account-deletion-storage-audit.mjs",
   "scripts/admin-storage-folder-traversal-boundary-audit.mjs",
