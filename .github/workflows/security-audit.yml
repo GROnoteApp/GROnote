@@ -31,16 +31,21 @@ jobs:
           package-manager-cache: false
 
       - name: Install build dependencies
+        shell: bash
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Audit pinned npm dependency tree
+        shell: bash
         run: npm audit --audit-level=moderate
 
       - name: Audit locked PWA icon renderer dependencies
+        shell: bash
         run: npm audit --prefix tools/pwa-icon --audit-level=moderate
 
       - name: Run static security audit
+        shell: bash
         run: npm run security:audit
 
       - name: Verify production build
+        shell: bash
         run: npm run build
