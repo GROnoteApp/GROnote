@@ -2201,3 +2201,30 @@ body > main > #view-settings,
     background-color: #ffffff !important;
     background-image: none !important;
 }
+
+
+/* GROnote: consistent light-grey plant card surfaces in grid and list layouts.
+   The card shell and its header/footer panels each had separate cream backgrounds. */
+html body #view-plants #plants-grid .location-group .grid > div,
+html body #view-plants #plants-grid .location-group .grid > div.plant-card,
+html body #view-plants #plants-grid .location-group-plants .plant-card,
+html body #view-plants #plants-grid .plant-card,
+html body #view-plants #plants-grid > div,
+html body #view-plants #plants-grid article {
+    background: #f7f7f7 !important;
+    background-color: #f7f7f7 !important;
+    background-image: none !important;
+}
+html body #view-plants #plants-grid .location-group .grid > div > div:first-child,
+html body #view-plants #plants-grid .location-group .grid > div > div:last-child,
+html body #view-plants #plants-grid .plant-card > div:first-child,
+html body #view-plants #plants-grid .plant-card > div:last-child {
+    background: #f7f7f7 !important;
+    background-color: #f7f7f7 !important;
+    background-image: none !important;
+}
+html body #view-plants #plants-grid .location-group-plants.is-list-view .plant-card {
+    background: #f7f7f7 !important;
+    background-color: #f7f7f7 !important;
+    background-image: none !important;
+}
