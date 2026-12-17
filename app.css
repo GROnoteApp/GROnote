@@ -2228,3 +2228,27 @@ html body #view-plants #plants-grid .location-group-plants.is-list-view .plant-c
     background-color: #f7f7f7 !important;
     background-image: none !important;
 }
+
+
+/* GROnote active navigation tab — consistent selected-page colour on desktop and mobile. */
+#main-navigation-tabs button[aria-current="page"],
+#main-navigation-tabs button[aria-current="page"]:hover,
+#main-navigation-tabs button[aria-current="page"]:active,
+#main-navigation-tabs button[aria-current="page"]:focus,
+#main-navigation-tabs button[aria-current="page"]:focus-visible {
+    background: #809c4b !important;
+    background-color: #809c4b !important;
+    border-color: #809c4b !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+#main-navigation-tabs button[aria-current="page"] img,
+#main-navigation-tabs button[aria-current="page"] i,
+#main-navigation-tabs button[aria-current="page"] svg,
+#main-navigation-tabs button[aria-current="page"] span {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+#main-navigation-tabs button[aria-current="page"] img {
+    filter: brightness(0) invert(1) !important;
+}
