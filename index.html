@@ -4914,18 +4914,18 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[data-auth-a
 
 
 <style id="gronote-plants-page-login-cream">
-    /* Match the Plants page canvas to the signed-out login screen (#f7f6f0).
-       Keep plant cards, controls, and branded header surfaces unchanged. */
-    html body,
-    html body > main,
-    html body > main > #view-plants,
-    html body > main > #view-plants > .max-w-\\[1400px\\],
-    html body > main > #view-plants #plants-grid {
+    /* The later white-canvas rules in app.css have higher specificity.
+       Match the Plants page canvas to the login screen's exact cream. */
+    html body:has(#view-plants:not(.hidden)),
+    html body:has(#view-plants:not(.hidden)) > main,
+    html body:has(#view-plants:not(.hidden)) > main > #view-plants,
+    html body:has(#view-plants:not(.hidden)) > main > #view-plants > div,
+    html body:has(#view-plants:not(.hidden)) #plants-grid {
+        background: #f7f6f0 !important;
         background-color: #f7f6f0 !important;
         background-image: none !important;
     }
-    html body > main > #view-plants #plants-grid > section.location-group,
-    html body > main > #view-plants #plants-grid .location-group {
+    html body:has(#view-plants:not(.hidden)) #plants-grid .location-group {
         background: transparent !important;
         background-color: transparent !important;
         background-image: none !important;
