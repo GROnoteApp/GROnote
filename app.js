@@ -6009,8 +6009,8 @@
                     return '<span class="inline-flex items-center justify-center mt-1 text-lg" style="color:' + bellColor + ';" title="' + dueLabel + ' · ' + escapeHtml(reminderLabel) + '" aria-label="' + dueLabel + ' · ' + escapeHtml(reminderLabel) + '"><i class="fa-solid fa-bell"></i></span>';
                 })() : '';
                 return `
-                    <div data-gronote-journal-plant-id="${escapeHtml(String(p.id))}" role="button" tabindex="0" aria-label="Open growth journal for ${escapeHtml(p.name)}" class="plant-card relative bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm   dark: focus:outline-none focus:ring-2 focus:ring-emerald-500 transition flex flex-col cursor-pointer" style="background-color: #f7f7f7 !important; background-image: none !important;">
-                        <div class="flex items-center justify-between p-3.5 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-900/30" style="background-color: #f7f7f7 !important; background-image: none !important;">
+                    <div data-gronote-journal-plant-id="${escapeHtml(String(p.id))}" role="button" tabindex="0" aria-label="Open growth journal for ${escapeHtml(p.name)}" class="plant-card relative bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm   dark: focus:outline-none focus:ring-2 focus:ring-emerald-500 transition flex flex-col cursor-pointer" style="background-color: rgb(248, 248, 242) !important; background-image: none !important;">
+                        <div class="flex items-center justify-between p-3.5 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-900/30" style="background-color: rgb(248, 248, 242) !important; background-image: none !important;">
                             <div class="min-w-0 pr-2">
                                 <div class="flex items-center gap-2 min-w-0">
                                     <h4 class="text-base font-bold text-slate-900 dark:text-slate-100 truncate">${escapeHtml(p.name)}</h4>
@@ -6024,7 +6024,7 @@
                                 ${feedReminderMarkup}
                             </div>
                         </div>
-                        <div class="p-5 flex space-x-4 items-center" style="background-color: #f7f7f7 !important; background-image: none !important;">
+                        <div class="p-5 flex space-x-4 items-center" style="background-color: #f7f6f0;">
                             <div class="w-16 h-16 flex items-center justify-center flex-shrink-0 ${plantPhotoUrl ? 'plant-photo-no-frame' : 'rounded-2xl crop-badge-container p-2 shadow-sm'}">${svgMarkup}</div>
                             <div class="flex-1 min-w-0">
                                 <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2"${listOnlyStyle}>${escapeHtml(p.notes || 'No notes added.')}</p>
@@ -6034,7 +6034,7 @@
                                 <span class="inline-flex items-center text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-2"${listOnlyStyle}><i class="fa-solid fa-book-open mr-1 text-[10px]"></i> ${p.logs ? p.logs.length : 0} Growth Logs</span>
                             </div>
                         </div>
-                        <div class="px-5 py-2.5 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-700/50 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400" style="background-color: #f7f7f7 !important; background-image: none !important;">
+                        <div class="px-5 py-2.5 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-700/50 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
                             <div class="flex items-center space-x-2"><span>Date Sown: <strong class="text-slate-700 dark:text-slate-300 font-semibold">${escapeHtml(p.date || 'Not set')}</strong></span></div>
 
                         </div>

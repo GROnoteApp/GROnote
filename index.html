@@ -1048,42 +1048,6 @@
         }
     }
 </style>
-
-<style id="gronote-white-page-backgrounds">
-    /* White page surfaces throughout the app and authentication screens.
-       Preserve branded headers, cards, navigation states, dialogs and controls. */
-    html,
-    html body,
-    html body.dark,
-    body > main,
-    body > main > [id^="view-"] {
-        background: #ffffff !important;
-        background-color: #ffffff !important;
-        background-image: none !important;
-    }
-    body > main { color-scheme: light !important; }
-    #main-navigation-tabs,
-    #main-navigation-tabs::before {
-        background: #ffffff !important;
-        background-color: #ffffff !important;
-        background-image: none !important;
-    }
-    html.flora-sign-in-only,
-    html.flora-sign-in-only body,
-    html.flora-sign-in-only #cloud-auth-screen,
-    html.flora-sign-in-only body > main,
-    html.flora-auth-setup-navigation,
-    html.flora-auth-setup-navigation body,
-    html.flora-signup-confirmation-complete,
-    html.flora-signup-confirmation-complete body,
-    html.flora-auth-pending,
-    html.flora-auth-pending body,
-    #flora-invite-registration {
-        background: #ffffff !important;
-        background-color: #ffffff !important;
-    }
-</style>
-
 </head>
 <body class="h-full bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
     <!-- Standalone invitation registration screen, outside Settings and collapsed accordions. -->
@@ -4945,19 +4909,5 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[data-auth-a
     body:has(#view-settings:not(.hidden)) main > #gronote-footer-watermark {
         display: block !important;
     }
-}
-</style>
-
-
-
-
-<style id="gronote-plant-card-background-light-grey">
-/* Give every plant card the requested light-grey surface in both grid and list layouts. */
-#view-plants #plants-grid .plant-card,
-#view-plants #plants-grid .location-group-plants .plant-card,
-html body #view-plants #plants-grid .plant-card {
-    background: #f7f7f7 !important;
-    background-color: #f7f7f7 !important;
-    background-image: none !important;
 }
 </style>
