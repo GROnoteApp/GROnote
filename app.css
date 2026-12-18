@@ -2161,6 +2161,37 @@ textarea {
     padding-top: 0.25rem !important;
 }
 
+/* Main Plants page: use a clean white canvas while preserving the existing
+   GROnote green header, plant cards, modal surfaces, and navigation styling. */
+body:has(#view-plants:not(.hidden)),
+body:has(#view-plants:not(.hidden)) main,
+body:has(#view-plants:not(.hidden)) #view-plants {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+}
+@media screen and (max-width: 640px) {
+    body:has(#view-plants:not(.hidden)) #app-feedback-footer > #gronote-footer-watermark {
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+    }
+}
+
+
+/* All app page canvases are white across desktop and mobile. Keep branded
+   headers, cards, navigation, dialogs, overlays, and the loading screen unchanged. */
+html,
+body,
+body > main,
+body > main > #view-plants,
+body > main > #view-scanner,
+body > main > #view-settings,
+#view-plants,
+#view-scanner,
+#view-settings {
+    background-color: #ffffff !important;
+    background-image: none !important;
+}
+
 /* Page-level wrappers used by the account and authentication screens. */
 #login-screen,
 #auth-screen,
