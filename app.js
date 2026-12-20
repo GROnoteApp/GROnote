@@ -8411,9 +8411,9 @@
                     const dueLabel = Number.isNaN(reminderDate.getTime()) ? 'Repeat feed' : isOverdue ? 'Feed overdue' : reminderDay.getTime() === today.getTime() ? 'Feed due today' : 'Repeat feed';
                     journalFeedReminderLabel.textContent = dueLabel + ' · ' + reminderLabel;
                     if (isOverdue) {
-                        journalFeedReminderPill.style.setProperty('background-color', '#798CBF', 'important');
+                        journalFeedReminderPill.style.setProperty('background-color', '#C6537B', 'important');
                         journalFeedReminderPill.style.setProperty('color', '#ffffff', 'important');
-                        journalFeedReminderPill.style.setProperty('border', '1px solid #798CBF', 'important');
+                        journalFeedReminderPill.style.setProperty('border', '1px solid #C6537B', 'important');
                     } else {
                         journalFeedReminderPill.style.removeProperty('background-color');
                         journalFeedReminderPill.style.removeProperty('color');
