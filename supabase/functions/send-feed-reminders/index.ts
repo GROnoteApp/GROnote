@@ -90,10 +90,32 @@ Deno.serve(async (req: Request) => {
       .replaceAll("{{feed_details}}", feedDetails || "See your Growth Journal for the recorded nutrient feed.")
       .replaceAll("{{scheduled_date}}", date);
 
-    const html = emailTemplate.html_template
+    const emailContentHtml = emailTemplate.html_template
       .replaceAll("{{plant_name}}", safePlantName)
       .replaceAll("{{feed_details}}", safeFeedDetails)
       .replaceAll("{{scheduled_date}}", safeDate);
+
+    // Use the same GROnote email identity as the welcome email: cream canvas,
+    // warm off-white card, dark-green typography and branded logo/sign-off.
+    // The editable template remains the source of the reminder-specific content.
+    const html = `<!doctype html><html><body style="margin:0;padding:30px 15px;background:#F7F6F0;font-family:Arial,Helvetica,sans-serif;color:#294b34;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;">
+        <tr><td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FFFEF9;border:1px solid #E4E7DE;border-radius:16px;padding:38px 28px;">
+            <tr><td align="center" style="padding-bottom:24px;">
+              <img src="https://gronote.pages.dev/GROnote%20Leaf%20Stamp%20Logo.png" alt="GROnote" width="220" style="display:block;width:220px;max-width:100%;height:auto;border:0;">
+              <p style="margin:12px 0 0;color:#294b34;font-size:10px;font-weight:700;letter-spacing:3px;">GROW. RECORD. REMEMBER.</p>
+            </td></tr>
+            <tr><td style="color:#294b34;font-size:15px;line-height:1.7;">${emailContentHtml}</td></tr>
+            <tr><td align="center" style="padding-top:28px;border-top:1px solid #E4E7DE;">
+              <p style="margin:22px 0 7px;color:#294b34;font-size:15px;font-weight:600;">Happy growing!</p>
+              <p style="margin:0;color:#657365;font-size:13px;">The GROnote team</p>
+            </td></tr>
+          </table>
+          <p style="margin:20px 10px 0;color:#7b8178;font-size:11px;line-height:1.5;text-align:center;">Plant reminders from GROnote</p>
+        </td></tr>
+      </table>
+    </body></html>`;
 
     // Atomically claim this occurrence before contacting Resend. Overlapping cron
     // invocations can read the same due row, but only one can acquire the lease.
