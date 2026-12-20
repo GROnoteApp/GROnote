@@ -8414,6 +8414,8 @@
                         journalFeedReminderPill.style.setProperty('background-color', '#C6537B', 'important');
                         journalFeedReminderPill.style.setProperty('color', '#ffffff', 'important');
                         journalFeedReminderPill.style.setProperty('border', '1px solid #C6537B', 'important');
+                        journalFeedReminderLabel.style.setProperty('color', '#ffffff', 'important');
+                        journalFeedReminderPill.querySelector('i')?.style.setProperty('color', '#ffffff', 'important');
                     } else {
                         journalFeedReminderPill.style.removeProperty('background-color');
                         journalFeedReminderPill.style.removeProperty('color');
