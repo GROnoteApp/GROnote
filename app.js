@@ -1550,6 +1550,10 @@
                             await plantsTask;
                             if (restoreGeneration !== floraAuthRestoreGeneration || currentUser?.id !== restoringUserId) return;
                             renderPlants();
+                            // Re-check overdue nutrient feeds after every successful authenticated
+                            // session restore/login, once this account's plants have loaded.
+                            // The popup itself guards against duplicate instances.
+                            showOverdueFeedReminderPopup();
                             // Keep location reconciliation, profile enrichment and offline uploads
                             // out of the first-render and navigation paths.
                             void profileTask;
