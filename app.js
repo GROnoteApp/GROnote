@@ -5749,21 +5749,21 @@
             const modal = document.createElement('div');
             modal.id = 'overdue-feed-reminder-modal';
             modal.className = 'fixed inset-0 z-[10000] flex items-center justify-center p-4';
-            modal.style.cssText = 'background:rgba(15,23,42,.58);backdrop-filter:blur(3px);';
+            modal.style.cssText = 'background:rgba(41,75,52,.52);backdrop-filter:blur(3px);';
             modal.innerHTML = `
-                <section role="dialog" aria-modal="true" aria-labelledby="overdue-feed-reminder-title" class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-800 shadow-2xl border border-[#798CBF]/40 p-5">
+                <section role="dialog" aria-modal="true" aria-labelledby="overdue-feed-reminder-title" class="w-full max-w-md rounded-2xl shadow-2xl p-5" style="background:#FFFEF9;border:1px solid rgba(41,75,52,.22);color:#294b34;">
                     <div class="flex items-start gap-3">
-                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style="background:#798CBF;color:#ffffff;"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style="background:#E8EFE5;color:#294b34;"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
                         <div class="min-w-0">
-                            <h2 id="overdue-feed-reminder-title" class="text-lg font-bold text-slate-900 dark:text-white">Nutrient feed overdue</h2>
-                            <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">These plants are due for a nutrient feed:</p>
+                            <h2 id="overdue-feed-reminder-title" class="text-lg font-bold" style="color:#294b34;">Nutrient feed overdue</h2>
+                            <p class="mt-1 text-sm" style="color:#687968;">These plants are due for a nutrient feed:</p>
                         </div>
                     </div>
                     <div class="mt-4 space-y-2 max-h-64 overflow-y-auto">
-                        ${overduePlants.map(plant => `<button type="button" data-overdue-plant-id="${escapeHtml(plant.id)}" class="w-full flex items-center justify-between gap-3 rounded-xl border border-[#798CBF]/30 bg-[#798CBF]/10 dark:bg-slate-900 px-3 py-2.5 text-left"><span class="font-semibold text-sm text-slate-800 dark:text-slate-100">${escapeHtml(plant.name)}</span><span class="text-xs whitespace-nowrap" style="color:#798CBF;">Due ${escapeHtml(plant.date)} <i class="fa-solid fa-chevron-right ml-1"></i></span></button>`).join('')}
+                        ${overduePlants.map(plant => `<button type="button" data-overdue-plant-id="${escapeHtml(plant.id)}" class="w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left" style="border:1px solid rgba(41,75,52,.2);background:#F4F5EE;color:#294b34;"><span class="font-semibold text-sm">${escapeHtml(plant.name)}</span><span class="text-xs whitespace-nowrap" style="color:#294b34;">Due ${escapeHtml(plant.date)} <i class="fa-solid fa-chevron-right ml-1"></i></span></button>`).join('')}
                     </div>
                     <div class="mt-5 flex justify-end">
-                        <button type="button" data-dismiss-overdue-feed class="rounded-xl px-4 py-2 text-sm font-semibold text-white" style="background:#798CBF;">Dismiss</button>
+                        <button type="button" data-dismiss-overdue-feed class="rounded-xl px-4 py-2 text-sm font-semibold text-white" style="background:#294b34;">Dismiss</button>
                     </div>
                 </section>`;
             modal.addEventListener('click', event => {
