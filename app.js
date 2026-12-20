@@ -6015,7 +6015,7 @@
                     const reminderLabel = reminderDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
                     const isOverdue = reminderDay.getTime() < today.getTime();
                     const dueLabel = isOverdue ? 'Feed overdue' : 'Feed due today';
-                    const bellColor = isOverdue ? '#798CBF' : '#c6537b';
+                    const bellColor = '#c6537b';
                     return '<span class="inline-flex items-center justify-center mt-1 text-lg" style="color:' + bellColor + ';" title="' + dueLabel + ' · ' + escapeHtml(reminderLabel) + '" aria-label="' + dueLabel + ' · ' + escapeHtml(reminderLabel) + '"><i class="fa-solid fa-bell"></i></span>';
                 })() : '';
                 return `
