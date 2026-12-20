@@ -8415,11 +8415,21 @@
                         journalFeedReminderPill.style.setProperty('color', '#ffffff', 'important');
                         journalFeedReminderPill.style.setProperty('border', '1px solid #C6537B', 'important');
                         journalFeedReminderLabel.style.setProperty('color', '#ffffff', 'important');
-                        journalFeedReminderPill.querySelector('i')?.style.setProperty('color', '#ffffff', 'important');
+                        journalFeedReminderLabel.style.setProperty('-webkit-text-fill-color', '#ffffff', 'important');
+                        journalFeedReminderPill.querySelectorAll('*').forEach((child) => {
+                            child.style.setProperty('color', '#ffffff', 'important');
+                            child.style.setProperty('-webkit-text-fill-color', '#ffffff', 'important');
+                        });
                     } else {
                         journalFeedReminderPill.style.removeProperty('background-color');
                         journalFeedReminderPill.style.removeProperty('color');
                         journalFeedReminderPill.style.removeProperty('border');
+                        journalFeedReminderLabel.style.removeProperty('color');
+                        journalFeedReminderLabel.style.removeProperty('-webkit-text-fill-color');
+                        journalFeedReminderPill.querySelectorAll('*').forEach((child) => {
+                            child.style.removeProperty('color');
+                            child.style.removeProperty('-webkit-text-fill-color');
+                        });
                     }
                     journalFeedReminderPill.classList.remove('hidden');
                 } else {
