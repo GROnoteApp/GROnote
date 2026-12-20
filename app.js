@@ -449,6 +449,9 @@
                             renderPlantLocationControls();
                             renderPlants();
                             renderMyPlantLibrary();
+                            // Check the account-scoped cache as soon as login refresh completes.
+                            // Cloud journal enrichment performs a second check once logs arrive.
+                            showOverdueFeedReminderPopup();
                             updateSyncBadge('cloud', 'Cloud Connected');
                         }
                     }).catch(error => console.warn('GROnote delayed cloud restore failed:'));
@@ -3347,6 +3350,9 @@
                             if (!currentUser || currentUser.id !== requestedUserId) return;
                             saveLocalPlantsForCurrentUser(plants);
                             renderPlants();
+                            // Feed reminder dates live in plant_logs, which load asynchronously
+                            // after the plant rows. Only check the popup after those logs exist.
+                            showOverdueFeedReminderPopup();
                         } catch (enrichmentError) {
                             console.warn('Plant cards loaded; optional journal/photo enrichment was unavailable:');
                         }
