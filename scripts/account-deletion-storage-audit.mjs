@@ -47,7 +47,7 @@ const valid = [
   '  const { data: target } = await admin.auth.admin.getUserById(targetId);',
   '  if (target.user.app_metadata?.role === "admin") return reply({}, 403);',
   '  const MAX_ACCOUNT_PHOTO_OBJECTS = 10_000;',
-  '  for (const bucket of ["journal-photos", "FloraScan"]) {',
+  '  for (const bucket of ["journal-photos", "FloraScan", "garden-backups"]) {',
   '    const storage = admin.storage.from(bucket);',
   '    const walkFolder = async (prefix) => {',
   '      const { data: entries, error: listError } = await storage.list(prefix);',
