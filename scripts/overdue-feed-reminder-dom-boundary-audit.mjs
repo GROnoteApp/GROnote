@@ -8,8 +8,7 @@ assert.ok(start >= 0 && end > start, "Overdue feed reminder popup must exist.");
 const source = app.slice(start, end);
 
 for (const requirement of [
-  "Array.isArray(plant.logs) ? plant.logs : []",
-  ".filter(log => log.type === 'Feed' && log.feedReminderDate)",
+  "const reminderLog = getEarliestFeedReminderLog(plant);",
   "if (Number.isNaN(reminderDate.getTime())) return [];",
   "if (reminderDate.getTime() >= today.getTime()) return [];",
   "if (!overduePlants.length || document.getElementById('overdue-feed-reminder-modal')) return;",
