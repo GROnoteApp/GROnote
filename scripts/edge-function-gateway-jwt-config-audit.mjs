@@ -11,12 +11,10 @@ const handlers = readdirSync(root, { withFileTypes: true })
   .sort();
 
 const expectedGatewayJwtOptOuts = [
-  "govee-sensor-sampler",
   "send-app-feedback",
   "send-feed-reminders",
   "username-login",
   "username-password-reset",
-  "weekly-govee-summary",
   "weekly-outdoor-weather"
 ].sort();
 
