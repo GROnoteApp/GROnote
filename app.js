@@ -6038,6 +6038,14 @@
             }
         }
 
+            // Read account-scoped location details once per collection render, not once per card.
+            let savedLocationDetails = {};
+            try {
+                savedLocationDetails = JSON.parse(getFloraAccountItem('flora_plant_location_details') || '{}') || {};
+            } catch (error) {
+                console.warn('Could not read saved plant location details; rendering plant cards without them.');
+            }
+
             const cardMarkup = (p, groupLocation, forceListView = false) => {
                 const plantPhotoUrl = safePlantPhotoUrl(p.customIconUrl);
                 const svgMarkup = plantPhotoUrl
@@ -6054,13 +6062,7 @@
                         ? value + ' (' + p.heatedPropagatorTemperatureC + ' °C)'
                         : value);
                 const setupLabel = setupItems.length ? setupItems.join(', ') : 'Not specified';
-                let savedDetails = {};
-                try {
-                    savedDetails = JSON.parse(getFloraAccountItem('flora_plant_location_details') || '{}') || {};
-                } catch (error) {
-                    console.warn('Could not read saved plant location details; rendering plant cards without them.');
-                }
-                const sharedLocationDetails = String(locationDetails[plantLocation] || savedDetails[plantLocation] || '');
+                const sharedLocationDetails = String(locationDetails[plantLocation] || savedLocationDetails[plantLocation] || '');
                 const feedReminderLog = (Array.isArray(p.logs) ? p.logs : [])
                     .filter(log => log.type === 'Feed' && log.feedReminderDate)
                     .sort((a, b) => String(a.feedReminderDate).localeCompare(String(b.feedReminderDate)))[0];
