@@ -15,7 +15,7 @@ assert.ok(ordering.includes("const configuredLocationSet = new Set(plantLocation
   "Configured locations must be indexed once for membership checks.");
 assert.ok(ordering.includes("...plantLocations.filter(location => groups.has(location))"),
   "Configured location ordering must remain unchanged.");
-assert.ok(ordering.includes("...([...groups.keys()].filter(location => !configuredLocationSet.has(location)))"),
+assert.ok(ordering.includes("...[...groups.keys()].filter(location => !configuredLocationSet.has(location))"),
   "Unconfigured location groups must retain their existing order after configured locations.");
 
 console.log("Plant location group ordering reuses a Set for configured-location membership.");
