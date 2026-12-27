@@ -9,7 +9,7 @@ const preparation = app.slice(cacheStart, filterStart);
 assert.ok(preparation.includes("const compostArchivedAtSortKeyByPlant = new Map();"), "Compost archive sort keys must have a render-scoped cache.");
 assert.ok(preparation.includes("compostArchivedAtSortKeyByPlant.set(plant, String(plant.archivedAt || ''));"), "Each composted plant's archive date must be converted once during preparation.");
 
-const compostStart = app.indexOf("// The Compost bin is grouped by each plant's sowing year.");
+const compostStart = app.indexOf("// The Compost bin is grouped by each plant's sowing year, newest year first.");
 const compostEnd = app.indexOf("const groups = new Map();", compostStart);
 assert.ok(compostStart >= 0 && compostEnd > compostStart, "Compost grouping boundaries must be present.");
 const compost = app.slice(compostStart, compostEnd);
