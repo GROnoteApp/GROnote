@@ -27,7 +27,7 @@ const journalReminderSource = app.slice(journalReminderStart, journalReminderEnd
 assert.ok(journalReminderSource.includes('getEarliestFeedReminderLog(p)'), 'The journal modal must use the shared earliest-feed lookup.');
 assert.ok(!journalReminderSource.includes('.filter(') && !journalReminderSource.includes('.sort('), 'The journal modal must not allocate and sort a filtered reminder array.');
 const managerStart = app.indexOf('function manageJournalFeedReminder()');
-const managerEnd = app.indexOf('\\n        function ', managerStart + 1);
+const managerEnd = app.indexOf('function closeFeedReminderManager()', managerStart + 1);
 assert.ok(managerStart >= 0 && managerEnd > managerStart, 'The feed reminder manager must exist.');
 const manager = app.slice(managerStart, managerEnd);
 assert.ok(manager.includes('getEarliestFeedReminderLog(plant)'), 'The feed reminder manager must use the shared earliest-feed lookup.');
