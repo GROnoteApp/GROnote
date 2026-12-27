@@ -52,7 +52,11 @@ values (
   104857600,
   array['application/json', 'image/jpeg']::text[]
 )
-on conflict (id) do nothing;
+on conflict (id) do update set
+  name = excluded.name,
+  public = false,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
 
 do $migration$
 declare
