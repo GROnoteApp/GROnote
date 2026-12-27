@@ -10,6 +10,7 @@ const renderer = app.slice(start, end);
 
 assert.ok(renderer.includes("normalizePlantSearchText"), "Plant search must normalize text.");
 assert.ok(renderer.includes(".normalize('NFD')"), "Plant search must normalize accented characters.");
+assert.ok(renderer.includes(String.raw\`.replace(/[\u0300-\u036f]/g, '')\`), "Plant search must strip combining accent marks.");
 assert.ok(renderer.includes("matchesPlantSearch(p.name)"), "Plant names must remain searchable.");
 assert.ok(renderer.includes("matchesPlantSearch(p.variety)"), "Plant varieties must remain searchable.");
 assert.ok(renderer.includes("matchesPlantSearch(p.notes)"), "Plant notes must remain searchable.");
