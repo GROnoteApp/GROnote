@@ -1289,6 +1289,13 @@
                     <button type="button" id="archived-plants-tab" data-ui-action="show-compost" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[#294b34]/30 text-[#294b34] bg-white">Compost bin</button>
                 </div>
             </div>
+            <aside id="plants-journal-tip" class="hidden flex items-start gap-3 rounded-xl border border-[#294b34]/15 bg-white px-3 py-2.5 text-sm text-[#294b34]" aria-label="Plant journal tip">
+                <i class="fa-regular fa-lightbulb mt-0.5 flex-shrink-0" aria-hidden="true"></i>
+                <p class="min-w-0 flex-1 leading-relaxed">Tip: Open a plant to add growth notes and photos, and use <strong>More</strong> in its journal for extra actions.</p>
+                <button type="button" data-dismiss-plants-journal-tip class="flex-shrink-0 rounded-md px-2 py-1 text-[#294b34]/70 hover:bg-[#294b34]/5" aria-label="Dismiss plant journal tip" title="Dismiss tip">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </aside>
             <!-- Plants Grid -->
             <div id="plants-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
