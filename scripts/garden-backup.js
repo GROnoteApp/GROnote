@@ -33,6 +33,7 @@
     }
 
     function zipStore(files) {
+        if (files.length > 65535) throw new Error('The garden backup contains too many files for this archive format.');
         const localParts = [];
         const centralParts = [];
         let offset = 0;
@@ -49,6 +50,9 @@
         for (const file of files) {
             const name = encoder.encode(file.name);
             const data = file.bytes instanceof Uint8Array ? file.bytes : encoder.encode(String(file.text ?? ''));
+            if (name.length > 65535 || data.length > 0xffffffff || offset + data.length > 0xffffffff) {
+                throw new Error('The garden backup is too large for this archive format. No backup was downloaded.');
+            }
             const crc = crc32(data);
             const localHeader = new Uint8Array([
                 ...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0),
@@ -103,10 +107,13 @@
     function collectPhotoPaths(plantsRows, logRows, userId) {
         const paths = new Set();
         const add = (value) => {
-            if (typeof value !== 'string') return;
+            if (typeof value !== 'string' || !value.trim()) return;
             const path = value.trim();
-            if (!path || path.startsWith('data:') || path.startsWith('blob:') ||
-                /^https?:\/\//i.test(path) || !path.startsWith(userId + '/')) return;
+            const segments = path.split('/');
+            if (path.startsWith('data:') || path.startsWith('blob:') || /^https?:\\/\\//i.test(path) ||
+                segments[0] !== userId || segments.some(segment => !segment || segment === '.' || segment === '..')) {
+                throw new Error('A garden photo reference is not a valid private account-owned storage path. No backup was downloaded.');
+            }
             paths.add(path);
         };
         for (const plant of plantsRows) add(plant.custom_icon_path || plant.customIconPath);
@@ -175,7 +182,7 @@
             if (error || !data) throw new Error('A journal photo could not be downloaded (' + path.split('/').pop() + '). No backup was downloaded.');
             const bytes = new Uint8Array(await data.arrayBuffer());
             if (!bytes.length) throw new Error('A journal photo was empty. No backup was downloaded.');
-            const safeName = path.split('/').map(part => part.replace(/[^a-zA-Z0-9._-]/g, '_')).join('/');
+            const safeName = path.split('/').map(part => encodeURIComponent(part)).join('/');
             files.push({ name: 'photos/' + safeName, bytes });
             photoManifest.push({ storagePath: path, archivePath: 'photos/' + safeName, size: bytes.length });
             setStatus('Adding original photos… ' + (index + 1) + ' of ' + photoPaths.length);
