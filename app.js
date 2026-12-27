@@ -5741,14 +5741,29 @@
             }
         }
 
+        // Select the earliest dated Feed entry in one pass, preserving the previous
+        // locale-aware ordering without allocating and sorting a filtered log array.
+        function getEarliestFeedReminderLog(plant) {
+            const logs = Array.isArray(plant?.logs) ? plant.logs : [];
+            let earliestLog = null;
+            let earliestDate = '';
+            for (const log of logs) {
+                if (!log || log.type !== 'Feed' || !log.feedReminderDate) continue;
+                const candidateDate = String(log.feedReminderDate);
+                if (!earliestLog || candidateDate.localeCompare(earliestDate) < 0) {
+                    earliestLog = log;
+                    earliestDate = candidateDate;
+                }
+            }
+            return earliestLog;
+        }
+
         function showOverdueFeedReminderPopup() {
             const today = new Date();
             today.setHours(0, 0, 0, 0);
             const overduePlants = plants.flatMap(plant => {
                 if (plant.archivedAt) return [];
-                const reminderLog = (Array.isArray(plant.logs) ? plant.logs : [])
-                    .filter(log => log.type === 'Feed' && log.feedReminderDate)
-                    .sort((a, b) => String(a.feedReminderDate).localeCompare(String(b.feedReminderDate)))[0];
+                const reminderLog = getEarliestFeedReminderLog(plant);
                 if (!reminderLog) return [];
                 const parts = String(reminderLog.feedReminderDate).split('-').map(Number);
                 const reminderDate = parts.length === 3 && parts.every(Number.isFinite)
@@ -6044,9 +6059,7 @@
             const feedReminderToday = new Date();
             feedReminderToday.setHours(0, 0, 0, 0);
             filtered.forEach(plant => {
-                const reminderLog = (Array.isArray(plant.logs) ? plant.logs : [])
-                    .filter(log => log.type === 'Feed' && log.feedReminderDate)
-                    .sort((a, b) => String(a.feedReminderDate).localeCompare(String(b.feedReminderDate)))[0];
+                const reminderLog = getEarliestFeedReminderLog(plant);
                 if (!reminderLog) return;
                 const reminderParts = String(reminderLog.feedReminderDate).split('-').map(Number);
                 const reminderDate = reminderParts.length === 3 && reminderParts.every(Number.isFinite)

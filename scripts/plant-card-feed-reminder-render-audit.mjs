@@ -10,8 +10,15 @@ const cache = app.slice(cacheStart, cardStart);
 const card = app.slice(cardStart, cardEnd);
 
 assert.ok(cache.includes('filtered.forEach(plant =>'), 'Only plants in the current collection view should be prepared.');
-assert.ok(cache.includes("log.type === 'Feed' && log.feedReminderDate"), 'Only dated Feed journal entries should be considered.');
-assert.ok(cache.includes('.sort((a, b) => String(a.feedReminderDate).localeCompare(String(b.feedReminderDate)))[0]'), 'The earliest feed reminder must retain the existing selection rule.');
+const helperStart = app.indexOf('function getEarliestFeedReminderLog(plant) {');
+const popupStart = app.indexOf('function showOverdueFeedReminderPopup()', helperStart);
+assert.ok(helperStart >= 0 && popupStart > helperStart, 'The shared earliest-feed lookup must be defined before popup use.');
+const helper = app.slice(helperStart, popupStart);
+assert.ok(helper.includes("log.type !== 'Feed' || !log.feedReminderDate"), 'The shared lookup must consider only dated Feed entries.');
+assert.ok(helper.includes('candidateDate.localeCompare(earliestDate) < 0'), 'The shared lookup must preserve locale-aware earliest-date selection.');
+assert.ok(!helper.includes('.sort(') && !helper.includes('.filter('), 'The shared lookup must select the earliest entry in a single pass.');
+assert.equal((app.match(/getEarliestFeedReminderLog\(plant\)/g) || []).length, 3, 'Both reminder displays must use the shared lookup, plus its declaration.');
+assert.ok(!cache.includes('.filter(') && !cache.includes('.sort('), 'The cache must not allocate filtered or sorted reminder arrays.');
 assert.ok(cache.includes("toLocaleDateString('en-GB'"), 'Reminder dates must retain the existing UK display format.');
 assert.ok(cache.includes("'Feed overdue'") && cache.includes("'Feed due today'"), 'Overdue and due-today labels must remain distinct.');
 assert.ok(cache.includes('reminderDay.getTime() > feedReminderToday.getTime()'), 'Future reminders must remain hidden from plant cards.');
