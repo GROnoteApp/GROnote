@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const source = fs.readFileSync('scripts/garden-backup.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
+const serviceWorker = fs.readFileSync('service-worker.js', 'utf8');
 const requirements = [
   ['export only the signed-in account records', /\.eq\('user_id', userId\)/.test(source)],
   ['export all four account-owned data tables', ['plants', 'plant_logs', 'user_plant_locations', 'feed_reminders'].every(table => source.includes("'" + table + "'"))],
@@ -15,7 +16,9 @@ const requirements = [
   ['fail the entire export if a photo cannot be downloaded', source.includes('A journal photo could not be downloaded') && source.includes('No backup was downloaded.')],
   ['exclude credentials and temporary signed URLs', !/supabaseKey|publishableKey|service_role|createSignedUrl|signedUrl/i.test(source)],
   ['include a versioned manifest and structured records', source.includes("format: 'GROnote Garden Backup'") && source.includes('formatVersion: BACKUP_VERSION') && source.includes('records/garden-data.json')],
-  ['load the backup feature from the application page', html.includes('./scripts/garden-backup.js?v=')],
+  ['load the backup feature from the application page', html.includes('./scripts/garden-backup.js?v=20261227-1')],
+  ['include the exact versioned backup script in the offline app shell', serviceWorker.includes("'./scripts/garden-backup.js?v=20261227-1'")],
+  ['reject unsafe photo paths and ZIP32 size overflow', source.includes("segment === '..'") && source.includes("path.startsWith('https://')") && source.includes('0xffffffff')],
   ['create a ZIP archive without an external runtime dependency', source.includes('function zipStore(files)') && source.includes('0x04034b50') && source.includes('0x02014b50') && source.includes('0x06054b50')]
 ];
 
