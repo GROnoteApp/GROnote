@@ -6938,14 +6938,15 @@
             const locationSelect = document.getElementById('plant-location');
             const selectedLocation = locationSelect ? locationSelect.value.trim() : '';
 
-            // A plant must always belong to one of the configured growing locations.
-            if (!selectedLocation || !plantLocations.includes(selectedLocation)) {
+            // Growing location is optional when adding or editing a plant.
+            // If one is selected, it must still be a configured location.
+            if (selectedLocation && !plantLocations.includes(selectedLocation)) {
                 if (locationSelect) {
-                    locationSelect.setCustomValidity('Choose a growing location before saving this plant.');
+                    locationSelect.setCustomValidity('Choose a valid growing location, or leave this blank to assign one later.');
                     locationSelect.reportValidity();
                     locationSelect.focus();
                 } else {
-                    alert('Choose a growing location before saving this plant.');
+                    alert('Choose a valid growing location, or leave this blank to assign one later.');
                 }
                 return;
             }
