@@ -4,8 +4,6 @@ import { readFileSync } from "node:fs";
 const config = readFileSync("supabase/config.toml", "utf8");
 const scheduledHandlers = [
   { name: "send-feed-reminders", secret: "FEED_REMINDERS_CRON_SECRET" },
-  { name: "govee-sensor-sampler", secret: "GOVEE_SAMPLER_CRON_SECRET" },
-  { name: "weekly-govee-summary", secret: "GOVEE_SUMMARY_CRON_SECRET" },
   { name: "weekly-outdoor-weather", secret: "FLORA_CRON_SECRET" }
 ];
 
