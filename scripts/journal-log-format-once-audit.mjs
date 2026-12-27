@@ -9,7 +9,7 @@ const renderer = app.slice(rendererStart, rendererEnd);
 
 assert.ok(renderer.includes('formattedText: formatGrowthLogText(entry.log.text, entry.log.type)'),
   'Each visible timeline entry must have its formatted text prepared once.');
-assert.equal((renderer.match(/formatGrowthLogText\\(log\\.text, log\\.type\\)/g) || []).length, 0,
+assert.ok(!renderer.includes('formatGrowthLogText(log.text, log.type)'),
   'The HTML template must not repeat the expensive growth-log formatter.');
 assert.ok(renderer.includes('stageLabel, formattedText }, timelineIndex'),
   'The timeline template must consume the precomputed formatted text.');
