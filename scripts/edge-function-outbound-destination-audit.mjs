@@ -19,6 +19,8 @@ function fetchTargets(source) {
 
 function isApprovedTarget(target, source, path) {
   if (target.startsWith('"https://api.resend.com/')) return true;
+  if (target === '`${supabaseUrl}/functions/v1/garden-backup`' && path.endsWith("/garden-restore/index.ts") &&
+      source.includes("EXPECTED_SUPABASE_ORIGIN") && source.includes("supabaseOrigin !== EXPECTED_SUPABASE_ORIGIN")) return true;
   if (target === '`${supabaseUrl}/auth/v1/user`' ||
       target === '`${supabaseUrl}/auth/v1/token?grant_type=password`') return true;
   if (target === "api" && path.endsWith("/weekly-outdoor-weather/index.ts") &&
@@ -31,6 +33,7 @@ const fixtures = [
   { target: '"https://api.resend.com/emails"', approved: true, source: 'fetch?.("https://api.resend.com/emails")' },
   { target: '"https://api.resend.com/emails"', approved: true, source: 'globalThis.fetch("https://api.resend.com/emails")' },
   { target: '`${supabaseUrl}/auth/v1/user`', approved: true },
+  { target: '`${supabaseUrl}/functions/v1/garden-backup`', approved: true, path: "supabase/functions/garden-restore/index.ts", source: "EXPECTED_SUPABASE_ORIGIN supabaseOrigin !== EXPECTED_SUPABASE_ORIGIN" },
   { target: "api", approved: true, path: "supabase/functions/weekly-outdoor-weather/index.ts", source: 'const api = new URL("https://archive-api.open-meteo.com/v1/archive");' },
   { target: '"https://attacker.example/collect"', approved: false },
   { target: "request.url", approved: false }
