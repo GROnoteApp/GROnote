@@ -31,6 +31,7 @@ const audits = [
   "scripts/crop-thumbnail-artwork-audit.mjs",
   "scripts/accent-theme-hover-selector-audit.mjs",
   "scripts/malformed-image-css-audit.mjs",
+  "scripts/white-page-canvas-audit.mjs",
   "scripts/plant-card-location-render-safety-audit.mjs",
   "scripts/qr-nfc-payload-boundary-audit.mjs",
   "scripts/auth-overlay-dom-boundary-audit.mjs",
