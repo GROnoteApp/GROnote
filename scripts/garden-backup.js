@@ -238,8 +238,10 @@
     }
 
     function installBackupPanel() {
-        const parent = document.querySelector('#supabase-cloud-admin-settings > div');
-        if (!parent || document.getElementById('gr-garden-backup-panel')) return;
+        // Garden backups belong to each gardener, not the administrator-only cloud settings.
+        const settingsView = document.getElementById('view-settings');
+        const adminSettings = document.getElementById('supabase-cloud-admin-settings');
+        if (!settingsView || document.getElementById('gr-garden-backup-panel')) return;
         const panel = document.createElement('section');
         panel.id = 'gr-garden-backup-panel';
         panel.className = 'rounded-xl border border-[#d9ddcf] bg-white p-4 space-y-3';
@@ -247,8 +249,8 @@
             '<p class="mt-1 text-xs text-[#526653]">Download your plants, journal entries, growing locations, feed reminders, plant library and original journal photos in one archive.</p></div>' +
             '<button id="gr-garden-backup-download" type="button" class="rounded-lg bg-[#294b34] px-4 py-2.5 text-sm font-semibold text-white">Download garden backup</button>' +
             '<p id="gr-garden-backup-status" class="text-xs text-[#526653]" role="status" aria-live="polite">A complete backup requires an online connection and all changes synced to the cloud.</p>';
-        const adminPanel = parent.querySelector('#flora-admin-panel');
-        parent.insertBefore(panel, adminPanel || parent.firstChild);
+        const insertionParent = adminSettings?.parentElement || settingsView;
+        insertionParent.insertBefore(panel, adminSettings || insertionParent.firstChild);
         panel.querySelector('#gr-garden-backup-download').addEventListener('click', async (event) => {
             const button = event.currentTarget;
             button.disabled = true;
