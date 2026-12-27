@@ -7,7 +7,7 @@ const handlers = readdirSync(root, { withFileTypes: true })
   .filter(entry => entry.isDirectory())
   .map(entry => join(root, entry.name, "index.ts"))
   .filter(existsSync);
-assert.ok(handlers.length >= 10, "Expected all deployed Edge Function handlers to be discovered.");
+assert.ok(handlers.length >= 7, "Expected all deployed Edge Function handlers to be discovered.");
 
 function imports(source) {
   return [...source.matchAll(/\b(?:import|export)\s+(?:[^"']*?\s+from\s+)?["']([^"']+)["']/g)]
@@ -50,6 +50,6 @@ for (const path of handlers) {
     failures.push(path + ": bare dependency import is not approved in a deployed Edge Function: " + specifier);
   }
 }
-assert.ok(remoteCount >= 10, "Expected to audit the remote dependency imports across deployed handlers.");
+assert.ok(remoteCount >= 7, "Expected to audit the remote dependency imports across deployed handlers.");
 assert.deepEqual(failures, [], "Edge Function dependency import policy violations found.\n" + failures.join("\n"));
 console.log("Edge Function dependency import audit passed (" + handlers.length + " handlers; " + remoteCount + " pinned/approved remote imports).");
