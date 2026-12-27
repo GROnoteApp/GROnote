@@ -23,13 +23,15 @@ const checks = [
   ["publish a completed run only after all snapshot objects are verified", fn.indexOf("verifyObject(backupStorage, manifestPath") < fn.indexOf('status: "completed"')],
   ["keep daily, weekly and monthly restore points and delete old objects", fn.includes("completed.slice(0, 7)") && fn.includes("weeks.size < 4") && fn.includes("months.size < 3") && fn.includes("await removePrefix(admin, row.object_prefix)")],
   ["ensure retention cleanup failures do not invalidate a verified snapshot", fn.includes("A retention cleanup failure must never invalidate a verified new snapshot.")],
+  ["allow the cron-authenticated restore flow to create a one-account safety snapshot", fn.includes('if (action === "snapshot")') && fn.includes("admin.auth.admin.getUserById(userId)") && fn.includes("createUserBackup(supabase, account.user, preserveRunId)")],
+  ["preserve the chosen older snapshot while the safety snapshot is created", fn.includes("preserveRunIds: string[] = []") && fn.includes("preserveRunId ? [preserveRunId] : []") && fn.includes("preserveRunIds")],
   ["prevent concurrent per-account runs and recover stale runs", migration.includes("garden_backup_one_running_per_user") && fn.includes("STALE_RUN_MS") && fn.includes("stale_run")],
   ["store backup objects in a private bucket with no browser write access", migration.includes("'garden-backups'") && migration.includes("false") && migration.includes("revoke all on table public.garden_backup_runs from public, anon, authenticated")],
   ["limit browser access to the gardener's own backup status fields", migration.includes("private.gronote_session_security_ok()") && migration.includes("(select auth.uid()) = user_id") && migration.includes("grant select (id, user_id, created_at, completed_at, status, record_counts, photo_count, total_bytes, error_code)")],
   ["schedule a nightly UTC run using only Vault secret references", migration.includes("'45 3 * * *'") && migration.includes("flora_supabase_url") && migration.includes("flora_cron_secret") && !/Bearer\s+[A-Za-z0-9._-]{32,}/.test(migration)],
   ["remove backup objects and metadata before administrator account deletion", admin.includes('"garden-backups"') && admin.includes('"garden_backup_runs"')],
   ["show automatic backup status and retention in normal Settings", ui.includes("gr-garden-auto-backup-status") && ui.includes("gr-garden-auto-backup-refresh") && ui.includes("7 daily, 4 weekly and 3 monthly backup snapshots")],
-  ["refresh the app script and service-worker cache", html.includes("./scripts/garden-backup.js?v=20261227-4") && worker.includes("'./scripts/garden-backup.js?v=20261227-4'") && worker.includes("gronote-shell-v158")],
+  ["refresh the app script and service-worker cache", html.includes("./scripts/garden-backup.js?v=20261227-5") && worker.includes("'./scripts/garden-backup.js?v=20261227-5'") && worker.includes("gronote-shell-v159")],
   ["run this audit as part of the grouped security suite", runner.includes('"scripts/automatic-garden-backup-audit.mjs"')]
 ];
 
