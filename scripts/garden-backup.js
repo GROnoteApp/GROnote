@@ -249,7 +249,8 @@
             '<p class="mt-1 text-xs text-[#526653]">Download your plants, journal entries, growing locations, feed reminders, plant library and original journal photos in one archive.</p></div>' +
             '<button id="gr-garden-backup-download" type="button" class="rounded-lg bg-[#294b34] px-4 py-2.5 text-sm font-semibold text-white">Download garden backup</button>' +
             '<p id="gr-garden-backup-status" class="text-xs text-[#526653]" role="status" aria-live="polite">A complete backup requires an online connection and all changes synced to the cloud.</p>';
-        settingsView.insertBefore(panel, adminSettings || settingsView.firstChild);
+        const insertionParent = adminSettings?.parentElement || settingsView;
+        insertionParent.insertBefore(panel, adminSettings || insertionParent.firstChild);
         panel.querySelector('#gr-garden-backup-download').addEventListener('click', async (event) => {
             const button = event.currentTarget;
             button.disabled = true;
