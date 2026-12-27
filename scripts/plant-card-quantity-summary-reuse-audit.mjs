@@ -8,6 +8,9 @@ const cardEnd = app.indexOf("// The Compost bin is grouped", cardStart);
 assert.ok(renderStart >= 0 && cardStart > renderStart && cardEnd > cardStart,
   "Plant collection and card renderers must exist.");
 const card = app.slice(cardStart, cardEnd);
+const templateStart = card.indexOf("return `");
+assert.ok(templateStart >= 0, "The card HTML template must be present.");
+const template = card.slice(templateStart);
 
 assert.ok(card.includes("const quantityCount = Number(p.quantity || 1);"),
   "The plant quantity must be converted once per card.");
@@ -21,10 +24,10 @@ assert.ok(card.includes("const quantitySummary = quantityLabel +"),
   "The complete quantity summary must be assembled before the HTML template.");
 assert.ok(card.includes("${quantitySummary}</p>"),
   "The card must render the prepared quantity summary.");
-assert.ok(!card.includes("Number(p.quantity || 1)"),
+assert.ok(!template.includes("Number(p.quantity || 1)"),
   "The card template must not repeatedly coerce the plant quantity.");
-assert.ok(!card.includes("Number(p.remainingSeeds)"),
+assert.ok(!template.includes("Number(p.remainingSeeds)"),
   "The card template must not repeatedly coerce the remaining seed quantity.");
-assert.ok(!card.includes("Number(p.remainingCuttings"),
+assert.ok(!template.includes("Number(p.remainingCuttings"),
   "The card template must not repeatedly coerce the remaining cutting quantity.");
 console.log("Plant-card quantity values and summary wording are prepared once per card.");
