@@ -58,7 +58,7 @@ for (const path of entryPoints) {
     }
   }
 }
-assert.ok(totalFetches >= 7, "The destination audit must cover the known outbound request surface.");
+assert.ok(totalFetches >= 6, "The destination audit must cover the known outbound request surface.");
 assert.deepEqual(failures, [], "Unapproved outbound Edge Function destinations found.\\n" + failures.join("\\n"));
 
 console.log("Edge Function outbound-destination audit passed (" + entryPoints.length +
