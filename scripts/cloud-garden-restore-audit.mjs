@@ -13,7 +13,7 @@ const runner = readFileSync("scripts/run-security-audits.mjs", "utf8");
 
 const checks = [
   ["require gateway JWT verification and exact GROnote origin CORS", config.includes("[functions.garden-restore]\nverify_jwt = true") && restore.includes('const allowedOrigin = "https://gronote.pages.dev"') && restore.includes('requestOrigin !== allowedOrigin')],
-  ["authenticate the caller with Supabase Auth before creating the service-role client", restore.includes("authClient.auth.getUser(token)") && restore.indexOf("authClient.auth.getUser(token)") < restore.indexOf("const admin = createClient(url, serviceKey")],
+  ["authenticate the caller with Supabase Auth before creating the service-role client", restore.includes("authClient.auth.getUser(token)") && restore.indexOf("authClient.auth.getUser(token)") < restore.indexOf("const admin = createClient(supabaseUrl, serviceKey")],
   ["enforce a live session, verified MFA assurance and bounded restore rate limits", restore.includes("gronote_user_has_verified_mfa") && restore.includes('claims?.aal !== "aal2"') && restore.includes("gronote_admin_session_is_active") && restore.includes("consume_edge_rate_limit")],
   ["scope the selected completed snapshot to the authenticated account", restore.includes('.eq("id", snapshotRunId).eq("user_id", user.id).eq("status", "completed")') && restore.includes("run.object_prefix !== user.id +")],
   ["verify snapshot manifest, data format, record counts and SHA-256 integrity", restore.includes("GROnote Automatic Garden Backup") && restore.includes("GROnote Garden Backup Data") && restore.includes("run.data_sha256") && restore.includes("await sha256(dataBytes)")],
