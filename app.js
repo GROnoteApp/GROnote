@@ -6108,6 +6108,18 @@
                         : value);
                 const setupLabel = setupItems.length ? setupItems.join(', ') : 'Not specified';
                 const feedReminderMarkup = feedReminderByPlantId.get(String(p.id)) || '';
+                // Resolve quantity values and wording once before composing the card markup.
+                const quantityCount = Number(p.quantity || 1);
+                const quantityLabel = p.quantityType === 'seeds'
+                    ? quantityCount + ' seeds sown'
+                    : quantityCount + ' ' + (p.quantityType === 'cuttings'
+                        ? (quantityCount === 1 ? 'cutting' : 'cuttings')
+                        : (quantityCount === 1 ? 'plant' : 'plants'));
+                const remainingSeedCount = Number(p.remainingSeeds);
+                const remainingCuttingCount = Number(p.remainingCuttings || (p.quantityType === 'cuttings' ? p.quantity : 0));
+                const quantitySummary = quantityLabel +
+                    (remainingSeedCount > 0 ? ' · ' + remainingSeedCount + ' seeds left' : '') +
+                    (remainingCuttingCount > 0 && p.quantityType !== 'cuttings' ? ' · ' + remainingCuttingCount + ' cuttings left' : '');
                 return `
                     <div data-gronote-journal-plant-id="${escapeHtml(String(p.id))}" role="button" tabindex="0" aria-label="Open growth journal for ${escapeHtml(p.name)}" class="plant-card relative bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm   dark: focus:outline-none focus:ring-2 focus:ring-emerald-500 transition flex flex-col cursor-pointer" style="background-color: rgb(248, 248, 242) !important; background-image: none !important;">
                         <div class="flex items-center justify-between p-3.5 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-900/30" style="background-color: rgb(248, 248, 242) !important; background-image: none !important;">
@@ -6117,7 +6129,7 @@
                                     ${String(p.qrCodeValue || '').trim() ? '<i class="fa-solid fa-qrcode flex-shrink-0 text-slate-600 dark:text-slate-300" title="QR code tag" aria-label="QR code tag"></i>' : (p.nfcTagLinked ? '<img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="NFC tag" title="NFC tag" class="inline-block w-4 h-4 flex-shrink-0 object-contain" style="filter: brightness(0) saturate(100%) invert(24%) sepia(13%) saturate(1115%) hue-rotate(79deg) brightness(93%) contrast(89%);" />' : '')}
                                 </div>
                                 <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 truncate">${escapeHtml(p.variety || 'Standard Variety')}</p>
-                                <p class="text-xs font-semibold mt-1" style="color:#a63d65;">${p.quantityType === 'seeds' ? (Number(p.quantity || 1) + ' seeds sown') : (Number(p.quantity || 1) + ' ' + (p.quantityType === 'cuttings' ? (Number(p.quantity || 1) === 1 ? 'cutting' : 'cuttings') : (Number(p.quantity || 1) === 1 ? 'plant' : 'plants')))}${Number(p.remainingSeeds) > 0 ? ' · ' + Number(p.remainingSeeds) + ' seeds left' : ''}${Number(p.remainingCuttings || (p.quantityType === 'cuttings' ? p.quantity : 0)) > 0 && p.quantityType !== 'cuttings' ? ' · ' + Number(p.remainingCuttings) + ' cuttings left' : ''}</p>
+                                <p class="text-xs font-semibold mt-1" style="color:#a63d65;">${quantitySummary}</p>
                                 ${p.multisow ? '<p class="plant-multisow-card-detail text-xs font-semibold mt-1" style="color:#526653;">' + Number(p.multisowPots || 0) + ' ' + (p.multisowContainerType === 'plugs' ? 'Plugs' : 'Pots') + ' · ' + Number(p.seedsPerPot || 0) + ' seeds per ' + (p.multisowContainerType === 'plugs' ? 'Plug' : 'Pot') + '</p>' : ''}
                             </div>
                             <div class="plant-feed-reminder-indicator ml-auto flex flex-col items-end justify-center gap-1 min-w-0 flex-shrink-0">
