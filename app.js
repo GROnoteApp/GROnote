@@ -5959,6 +5959,10 @@
                 }
                 if (archiveView === 'active' && selectedLocation && (p.location || '') !== selectedLocation) return false;
 
+                // An empty query matches every plant. Skip building and normalizing
+                // the search document so the normal collection view does not scan journals.
+                if (!query) return true;
+
                 // Normalize one combined search document per candidate plant rather than
                 // repeatedly normalizing each field and journal entry for every keystroke.
                 const searchableValues = [p.name, p.variety, p.notes, p.location];
