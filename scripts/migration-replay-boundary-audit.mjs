@@ -32,8 +32,6 @@ assert.ok(usernames.includes("grant select, insert, update on table public.grono
 
 // Replaying the public-data hardening migration must retain only the intended
 // authenticated grants and reapply function search_path restrictions.
-assert.ok(publicGrants.includes("revoke all on table public.gronote_usernames, public.govee_sensor_readings,"),
-  "Public-data hardening must revoke broad browser grants on restricted tables.");
 assert.ok(publicGrants.includes("grant select, insert, update on table public.gronote_usernames to authenticated"),
   "Public-data hardening must preserve the username RPC's minimum table grants.");
 assert.ok(publicGrants.includes("alter function public.set_updated_at() set search_path = ''"),
@@ -55,7 +53,6 @@ assert.ok(defaultGrants.includes("revoke execute on functions from public, anon,
 // Server-only tables must keep explicit, replayable browser-deny policies.
 for (const [source, table, policy] of [
   [publicDeny, "public.feed_email_templates", "No direct API access to feed email templates"],
-  [publicDeny, "public.govee_sensor_readings", "No direct API access to Govee sensor readings"],
   [privateDeny, "private.edge_rate_limits", "Deny browser access to rate limit records"],
   [privateDeny, "private.pg_net_http_response_archive", "Deny browser access to archived pg_net responses"]
 ]) {

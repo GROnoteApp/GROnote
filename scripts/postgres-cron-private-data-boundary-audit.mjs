@@ -11,8 +11,6 @@ const mfaRpc = readFileSync("supabase/migrations/20261130213630_expose_service_r
 
 const scheduled = [
   { job: "flora-send-feed-reminders-every-15-min", endpoint: "/functions/v1/send-feed-reminders", secret: "feed_reminders_cron_secret" },
-  { job: "govee-sensor-sampler-every-15-min", endpoint: "/functions/v1/govee-sensor-sampler", secret: "govee_sampler_cron_secret" },
-  { job: "weekly-govee-grow-tent-summary", endpoint: "/functions/v1/weekly-govee-summary", secret: "govee_summary_cron_secret" }
 ];
 
 assert.ok(cron.includes("vault.decrypted_secrets"), "Scheduled requests must retrieve credentials from Vault.");

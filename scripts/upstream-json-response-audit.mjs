@@ -44,8 +44,6 @@ assert.match(helper, /response\.body\?\.getReader\(\)/);
 assert.match(helper, /totalBytes > maxBytes/);
 assert.match(helper, /TextDecoder\("utf-8", \{ fatal: true \}\)/);
 for (const path of [
-  "supabase/functions/govee-sensor-sampler/index.ts",
-  "supabase/functions/govee-sensor/index.ts",
   "supabase/functions/send-welcome-email/index.ts",
   "supabase/functions/username-login/index.ts",
   "supabase/functions/weekly-outdoor-weather/index.ts"

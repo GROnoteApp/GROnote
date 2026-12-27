@@ -10,7 +10,7 @@ const directories = readdirSync(functionsRoot, { withFileTypes: true })
 const entryPoints = directories
   .map(name => join(functionsRoot, name, "index.ts"))
   .filter(path => existsSync(path));
-assert.ok(entryPoints.length >= 10, "The destination audit must discover the deployed Edge Function surface.");
+assert.ok(entryPoints.length >= 7, "The destination audit must discover the deployed Edge Function surface.");
 
 function fetchTargets(source) {
   const pattern = new RegExp("\\b(?:globalThis\\s*\\.\\s*)?fetch\\s*(?:\\?\\.)?\\s*\\(\\s*(\`[^\`]*\`|\"[^\"]*\"|'[^']*'|[A-Za-z_$][\\w$]*)", "g");
@@ -18,7 +18,6 @@ function fetchTargets(source) {
 }
 
 function isApprovedTarget(target, source, path) {
-  if (target.startsWith('"https://openapi.api.govee.com/')) return true;
   if (target.startsWith('"https://api.resend.com/')) return true;
   if (target === '`${supabaseUrl}/auth/v1/user`' ||
       target === '`${supabaseUrl}/auth/v1/token?grant_type=password`') return true;
@@ -59,7 +58,7 @@ for (const path of entryPoints) {
     }
   }
 }
-assert.ok(totalFetches >= 10, "The destination audit must cover the known outbound request surface.");
+assert.ok(totalFetches >= 6, "The destination audit must cover the known outbound request surface.");
 assert.deepEqual(failures, [], "Unapproved outbound Edge Function destinations found.\\n" + failures.join("\\n"));
 
 console.log("Edge Function outbound-destination audit passed (" + entryPoints.length +

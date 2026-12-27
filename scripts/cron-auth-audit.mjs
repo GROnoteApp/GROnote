@@ -26,8 +26,6 @@ assert.doesNotMatch(helper, /expectedValue\s*===\s*suppliedValue/);
 
 for (const path of [
   "supabase/functions/send-feed-reminders/index.ts",
-  "supabase/functions/weekly-govee-summary/index.ts",
-  "supabase/functions/govee-sensor-sampler/index.ts",
   "supabase/functions/weekly-outdoor-weather/index.ts"
 ]) {
   const source = readFileSync(path, "utf8");

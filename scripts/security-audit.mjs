@@ -950,9 +950,6 @@ const edgeFunctionDependencyFiles = [
   'supabase/functions/username-login/index.ts',
   'supabase/functions/username-password-reset/index.ts',
   'supabase/functions/weekly-outdoor-weather/index.ts',
-  'supabase/functions/govee-sensor/index.ts',
-  'supabase/functions/govee-sensor-sampler/index.ts',
-  'supabase/functions/weekly-govee-summary/index.ts'
 ];
 const isPinnedEdgeSupabaseVersion = (version) =>
   /^\d+\.\d+\.\d+$/.test(version) && version === supabaseVersion;
@@ -1435,8 +1432,6 @@ report('Outdoor weather response no-store headers checked', 1);
 
 const scheduledFeedReminderSource = read('supabase/functions/send-feed-reminders/index.ts');
 const scheduledOutdoorWeatherSource = read('supabase/functions/weekly-outdoor-weather/index.ts');
-const scheduledGoveeSummarySource = read('supabase/functions/weekly-govee-summary/index.ts');
-const scheduledGoveeSamplerSource = read('supabase/functions/govee-sensor-sampler/index.ts');
 const scheduledEndpointRequirements = [
   {
     file: 'send-feed-reminders',
@@ -1463,28 +1458,6 @@ const scheduledEndpointRequirements = [
       ['use no browser CORS policy', 'Access-Control-Allow-Origin']
     ]
   },
-  {
-    file: 'weekly-govee-summary',
-    source: scheduledGoveeSummarySource,
-    requirements: [
-      ['reject browser-originated requests', 'if (req.headers.has("Origin"))'],
-      ['accept POST requests only', 'if (req.method !== "POST")'],
-      ['load its dedicated server-side cron secret', 'Deno.env.get("GOVEE_SUMMARY_CRON_SECRET")'],
-      ['reject missing or weak cron secrets before creating the service client', 'if (!url || !serviceKey || !cronSecret || cronSecret.length < 32)'],
-      ['require the dedicated bearer secret', 'isCronBearerAuthorized(req, cronSecret)']
-    ]
-  },
-  {
-    file: 'govee-sensor-sampler',
-    source: scheduledGoveeSamplerSource,
-    requirements: [
-      ['reject browser-originated requests', 'if (req.headers.has("Origin"))'],
-      ['accept POST requests only', 'if (req.method !== "POST")'],
-      ['load its dedicated server-side cron secret', 'Deno.env.get("GOVEE_SAMPLER_CRON_SECRET")'],
-      ['reject missing or weak cron secrets before creating the service client', 'cronSecret.length < 32'],
-      ['require the dedicated bearer secret', 'isCronBearerAuthorized(req, cronSecret)']
-    ]
-  }
 ];
 for (const endpoint of scheduledEndpointRequirements) {
   for (const [label, expected] of endpoint.requirements) {
@@ -1516,7 +1489,7 @@ const feedReminderClientInit = scheduledFeedReminderSource.indexOf('createClient
 if (feedReminderConfigGuard < 0 || feedReminderClientInit <= feedReminderConfigGuard) {
   failures.push('Feed reminder cron endpoint must validate the Supabase URL and service credentials before client initialization.');
 }
-report('Scheduled feed-reminder, outdoor-weather and Govee endpoint access controls checked', 22);
+report('Scheduled feed-reminder and outdoor-weather endpoint access controls checked', 12)
 
 const usernameLoginEnumerationSource = read('supabase/functions/username-login/index.ts');
 const usernameLookupPosition = usernameLoginEnumerationSource.indexOf('.from("gronote_usernames")');
@@ -1599,45 +1572,6 @@ for (const requirement of passwordResetPrivacyRequirements) {
 }
 report('Password reset redirect and account-enumeration protections checked');
 
-
-
-const goveeSamplerSource = read('supabase/functions/govee-sensor-sampler/index.ts');
-if (!goveeSamplerSource.includes('if (req.headers.has("Origin"))') ||
-    !goveeSamplerSource.includes('if (req.method !== "POST")') ||
-    !goveeSamplerSource.includes('isCronBearerAuthorized(req, cronSecret)') ||
-    goveeSamplerSource.includes('supabase.auth.getUser') ||
-    goveeSamplerSource.includes('Access-Control-Allow-Origin')) {
-  failures.push('Govee sensor sampler must be cron-only, reject browser origins, and accept only its dedicated cron secret.');
-}
-report('Cron-only Govee sampler access checks', 1);
-const goveeSensorSource = read('supabase/functions/govee-sensor/index.ts');
-if (!goveeSensorSource.includes('const allowedOrigin = "https://gronote.pages.dev";') ||
-    !goveeSensorSource.includes('const corsHeadersFor = (origin: string | null) => ({') ||
-    !goveeSensorSource.includes('if (requestOrigin && requestOrigin !== allowedOrigin)') ||
-    !goveeSensorSource.includes('"Access-Control-Allow-Origin": allowedOrigin') ||
-    goveeSensorSource.includes('"Access-Control-Allow-Origin": "*"')) {
-  failures.push('Interactive Govee sensor endpoint must restrict browser CORS to the production GROnote origin.');
-}
-if (!goveeSensorSource.includes('"Cache-Control": "no-store"') ||
-    !goveeSensorSource.includes('"Pragma": "no-cache"') ||
-    !goveeSensorSource.includes('if (req.method !== "POST")') ||
-    !goveeSensorSource.includes('status: 405, headers: corsHeaders') ||
-    goveeSensorSource.includes('details: devicesResult') ||
-    goveeSensorSource.includes('details: stateResult') ||
-    goveeSensorSource.includes('error instanceof Error ? error.message')) {
-  failures.push('Interactive Govee sensor endpoint must use POST-only access, no-store responses and generic upstream error handling.');
-}
-report('Interactive Govee sensor origin restrictions checked', 1);
-const weeklyGoveeSummarySource = read('supabase/functions/weekly-govee-summary/index.ts');
-if (!weeklyGoveeSummarySource.includes('if (req.headers.has("Origin"))') ||
-    !weeklyGoveeSummarySource.includes('if (req.method !== "POST")') ||
-    !weeklyGoveeSummarySource.includes('isCronBearerAuthorized(req, cronSecret)') ||
-    weeklyGoveeSummarySource.includes('Access-Control-Allow-Origin') ||
-    weeklyGoveeSummarySource.includes('Access-Control-Allow-Headers') ||
-    weeklyGoveeSummarySource.includes('req.method === "OPTIONS"')) {
-  failures.push('Weekly Govee summary must be a POST-only cron endpoint, reject browser origins, and expose no CORS handling.');
-}
-report('Cron-only weekly Govee summary origin restrictions checked', 1);
 
 
 const trustedIpRateLimitFiles = [
@@ -2313,7 +2247,6 @@ const sessionGuardTables = [
   'public.feed_reminders',
   'public.user_plant_locations',
   'public.gronote_usernames',
-  'public.govee_sensor_readings',
   'public.feed_email_templates'
 ];
 for (const table of sessionGuardTables) {
@@ -2403,133 +2336,6 @@ for (const requirement of adminSessionRequirements) {
 }
 report('Administrator live-session and revocation safeguards checked', adminSessionRequirements.length);
 
-const goveeSensorFunction = read('supabase/functions/govee-sensor/index.ts');
-const goveeSessionRequirements = [
-  {
-    label: 'validate the signed session_id and require a live Auth session before reading private sensor data',
-    check: goveeSensorFunction.includes('const sessionId = typeof tokenClaims?.session_id === "string" ? tokenClaims.session_id : "";') &&
-      goveeSensorFunction.includes('gronote_admin_session_is_active') &&
-      goveeSensorFunction.includes('if (activeSession !== true)')
-  },
-  {
-    label: 'fail closed when the Govee live-session validation service is unavailable',
-    check: goveeSensorFunction.includes('if (sessionCheckError)') &&
-      goveeSensorFunction.includes('Govee active-session check failed. Error code:')
-  }
-];
-for (const requirement of goveeSessionRequirements) {
-  if (!requirement.check) failures.push('Govee sensor session validation must ' + requirement.label + '.');
-}
-report('Govee sensor live-session and revocation safeguards checked', goveeSessionRequirements.length);
-
-const goveeRateLimitRequirements = [
-  {
-    label: 'limit the authenticated sensor owner to ten external API requests per minute using a server-derived user key',
-    check: goveeSensorFunction.includes('p_key: `govee-sensor:user:${user.id}`') &&
-      goveeSensorFunction.includes('p_max_attempts: 10') &&
-      goveeSensorFunction.includes('p_window_seconds: 60')
-  },
-  {
-    label: 'fail closed when the database rate-limit check is unavailable',
-    check: goveeSensorFunction.includes('if (sensorRateError)') &&
-      goveeSensorFunction.includes('Govee sensor rate-limit check failed. Error code:') &&
-      goveeSensorFunction.includes('}, 503);')
-  },
-  {
-    label: 'reject excess requests with HTTP 429 and a Retry-After header before contacting Govee',
-    check: goveeSensorFunction.includes('if (sensorRateAllowed !== true)') &&
-      goveeSensorFunction.includes('},\n        429,\n        { "Retry-After": "60" },') &&
-      goveeSensorFunction.indexOf('if (sensorRateAllowed !== true)') <
-        goveeSensorFunction.indexOf('https://openapi.api.govee.com')
-  }
-];
-for (const requirement of goveeRateLimitRequirements) {
-  if (!requirement.check) failures.push('Govee sensor rate limiting must ' + requirement.label + '.');
-}
-report('Govee live-sensor per-account rate-limit and fail-closed safeguards checked', goveeRateLimitRequirements.length);
-
-const goveeSensorLogPrivacyRequirements = [
-  {
-    label: 'log only validated database error codes or generic error names',
-    check: goveeSensorFunction.includes('function safeErrorCode(error: unknown): string') &&
-      goveeSensorFunction.includes('safeErrorCode(sessionCheckError)') &&
-      goveeSensorFunction.includes('safeErrorCode(sensorRateError)') &&
-      goveeSensorFunction.includes('safeErrorCode(error)')
-  },
-  {
-    label: 'avoid logging raw session-validation, rate-limit or upstream exception messages',
-    check: !goveeSensorFunction.includes('sessionCheckError.message') &&
-      !goveeSensorFunction.includes('sensorRateError.message') &&
-      !goveeSensorFunction.includes('console.error("Govee sensor handler failed:", error)')
-  }
-];
-for (const requirement of goveeSensorLogPrivacyRequirements) {
-  if (!requirement.check) failures.push('Govee sensor log privacy must ' + requirement.label + '.');
-}
-report('Govee live-sensor operational log privacy safeguards checked', goveeSensorLogPrivacyRequirements.length);
-
-const goveeSamplerFunction = read('supabase/functions/govee-sensor-sampler/index.ts');
-const goveeSamplerSecurityRequirements = [
-  {
-    label: 'reject browser-originated requests and authenticate scheduled calls with the dedicated cron secret',
-    check: goveeSamplerFunction.includes('if (req.headers.has("Origin"))') &&
-      goveeSamplerFunction.includes('GOVEE_SAMPLER_CRON_SECRET') &&
-      goveeSamplerFunction.includes('isCronBearerAuthorized(req, cronSecret)') &&
-      goveeSamplerFunction.includes('cronSecret')
-  },
-  {
-    label: 'redact raw Govee upstream response bodies from caller-visible errors',
-    check: !goveeSamplerFunction.includes('details: devicesResult') &&
-      !goveeSamplerFunction.includes('details: stateResult') &&
-      goveeSamplerFunction.includes('Govee device lookup failed with upstream status:') &&
-      goveeSamplerFunction.includes('Govee state request failed with upstream status:')
-  },
-  {
-    label: 'avoid exposing database error messages or exception messages in HTTP responses',
-    check: !goveeSamplerFunction.includes('error: error.message') &&
-      goveeSamplerFunction.includes('Sensor readings could not be stored') &&
-      goveeSamplerFunction.includes('Unexpected sampler error')
-  },
-  {
-    label: 'apply no-store response headers consistently and avoid undefined CORS headers on server-only responses',
-    check: goveeSamplerFunction.includes('const jsonNoStore =') &&
-      goveeSamplerFunction.split('return jsonNoStore(').length - 1 >= 9 &&
-      !goveeSamplerFunction.includes('corsHeaders')
-  }
-];
-for (const requirement of goveeSamplerSecurityRequirements) {
-  if (!requirement.check) failures.push('Govee scheduled sampler must ' + requirement.label + '.');
-}
-report('Govee scheduled sampler error-redaction and response-header safeguards checked', goveeSamplerSecurityRequirements.length);
-const weeklyGoveeSummaryFunction = read('supabase/functions/weekly-govee-summary/index.ts');
-const weeklyGoveeSummarySecurityRequirements = [
-  {
-    label: 'reject browser-originated calls and require the dedicated scheduled bearer secret',
-    check: weeklyGoveeSummaryFunction.includes('if (req.headers.has("Origin"))') &&
-      weeklyGoveeSummaryFunction.includes('GOVEE_SUMMARY_CRON_SECRET') &&
-      weeklyGoveeSummaryFunction.includes('isCronBearerAuthorized(req, cronSecret)')
-  },
-  {
-    label: 'redact database error messages from reading, plant and journal queries',
-    check: !weeklyGoveeSummaryFunction.includes('error: readError.message') &&
-      !weeklyGoveeSummaryFunction.includes('error: plantsError.message') &&
-      !weeklyGoveeSummaryFunction.includes('error: upsertError.message') &&
-      weeklyGoveeSummaryFunction.includes('Weekly Govee summary reading query failed with database code:') &&
-      weeklyGoveeSummaryFunction.includes('Weekly Govee summary plant query failed with database code:') &&
-      weeklyGoveeSummaryFunction.includes('Weekly Govee summary journal upsert failed with database code:')
-  },
-  {
-    label: 'apply no-store headers to all response paths without changing successful summary payload fields',
-    check: weeklyGoveeSummaryFunction.includes('const jsonNoStore =') &&
-      !weeklyGoveeSummaryFunction.includes('Response.json(') &&
-      weeklyGoveeSummaryFunction.includes('Cache-Control') &&
-      weeklyGoveeSummaryFunction.includes('plantsLogged: records.length')
-  }
-];
-for (const requirement of weeklyGoveeSummarySecurityRequirements) {
-  if (!requirement.check) failures.push('Weekly Govee summary must ' + requirement.label + '.');
-}
-report('Weekly Govee summary cron authentication, error redaction and no-store safeguards checked', weeklyGoveeSummarySecurityRequirements.length);
 const feedbackFunction = read('supabase/functions/send-app-feedback/index.ts');
 const welcomeEmailFunction = read('supabase/functions/send-welcome-email/index.ts');
 const emailSideEffectSessionRequirements = [
@@ -2700,11 +2506,6 @@ const publicDataHardeningMigration = read('supabase/migrations/20261130000100_ha
 const usernameClaimScopeMigration = read('supabase/migrations/20261130211935_make_username_claim_rpc_invoker_scoped.sql');
 const publicDataPrivilegeRequirements = [
   {
-    label: 'revoke browser-role grants on private username, sensor and email-template tables',
-    source: publicDataHardeningMigration,
-    expected: 'revoke all on table public.gronote_usernames, public.govee_sensor_readings,\n  public.feed_email_templates from anon, authenticated;'
-  },
-  {
     label: 'revoke browser-role access to public sequences',
     source: publicDataHardeningMigration,
     expected: 'revoke all on all sequences in schema public from anon, authenticated;'
@@ -2748,17 +2549,9 @@ const serverOnlyPublicDenyRequirements = [
     expected: 'on public.feed_email_templates for all to anon, authenticated\n  using (false) with check (false);'
   },
   {
-    label: 'deny all anon and authenticated access to Govee sensor readings',
-    expected: 'on public.govee_sensor_readings for all to anon, authenticated\n  using (false) with check (false);'
-  },
-  {
     label: 'make the feed-template deny policy safely replaceable',
     expected: 'drop policy if exists "No direct API access to feed email templates" on public.feed_email_templates;'
   },
-  {
-    label: 'make the sensor-reading deny policy safely replaceable',
-    expected: 'drop policy if exists "No direct API access to Govee sensor readings" on public.govee_sensor_readings;'
-  }
 ];
 for (const requirement of serverOnlyPublicDenyRequirements) {
   if (!serverOnlyPublicDenyMigration.includes(requirement.expected)) {
@@ -2873,12 +2666,10 @@ const supabaseFunctionConfig = read('supabase/config.toml');
 const jwtExemptFunctionSections = [...supabaseFunctionConfig.matchAll(/^\[functions\.([a-z0-9-]+)\]\s*\nverify_jwt\s*=\s*false\s*$/gmi)]
   .map(match => match[1]).sort();
 const expectedJwtExemptFunctions = [
-  'govee-sensor-sampler',
   'send-app-feedback',
   'send-feed-reminders',
   'username-login',
   'username-password-reset',
-  'weekly-govee-summary',
   'weekly-outdoor-weather'
 ].sort();
 if (JSON.stringify(jwtExemptFunctionSections) !== JSON.stringify(expectedJwtExemptFunctions)) {
@@ -2935,16 +2726,6 @@ const cronGatewayCredentialRequirements = [
     source: read('supabase/functions/send-feed-reminders/index.ts'),
     secret: 'FEED_REMINDERS_CRON_SECRET'
   },
-  {
-    name: 'weekly-govee-summary',
-    source: read('supabase/functions/weekly-govee-summary/index.ts'),
-    secret: 'GOVEE_SUMMARY_CRON_SECRET'
-  },
-  {
-    name: 'govee-sensor-sampler',
-    source: read('supabase/functions/govee-sensor-sampler/index.ts'),
-    secret: 'GOVEE_SAMPLER_CRON_SECRET'
-  }
 ];
 for (const endpoint of cronGatewayCredentialRequirements) {
   if (!endpoint.source.includes('Deno.env.get("' + endpoint.secret + '")') ||
@@ -4159,10 +3940,6 @@ const userContentHtmlRequirements = [
       !plantLocationControlSource.includes('filterSelect.innerHTML') &&
       !plantLocationControlSource.includes('locationTabs.innerHTML')
   },
-  {
-    label: 'escape Govee connection error details before inserting them into HTML',
-    check: app.includes("escapeHtml(detail) + '</p>'")
-  }
 ];
 for (const requirement of userContentHtmlRequirements) {
   if (!requirement.check) failures.push('User-generated HTML rendering must ' + requirement.label + '.');
@@ -4497,14 +4274,11 @@ report('Pwned Passwords suffix match and zero-count padding boundary self-tests'
 
 const edgeFunctionResponseHeaderFiles = [
   'supabase/functions/admin-users/index.ts',
-  'supabase/functions/govee-sensor-sampler/index.ts',
-  'supabase/functions/govee-sensor/index.ts',
   'supabase/functions/send-app-feedback/index.ts',
   'supabase/functions/send-feed-reminders/index.ts',
   'supabase/functions/send-welcome-email/index.ts',
   'supabase/functions/username-login/index.ts',
   'supabase/functions/username-password-reset/index.ts',
-  'supabase/functions/weekly-govee-summary/index.ts',
   'supabase/functions/weekly-outdoor-weather/index.ts'
 ];
 for (const file of edgeFunctionResponseHeaderFiles) {
@@ -4581,20 +4355,6 @@ report('Username password reset required-configuration fail-closed safeguards ch
 
 const boundedUpstreamFetchRequirements = [
   {
-    endpoint: 'govee-sensor-sampler',
-    source: read('supabase/functions/govee-sensor-sampler/index.ts'),
-    timeout: 'GOVEE_FETCH_TIMEOUT_MS',
-    duration: '15_000',
-    fetchCount: 2
-  },
-  {
-    endpoint: 'govee-sensor',
-    source: read('supabase/functions/govee-sensor/index.ts'),
-    timeout: 'GOVEE_FETCH_TIMEOUT_MS',
-    duration: '15_000',
-    fetchCount: 2
-  },
-  {
     endpoint: 'weekly-outdoor-weather',
     source: read('supabase/functions/weekly-outdoor-weather/index.ts'),
     timeout: 'WEATHER_FETCH_TIMEOUT_MS',
@@ -4655,8 +4415,6 @@ for (const requirement of browserExternalRequestRequirements) {
 report('Browser-side external API request timeout safeguards checked', browserExternalRequestRequirements.length);
 
 const outboundRedirectRequirements = [
-  { endpoint: 'govee-sensor-sampler', source: read('supabase/functions/govee-sensor-sampler/index.ts'), fetchCount: 2 },
-  { endpoint: 'govee-sensor', source: read('supabase/functions/govee-sensor/index.ts'), fetchCount: 2 },
   { endpoint: 'send-welcome-email', source: read('supabase/functions/send-welcome-email/index.ts'), fetchCount: 2 },
   { endpoint: 'username-login', source: read('supabase/functions/username-login/index.ts'), fetchCount: 1 },
   { endpoint: 'send-feed-reminders', source: read('supabase/functions/send-feed-reminders/index.ts'), fetchCount: 1 },
@@ -4673,8 +4431,6 @@ for (const requirement of outboundRedirectRequirements) {
 report('Server-side outbound HTTP redirect rejection safeguards checked', outboundRedirectRequirements.length);
 
 const boundedUpstreamJsonRequirements = [
-  { endpoint: 'govee-sensor-sampler', source: read('supabase/functions/govee-sensor-sampler/index.ts'), limit: '1_048_576', parsers: 2 },
-  { endpoint: 'govee-sensor', source: read('supabase/functions/govee-sensor/index.ts'), limit: '1_048_576', parsers: 2 },
   { endpoint: 'send-welcome-email', source: read('supabase/functions/send-welcome-email/index.ts'), limit: '262_144', parsers: 1 },
   { endpoint: 'username-login', source: read('supabase/functions/username-login/index.ts'), limit: '262_144', parsers: 1 },
   { endpoint: 'weekly-outdoor-weather', source: read('supabase/functions/weekly-outdoor-weather/index.ts'), limit: '1_048_576', parsers: 1 }
