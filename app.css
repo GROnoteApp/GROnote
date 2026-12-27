@@ -814,7 +814,7 @@ textarea {
         button.bg-emerald-600, button[class~="bg-emerald-600"] {
             background-color: #31583b !important;
         }
-        button.hover\:bg-emerald-700:hover, button[class~=""]:hover {
+        button.hover\:bg-emerald-700:hover {
             background-color: #24462e !important;
         }
         input, select, textarea {
