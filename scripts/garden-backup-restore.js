@@ -393,6 +393,7 @@
             if (uploadError) throw new Error('Could not restore a journal photo: ' + (uploadError.message || 'Storage upload failed'));
             if (!currentAccount(userId, client)) throw new Error('The signed-in account changed during photo restore.');
             uploadedPaths.push(photo.storagePath);
+            if (!currentAccount(userId, client)) throw new Error('The signed-in account changed during photo restore.');
         }
     }
 
@@ -462,19 +463,23 @@
             }
             status('Restoring original photos…');
             await uploadPhotos(client, backup, userId, uploadedPaths);
+            if (!currentAccount(userId, client)) throw new Error('The signed-in account changed during restore.');
 
             status('Adding missing plants…');
             const plantRows = preview.newPlants.map(row => toAllowedPlant(row, userId));
             await insertBatches(client, 'plants', plantRows, insertedPlants, userId);
+            if (!currentAccount(userId, client)) throw new Error('The signed-in account changed during restore.');
 
             status('Adding missing journal entries…');
             const logRows = preview.newLogs.map(row => toAllowedLog(row, userId));
             await insertBatches(client, 'plant_logs', logRows, insertedLogs, userId);
+            if (!currentAccount(userId, client)) throw new Error('The signed-in account changed during restore.');
 
             status('Restoring feed reminders…');
             const email = String(currentUser?.email || '').trim().toLowerCase();
             const reminderRows = preview.newReminders.map(row => toAllowedReminder(row, userId, email));
             await insertBatches(client, 'feed_reminders', reminderRows, insertedReminders, userId);
+            if (!currentAccount(userId, client)) throw new Error('The signed-in account changed during restore.');
 
             if (backup.records.user_plant_locations.length) {
                 status('Merging growing locations…');
