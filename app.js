@@ -8439,9 +8439,7 @@
             document.getElementById('journal-name').textContent = p.name;
 
             document.getElementById('journal-variety').textContent = p.variety || 'Standard Variety';
-            const journalFeedReminder = (Array.isArray(p.logs) ? p.logs : [])
-                .filter(log => log.type === 'Feed' && log.feedReminderDate)
-                .sort((a, b) => String(a.feedReminderDate).localeCompare(String(b.feedReminderDate)))[0];
+            const journalFeedReminder = getEarliestFeedReminderLog(p);
             const journalFeedReminderPill = document.getElementById('journal-feed-reminder');
             const journalFeedReminderLabel = document.getElementById('journal-feed-reminder-label');
             if (journalFeedReminderPill && journalFeedReminderLabel) {

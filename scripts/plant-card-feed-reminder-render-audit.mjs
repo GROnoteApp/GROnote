@@ -17,8 +17,16 @@ const helper = app.slice(helperStart, popupStart);
 assert.ok(helper.includes("log.type !== 'Feed' || !log.feedReminderDate"), 'The shared lookup must consider only dated Feed entries.');
 assert.ok(helper.includes('candidateDate.localeCompare(earliestDate) < 0'), 'The shared lookup must preserve locale-aware earliest-date selection.');
 assert.ok(!helper.includes('.sort(') && !helper.includes('.filter('), 'The shared lookup must select the earliest entry in a single pass.');
-assert.equal((app.match(/getEarliestFeedReminderLog\(plant\)/g) || []).length, 3, 'Both reminder displays must use the shared lookup, plus its declaration.');
+assert.equal((app.match(/getEarliestFeedReminderLog\((?:plant|p)\)/g) || []).length, 4, 'Plant cards, the overdue popup and the journal modal must use the shared lookup, plus its declaration.');
 assert.ok(!cache.includes('.filter(') && !cache.includes('.sort('), 'The cache must not allocate filtered or sorted reminder arrays.');
+const journalStart = app.indexOf('function openJournalModal(id)');
+const journalReminderStart = app.indexOf('const journalFeedReminder =', journalStart);
+const journalReminderEnd = app.indexOf(';', journalReminderStart);
+assert.ok(journalStart >= 0 && journalReminderStart > journalStart && journalReminderEnd > journalReminderStart, 'The journal modal must prepare its reminder label.');
+const journalReminderSource = app.slice(journalReminderStart, journalReminderEnd + 1);
+assert.ok(journalReminderSource.includes('getEarliestFeedReminderLog(p)'), 'The journal modal must use the shared earliest-feed lookup.');
+assert.ok(!journalReminderSource.includes('.filter(') && !journalReminderSource.includes('.sort('), 'The journal modal must not allocate and sort a filtered reminder array.');
+
 assert.ok(cache.includes("toLocaleDateString('en-GB'"), 'Reminder dates must retain the existing UK display format.');
 assert.ok(cache.includes("'Feed overdue'") && cache.includes("'Feed due today'"), 'Overdue and due-today labels must remain distinct.');
 assert.ok(cache.includes('reminderDay.getTime() > feedReminderToday.getTime()'), 'Future reminders must remain hidden from plant cards.');
