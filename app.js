@@ -5850,7 +5850,7 @@
             // without adding a tutorial or changing the main navigation.
             const journalTip = document.getElementById('plants-journal-tip');
             if (journalTip) {
-                const tipDismissed = getFloraAccountItem('flora_plants_journal_tip_dismissed') === 'true';
+                const tipDismissed = getFloraAccountItem('flora_plants_journal_tip_v2_dismissed') === 'true';
                 const hasActivePlants = plants.some(plant => !plant.archivedAt);
                 journalTip.classList.toggle('hidden', archiveView !== 'active' || !hasActivePlants || tipDismissed);
                 if (journalTip.dataset.dismissBound !== 'true') {
@@ -5858,7 +5858,7 @@
                     journalTip.addEventListener('click', event => {
                         const dismissButton = event.target.closest('[data-dismiss-plants-journal-tip]');
                         if (!dismissButton) return;
-                        setFloraAccountItem('flora_plants_journal_tip_dismissed', 'true');
+                        setFloraAccountItem('flora_plants_journal_tip_v2_dismissed', 'true');
                         journalTip.classList.add('hidden');
                     });
                 }
