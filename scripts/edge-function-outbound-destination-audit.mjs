@@ -18,7 +18,6 @@ function fetchTargets(source) {
 }
 
 function isApprovedTarget(target, source, path) {
-  if (target.startsWith('"https://openapi.api.govee.com/')) return true;
   if (target.startsWith('"https://api.resend.com/')) return true;
   if (target === '`${supabaseUrl}/auth/v1/user`' ||
       target === '`${supabaseUrl}/auth/v1/token?grant_type=password`') return true;
