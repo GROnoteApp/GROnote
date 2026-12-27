@@ -61,6 +61,7 @@ const audits = [
   "scripts/admin-user-list-dom-render-audit.mjs",
   "scripts/growing-location-settings-dom-audit.mjs",
   "scripts/compost-year-filter-dom-audit.mjs",
+  "scripts/compost-feed-reminder-deactivation-audit.mjs",
   "scripts/personal-plant-library-dom-render-audit.mjs",
   "scripts/journal-photo-preview-dom-audit.mjs",
   "scripts/multisow-container-dom-render-audit.mjs",
