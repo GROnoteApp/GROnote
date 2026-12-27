@@ -6041,7 +6041,7 @@
             const cardMarkup = (p, groupLocation, forceListView = false) => {
                 const plantPhotoUrl = safePlantPhotoUrl(p.customIconUrl);
                 const svgMarkup = plantPhotoUrl
-                    ? '<img src="' + escapeHtml(plantPhotoUrl) + '" data-plant-id="' + escapeHtml(p.id) + '" data-plant-photo-fallback="true" alt="' + escapeHtml(p.name) + ' plant photo" style="display:block;width:100%;height:100%;object-fit:cover;border:0;box-shadow:none;" class="rounded-xl">'
+                    ? '<img src="' + escapeHtml(plantPhotoUrl) + '" data-plant-id="' + escapeHtml(p.id) + '" data-plant-photo-fallback="true" loading="lazy" decoding="async" width="64" height="64" alt="' + escapeHtml(p.name) + ' plant photo" style="display:block;width:100%;height:100%;object-fit:cover;border:0;box-shadow:none;" class="rounded-xl">'
                     : '<div class="w-full h-full flex items-center justify-center text-slate-300"><img src="./Leaf-Stamp-Logo-Dark-Green.png" alt="" aria-hidden="true" class="w-full h-full object-contain" /></div>';
                 // Use the actual rendered group heading as the key, so every card in a group gets the same details.
                 const plantLocation = (groupLocation || p.location || '').trim();
