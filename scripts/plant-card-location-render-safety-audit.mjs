@@ -41,12 +41,14 @@ for (const [label, requirement] of [
   ['view toggle accessible label', 'aria-label="\${escapeHtml(location)} plant view"'],
   ['equipment summary label', 'escapeHtml(item)'],
   ['equipment edit data attribute', "data-location=\"' + escapeHtml(location)"],
-  ['saved location description', 'escapeHtml(String(locationDetails[location])'],
+  ['saved location description', 'escapeHtml(String(locationDetailText)'],
   ['plant cards', 'cards.map(plant => cardMarkup(plant, location, !activeGrid))']
 ]) {
   assert.ok(locations.includes(requirement), 'Growing Location rendering must safely handle ' + label + '.');
 }
 assert.ok(!/\sonclick\s*=/i.test(locations), 'Growing Location controls must not use inline event handlers.');
+
+assert.ok(locations.includes('const locationDetailText = locationDetails[location];'), 'Saved location descriptions must be resolved once per group.');
 
 const delegationStart = app.indexOf('// Delegate Growing Locations controls and accept only currently configured locations.');
 const delegationEnd = app.indexOf('// Current outdoor conditions from Open-Meteo', delegationStart);
