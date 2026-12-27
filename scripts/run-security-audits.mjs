@@ -22,6 +22,7 @@ const audits = [
   "scripts/security-audit.mjs",
   "scripts/growth-log-html-escape-test.mjs",
   "scripts/journal-log-render-safety-audit.mjs",
+  "scripts/journal-log-format-once-audit.mjs",
   "scripts/journal-quick-entry-order-audit.mjs",
   "scripts/plant-search-journal-content-audit.mjs",
   "scripts/plant-search-no-results-audit.mjs",
