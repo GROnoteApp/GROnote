@@ -26,7 +26,8 @@ assert.doesNotMatch(helper, /expectedValue\s*===\s*suppliedValue/);
 
 for (const path of [
   "supabase/functions/send-feed-reminders/index.ts",
-  "supabase/functions/weekly-outdoor-weather/index.ts"
+  "supabase/functions/weekly-outdoor-weather/index.ts",
+  "supabase/functions/garden-backup/index.ts"
 ]) {
   const source = readFileSync(path, "utf8");
   assert.match(source, /isCronBearerAuthorized\(req, cronSecret\)/, path + " must use shared cron authentication");

@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const browserFunctions = new Set(["admin-users", "send-app-feedback", "send-welcome-email", "username-login", "username-password-reset"]);
-const serverOnlyFunctions = new Set(["send-feed-reminders", "weekly-outdoor-weather"]);
+const serverOnlyFunctions = new Set(["send-feed-reminders", "weekly-outdoor-weather", "garden-backup"]);
 const approvedOrigin = "https://gronote.pages.dev";
 
 function hasExactBrowserOrigin(source) {

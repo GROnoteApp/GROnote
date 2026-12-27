@@ -19,6 +19,11 @@ const policies = {
     "cronSecret.length < 32",
     "isCronBearerAuthorized(req, cronSecret)"
   ],
+  "garden-backup": [
+    'Deno.env.get("FLORA_CRON_SECRET")',
+    "cronSecret.length < 32",
+    "isCronBearerAuthorized(req, cronSecret)"
+  ],
   "username-login": [
     "consume_edge_rate_limit",
     "auth/v1/token?grant_type=password",

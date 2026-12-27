@@ -135,7 +135,7 @@ Deno.serve(async (req: Request) => {
 
       // Remove account-owned files using the Storage API (storage.objects is not a public table).
       let removedPhotos = 0;
-      for (const bucket of ["journal-photos", "FloraScan"]) {
+      for (const bucket of ["journal-photos", "FloraScan", "garden-backups"]) {
         const storage = admin.storage.from(bucket);
         const paths: string[] = [];
         let visitedFolders = 0;
@@ -182,7 +182,7 @@ Deno.serve(async (req: Request) => {
       }
 
       // Delete the account's rows explicitly, in dependency-safe order.
-      for (const table of ["feed_reminders", "plant_logs", "plants", "user_plant_locations", "gronote_usernames"]) {
+      for (const table of ["garden_backup_runs", "feed_reminders", "plant_logs", "plants", "user_plant_locations", "gronote_usernames"]) {
         const { error: deleteError } = await admin.from(table).delete().eq("user_id", targetId);
         if (deleteError) throw new Error("Could not remove account data from " + table + ": " + deleteError.message);
       }

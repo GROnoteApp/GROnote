@@ -15,7 +15,8 @@ const expectedGatewayJwtOptOuts = [
   "send-feed-reminders",
   "username-login",
   "username-password-reset",
-  "weekly-outdoor-weather"
+  "weekly-outdoor-weather",
+  "garden-backup"
 ].sort();
 
 function parseFunctionPolicies(source) {
