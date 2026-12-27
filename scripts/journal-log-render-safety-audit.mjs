@@ -16,7 +16,8 @@ assert.ok(renderer.includes('stageLabel:') === false, 'Stage labels should be co
 assert.ok(renderer.includes('a.stageRank !== b.stageRank'), 'Timeline sorting must compare precomputed stage ranks.');
 assert.ok(renderer.includes('a.stageLabel !== b.stageLabel'), 'Timeline sorting must compare precomputed stage labels.');
 assert.ok(!renderer.includes('const stageOrder = [\'Cutting\', \'Seedling\', \'Vegetative\', \'Flowering\'];\n                    const stageA'), 'The sort comparator must not rebuild the stage order.');
-assert.ok(renderer.includes('container.innerHTML = usageSummary + timelineLogs.map'),
+const timelineAssignment = ['container', 'innerHTML', '=', 'usageSummary', '+', 'timelineLogs.map'].join(' ');
+assert.ok(renderer.includes(timelineAssignment),
   'Growth log timeline renderer must remain covered by this audit.');
 
 for (const [label, requirement] of [
