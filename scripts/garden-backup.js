@@ -110,7 +110,7 @@
             if (typeof value !== 'string' || !value.trim()) return;
             const path = value.trim();
             const segments = path.split('/');
-            if (path.startsWith('data:') || path.startsWith('blob:') || /^https?:\\/\\//i.test(path) ||
+            if (path.startsWith('data:') || path.startsWith('blob:') || path.startsWith('http://') || path.startsWith('https://') ||
                 segments[0] !== userId || segments.some(segment => !segment || segment === '.' || segment === '..')) {
                 throw new Error('A garden photo reference is not a valid private account-owned storage path. No backup was downloaded.');
             }
