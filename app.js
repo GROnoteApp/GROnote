@@ -3775,6 +3775,8 @@
                 const svgMarkup = MONOCHROME_VEG_SVGS[item.key] || MONOCHROME_VEG_SVGS.cucumber;
                 return `
                     <button type="button" data-crop-icon-key="${escapeHtml(item.key)}"
+                        aria-label="${escapeHtml(item.label)}"
+                        aria-pressed="${isSelected ? 'true' : 'false'}"
                         title="${escapeHtml(item.label)}"
                         class="p-1.5 rounded-xl flex items-center justify-center aspect-square transition crop-badge-container ${isSelected ? 'ring-2 ring-emerald-500' : ''}">
                         <div class="w-8 h-8">${svgMarkup}</div>
