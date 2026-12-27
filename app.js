@@ -6216,6 +6216,9 @@
                 const locationEquipmentNames = savedEquipmentNames[location] && typeof savedEquipmentNames[location] === 'object'
                     ? savedEquipmentNames[location]
                     : {};
+                // Calculate the displayed plant quantity once per location group.
+                const plantCount = cards.reduce((total, plant) =>
+                    total + (plant.quantityType === 'plants' ? Math.max(0, Number(plant.quantity) || 0) : 0), 0);
                 const selectedEquipmentLabels = selectedLocationEquipment
                     .map(item => locationEquipmentNames[item] || item.split('::').slice(1).join('::'))
                     .filter(label => Boolean(label) && String(label).trim().toLowerCase() !== 'thermometer')
@@ -6226,7 +6229,7 @@
                         <div class="location-group-toolbar flex items-center justify-between gap-2 mb-3">
                             <div class="location-group-heading min-w-0 flex flex-1 items-center gap-2">
                                 <h3 class="text-base sm:text-lg font-bold text-emerald-800 dark:text-emerald-300 min-w-0 break-words">${escapeHtml(location)}</h3>
-                                <span class="location-group-count flex-shrink-0 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">(${cards.reduce((total, plant) => total + (plant.quantityType === 'plants' ? Math.max(0, Number(plant.quantity) || 0) : 0), 0)} ${cards.reduce((total, plant) => total + (plant.quantityType === 'plants' ? Math.max(0, Number(plant.quantity) || 0) : 0), 0) === 1 ? 'plant' : 'plants'})</span>
+                                <span class="location-group-count flex-shrink-0 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">(${plantCount} ${plantCount === 1 ? 'plant' : 'plants'})</span>
                                 ${locationHeaderWeatherVisible && isOutdoor && locationDetailsVisibility[location] === true ? '<span id="outdoor-weather-' + locationIndex + '" data-location="' + escapeHtml(location) + '" class="text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap" aria-live="polite">Loading postcode weather…</span>' : ''}
                             </div>
                             <div class="location-group-actions flex flex-shrink-0 items-center gap-1.5">
