@@ -457,7 +457,7 @@
         let localBefore = null;
 
         try {
-            if (preview.newReminders.length && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(currentUser?.email || '').trim())) {
+            if (preview.newReminders.length && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(currentUser?.email || '').trim())) {
                 throw new Error('Your account needs a valid email address before feed reminders can be restored. No garden records were changed.');
             }
             status('Restoring original photos…');
