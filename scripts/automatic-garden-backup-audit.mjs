@@ -28,8 +28,8 @@ const checks = [
   ["limit browser access to the gardener's own backup status fields", migration.includes("private.gronote_session_security_ok()") && migration.includes("(select auth.uid()) = user_id") && migration.includes("grant select (id, user_id, created_at, completed_at, status, record_counts, photo_count, total_bytes, error_code)")],
   ["schedule a nightly UTC run using only Vault secret references", migration.includes("'45 3 * * *'") && migration.includes("flora_supabase_url") && migration.includes("flora_cron_secret") && !/Bearer\s+[A-Za-z0-9._-]{32,}/.test(migration)],
   ["remove backup objects and metadata before administrator account deletion", admin.includes('"garden-backups"') && admin.includes('"garden_backup_runs"')],
-  ["show automatic backup status and retention in normal Settings", ui.includes("gr-garden-auto-backup-status") && ui.includes("gr-garden-auto-backup-refresh") && ui.includes("7 daily, 4 weekly and 3 monthly restore points")],
-  ["refresh the app script and service-worker cache", html.includes("./scripts/garden-backup.js?v=20261227-4") && worker.includes("'./scripts/garden-backup.js?v=20261227-4'") && worker.includes("gronote-shell-v157")],
+  ["show automatic backup status and retention in normal Settings", ui.includes("gr-garden-auto-backup-status") && ui.includes("gr-garden-auto-backup-refresh") && ui.includes("7 daily, 4 weekly and 3 monthly backup snapshots")],
+  ["refresh the app script and service-worker cache", html.includes("./scripts/garden-backup.js?v=20261227-4") && worker.includes("'./scripts/garden-backup.js?v=20261227-4'") && worker.includes("gronote-shell-v158")],
   ["run this audit as part of the grouped security suite", runner.includes('"scripts/automatic-garden-backup-audit.mjs"')]
 ];
 
