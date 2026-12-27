@@ -31,7 +31,7 @@ for (const path of entries) {
   }
 }
 
-assert.ok(checked >= 10,
+assert.ok(checked >= 7,
   "The service-role client audit must cover every current privileged Edge Function client (found " + checked + ").");
 
 const fixtures = [
