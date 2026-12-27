@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gronote-shell-v159';
+const CACHE_NAME = 'gronote-shell-v160';
 const APP_SHELL_FETCH_TIMEOUT_MS = 10_000;
 const APP_SHELL = [
     './',
