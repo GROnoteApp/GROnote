@@ -5962,9 +5962,32 @@
                 const emptyText = emptyEl.querySelector('p');
                 const emptyAction = emptyEl.querySelector('button');
                 const emptyIcon = emptyEl.querySelector('img');
+                const previousClearSearch = emptyEl.querySelector('[data-clear-plant-search]');
+                if (previousClearSearch) previousClearSearch.remove();
                 if (emptyIcon) {
                     emptyIcon.src = './Leaf%20Stamp%20Logo%20green.png';
                     emptyIcon.className = 'w-[100px] h-[100px] object-contain';
+                }
+                if (rawQuery.trim()) {
+                    if (emptyTitle) emptyTitle.textContent = 'No matching plants found';
+                    if (emptyText) emptyText.textContent = 'Try a different search, or clear your search to see all plants again.';
+                    if (emptyAction) emptyAction.style.display = 'none';
+                    const clearSearchButton = document.createElement('button');
+                    clearSearchButton.type = 'button';
+                    clearSearchButton.dataset.clearPlantSearch = 'true';
+                    clearSearchButton.className = 'mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold text-white';
+                    clearSearchButton.style.backgroundColor = '#294b34';
+                    clearSearchButton.textContent = 'Clear search';
+                    clearSearchButton.setAttribute('aria-label', 'Clear plant search');
+                    clearSearchButton.addEventListener('click', () => {
+                        const searchInput = document.getElementById('plant-search');
+                        if (!searchInput) return;
+                        searchInput.value = '';
+                        searchInput.focus();
+                        renderPlants();
+                    });
+                    emptyEl.appendChild(clearSearchButton);
+                    return;
                 }
                 if (emptyTitle) emptyTitle.textContent = archiveView === 'archived' ? 'No plants here yet.' : 'No plants added yet';
                 if (emptyText) emptyText.textContent = archiveView === 'archived' ? 'Plants you have finished with can be stored here and kept for future reference.' : 'This location is ready to grow. Add your first plant here to start tracking its progress.';
