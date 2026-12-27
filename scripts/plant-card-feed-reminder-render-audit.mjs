@@ -17,7 +17,7 @@ const helper = app.slice(helperStart, popupStart);
 assert.ok(helper.includes("log.type !== 'Feed' || !log.feedReminderDate"), 'The shared lookup must consider only dated Feed entries.');
 assert.ok(helper.includes('candidateDate.localeCompare(earliestDate) < 0'), 'The shared lookup must preserve locale-aware earliest-date selection.');
 assert.ok(!helper.includes('.sort(') && !helper.includes('.filter('), 'The shared lookup must select the earliest entry in a single pass.');
-assert.equal((app.match(/getEarliestFeedReminderLog\(plant\)/g) || []).length, 4, 'Plant cards, the overdue popup and the journal modal must use the shared lookup, plus its declaration.');
+assert.equal((app.match(/getEarliestFeedReminderLog\((?:plant|p)\)/g) || []).length, 4, 'Plant cards, the overdue popup and the journal modal must use the shared lookup, plus its declaration.');
 assert.ok(!cache.includes('.filter(') && !cache.includes('.sort('), 'The cache must not allocate filtered or sorted reminder arrays.');
 const journalStart = app.indexOf('function openJournalModal(id)');
 const journalReminderStart = app.indexOf('const journalFeedReminder =', journalStart);
