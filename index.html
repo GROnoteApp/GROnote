@@ -1806,7 +1806,7 @@
                 <button type="button" data-ui-action="close-plant-modal" class="w-9 h-9 flex items-center justify-center rounded-full bg-[#e4eadf]  text-[#31583b] transition" aria-label="Close plant form"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form id="plant-form" data-ui-submit="plant-form" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto custom-scrollbar">
-                <h3 id="modal-title" class="hidden">Add New Plant</h3>
+                <div class="pr-10 space-y-1"><h3 id="modal-title" class="text-lg font-semibold text-[#294b34]">Add New Plant</h3><p class="text-sm text-slate-500">Start with the plant name. You can add growing details now or come back to them later.</p></div>
                 <input type="hidden" id="edit-plant-id">
                 <input type="hidden" id="plant-nfc-pending-id">
                 <input type="hidden" id="plant-qr-pending-value">
@@ -1828,6 +1828,25 @@
                     </div>
                 </div>
 
+                <div id="plant-qr-link-section" class="p-4 rounded-xl space-y-3 bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
+                    <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-qrcode"></i><span>LINK A QR CODE</span></div>
+                    <p class="text-xs font-normal" style="color:#203b29 !important; opacity:1 !important; font-weight:400 !important;">Scan here to assign its unique ID to this new plant.</p>
+                    <button type="button" data-gr-qr-action="start-link-scan" class="w-full rounded-xl bg-emerald-600  text-white py-2.5 text-sm font-semibold transition"><i class="fa-solid fa-camera mr-1"></i> Scan QR Code</button>
+                    <p id="plant-qr-link-status" class="text-xs text-emerald-700 dark:text-emerald-300" role="status" aria-live="polite">No QR code linked yet.</p>
+                </div>
+
+                <div id="plant-nfc-section" class="p-4 bg-slate-100 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+                    <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="NFC logo" class="inline-block w-4 h-4 object-contain inline-flex items-center justify-center" style="filter: brightness(0) saturate(100%) invert(24%) sepia(13%) saturate(1115%) hue-rotate(79deg) brightness(93%) contrast(89%);" /><span style="color:#203b29 !important;">Plant NFC Tag</span></div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">For a new plant, write the tag here first, then select Save Plant. The tag will open this plant's journal after it has been saved.</p>
+                    <input type="hidden" id="form-color-hex" value="#16a34a">
+                    <button type="button" data-gr-qr-action="write-nfc-tag" class="w-full rounded-xl bg-emerald-600  text-white py-2.5 text-sm font-semibold"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="NFC logo" class="inline-block w-4 h-4 mr-2 object-contain align-middle inline-flex items-center justify-center" style="filter: brightness(0) invert(1);" />Write NFC Tag</button>
+                    <p id="plant-nfc-status" class="text-xs text-slate-500" role="status">Use a compatible Android phone with NFC enabled.</p>
+                </div>
+
+
+                <details id="plant-advanced-details" class="rounded-xl border border-[#dce5d9] bg-[#fbfcf9]">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-[#294b34]"><span>Growing details <span class="font-normal text-slate-500">(optional)</span><span class="mt-0.5 block text-xs font-normal text-slate-500">Quantity, planting date, location, medium and setup</span></span><i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i></summary>
+                    <div class="space-y-4 border-t border-[#e5ebe2] p-4">
                 <!-- Black & White Vegetable SVG Icon Selection Library -->
                 <div>
                     <div id="icon-picker-grid" class="grid grid-cols-6 sm:grid-cols-8 gap-1.5 p-2 bg-slate-100 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -1836,25 +1855,10 @@
 
                 </div>
 
-                <div id="plant-qr-link-section" class="p-4 rounded-xl space-y-3 bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
-                    <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-qrcode"></i><span>LINK A QR CODE</span></div>
-                    <p class="text-xs font-normal" style="color:#203b29 !important; opacity:1 !important; font-weight:400 !important;">Scan here to assign its unique ID to this new plant.</p>
-                    <button type="button" data-gr-qr-action="start-link-scan" class="w-full rounded-xl bg-emerald-600  text-white py-2.5 text-sm font-semibold transition"><i class="fa-solid fa-camera mr-1"></i> Scan QR Code</button>
-                    <p id="plant-qr-link-status" class="text-xs text-emerald-700 dark:text-emerald-300" role="status" aria-live="polite">No QR code linked yet.</p>
-                </div>
-
-                <div id="plant-nfc-section"                <div id="plant-nfc-section" class="p-4 bg-slate-100 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-                    <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="NFC logo" class="inline-block w-4 h-4 object-contain inline-flex items-center justify-center" style="filter: brightness(0) saturate(100%) invert(24%) sepia(13%) saturate(1115%) hue-rotate(79deg) brightness(93%) contrast(89%);" /><span style="color:#203b29 !important;">Plant NFC Tag</span></div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">For a new plant, write the tag here first, then select Save Plant. The tag will open this plant's journal after it has been saved.</p>
-                    <input type="hidden" id="form-color-hex" value="#16a34a">
-                    <button type="button" data-gr-qr-action="write-nfc-tag" class="w-full rounded-xl bg-emerald-600  text-white py-2.5 text-sm font-semibold"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/NFC_logo.svg" alt="NFC logo" class="inline-block w-4 h-4 mr-2 object-contain align-middle inline-flex items-center justify-center" style="filter: brightness(0) invert(1);" />Write NFC Tag</button>
-                    <p id="plant-nfc-status" class="text-xs text-slate-500" role="status">Use a compatible Android phone with NFC enabled.</p>
-                </div>
-
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400" for="plant-quantity">Quantity / total seeds sown</label>
-                        <input type="number" id="plant-quantity" min="1" step="1" value="1" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 10">
+                        <input type="number" id="plant-quantity" min="1" step="1" value="1" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 10">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400" for="plant-quantity-type">Quantity type</label>
@@ -1880,11 +1884,11 @@
                                 </div>
                                 <div>
                                     <label id="plant-multisow-count-label" class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400" for="plant-multisow-pots">Number of Pots</label>
-                                    <input type="number" id="plant-multisow-pots" min="1" step="1" value="1" required inputmode="numeric" data-ui-change-action="update-multisow-total" data-ui-input-action="update-multisow-total" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 6">
+                                    <input type="number" id="plant-multisow-pots" min="1" step="1" value="1" inputmode="numeric" data-ui-change-action="update-multisow-total" data-ui-input-action="update-multisow-total" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 6">
                                 </div>
                                 <div>
                                     <label id="plant-multisow-seeds-label" class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400" for="plant-multisow-seeds-per-pot">Seeds per Pot</label>
-                                    <input type="number" id="plant-multisow-seeds-per-pot" min="1" step="1" value="2" required inputmode="numeric" data-ui-change-action="update-multisow-total" data-ui-input-action="update-multisow-total" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 4">
+                                    <input type="number" id="plant-multisow-seeds-per-pot" min="1" step="1" value="2" inputmode="numeric" data-ui-change-action="update-multisow-total" data-ui-input-action="update-multisow-total" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 4">
                                 </div>
                             </div>
                             <p id="plant-multisow-help" class="text-[11px] text-[#718071] mt-1">Total seeds sown is calculated automatically: number of Pots × seeds per Pot.</p>
@@ -2052,6 +2056,8 @@
                 </div>
 
                 <textarea id="plant-notes" class="hidden" aria-hidden="true"></textarea>
+                    </div>
+                </details>
 
                 <div class="flex justify-end space-x-3 pt-2">
                     <button type="button" data-ui-action="close-plant-modal" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400  dark: transition">Cancel</button>
@@ -4930,4 +4936,50 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[data-auth-a
         background-color: transparent !important;
         background-image: none !important;
     }
+</style>
+
+
+<style id="gronote-mobile-add-plant-modal-layout">
+/* Keep the Add Plant form fully usable on narrow and short mobile screens.
+   The desktop modal retains its existing centred layout. */
+@media screen and (max-width: 640px) {
+    #plant-modal {
+        align-items: flex-start !important;
+        justify-content: center !important;
+        box-sizing: border-box !important;
+        padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px)) !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+    #plant-modal > div {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        max-width: 32rem !important;
+        max-height: calc(100vh - 24px) !important;
+        min-height: 0 !important;
+        margin: 0 auto !important;
+        flex: 0 0 auto !important;
+    }
+    #plant-modal > div > #plant-form {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        flex: 1 1 auto !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        padding: 16px !important;
+        padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+}
+@supports (height: 100dvh) {
+    @media screen and (max-width: 640px) {
+        #plant-modal > div {
+            max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+        }
+    }
+}
 </style>
