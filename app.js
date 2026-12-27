@@ -6133,7 +6133,6 @@
                             <div class="location-group-heading min-w-0 flex flex-1 items-center gap-2">
                                 <h3 class="text-base sm:text-lg font-bold text-emerald-800 dark:text-emerald-300 min-w-0 break-words">${escapeHtml(location)}</h3>
                                 <span class="location-group-count flex-shrink-0 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">(${cards.reduce((total, plant) => total + (plant.quantityType === 'plants' ? Math.max(0, Number(plant.quantity) || 0) : 0), 0)} ${cards.reduce((total, plant) => total + (plant.quantityType === 'plants' ? Math.max(0, Number(plant.quantity) || 0) : 0), 0) === 1 ? 'plant' : 'plants'})</span>
-                                ${locationHeaderWeatherVisible && location === 'Grow Tent' && isGoveeAccount() && locationDetailsVisibility[location] === true ? '<span id="govee-inline-readings" class="text-xs text-slate-600 whitespace-nowrap">Loading sensor…</span>' : ''}
                                 ${locationHeaderWeatherVisible && isOutdoor && locationDetailsVisibility[location] === true ? '<span id="outdoor-weather-' + locationIndex + '" data-location="' + escapeHtml(location) + '" class="text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap" aria-live="polite">Loading postcode weather…</span>' : ''}
                             </div>
                             <div class="location-group-actions flex flex-shrink-0 items-center gap-1.5">
@@ -6152,7 +6151,6 @@
                         <div class="location-group-plants grid grid-cols-1 ${activeGrid ? 'md:grid-cols-2' : 'is-list-view'} gap-3 sm:gap-4">${cards.map(plant => cardMarkup(plant, location)).join('')}</div>
                     </section>`;
             }).join('');
-            if (orderedLocations.includes('Grow Tent')) loadGoveeReading();
             if (orderedLocations.some(location => locationTypes[location] === 'outdoor')) loadOutdoorWeather();
         }
 
@@ -6335,56 +6333,6 @@
             return weeklyOutdoorSummaryRequest;
         }
 
-        // Govee H5179 live readings for the Grow Tent location.
-        // The physical Govee sensor belongs exclusively to this GROnote account.
-        function isGoveeAccount() {
-            return String(currentUser?.email || '').trim().toLowerCase() === 'markriches.mail@gmail.com';
-        }
-
-        let goveeReadingCache = null;
-        let goveeReadingFetchedAt = 0;
-        let goveeReadingRequest = null;
-
-        async function loadGoveeReading(force = false) {
-            const panel = document.getElementById('govee-inline-readings');
-            if (!panel) return;
-            if (!isGoveeAccount()) { panel.textContent = ''; return; }
-            if (!force && goveeReadingCache && Date.now() - goveeReadingFetchedAt < 3 * 60 * 1000) { showGoveeReading(goveeReadingCache); return; }
-            if (!supabaseClient || !currentUser) { panel.innerHTML = '<p class="text-xs text-slate-500">Sign in to your GROnote cloud account to view live Govee readings.</p>'; return; }
-            if (goveeReadingRequest) return goveeReadingRequest;
-            panel.innerHTML = '<p class="text-xs text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Connecting to Govee…</p>';
-            goveeReadingRequest = (async () => {
-                const result = await supabaseClient.functions.invoke('govee-sensor');
-                if (result.error) throw result.error;
-                if (!result.data || result.data.error) throw new Error(result.data?.error || 'No sensor data was returned.');
-                goveeReadingCache = result.data; goveeReadingFetchedAt = Date.now(); showGoveeReading(result.data);
-            })();
-            try { await goveeReadingRequest; } catch (error) {
-                console.error('Govee sensor request failed:');
-                let detail = error.message || 'Please try again.';
-                // Supabase wraps non-2xx Edge Function responses; read its response body for the real cause.
-                try {
-                    if (error.context && typeof error.context.clone === 'function') {
-                        const responseBody = await error.context.clone().json();
-                        if (responseBody && responseBody.error) {
-                            detail = responseBody.error + (responseBody.details ? ': ' + JSON.stringify(responseBody.details) : '');
-                        } else if (responseBody) {
-                            detail = JSON.stringify(responseBody);
-                        }
-                    }
-                } catch (_) {}
-                const currentPanel = document.getElementById('govee-inline-readings');
-                if (currentPanel) currentPanel.innerHTML = '<p class="text-xs text-rose-700">Govee connection: ' + escapeHtml(detail) + '</p>';
-            } finally { goveeReadingRequest = null; }
-        }
-
-        function showGoveeReading(data) {
-            const panel = document.getElementById('govee-inline-readings'); if (!panel) return;
-            const t = typeof data.temperature === 'number' ? data.temperature.toFixed(1) + ' °C' : '—';
-            const h = typeof data.humidity === 'number' ? data.humidity.toFixed(1) + ' %' : '—';
-            const updated = data.updatedAt ? new Date(data.updatedAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : 'just now';
-            panel.textContent = t + '     ' + h;
-        }
         function toggleMultisowFields() {
             const checkbox = document.getElementById('plant-multisow');
             const details = document.getElementById('plant-multisow-details');
