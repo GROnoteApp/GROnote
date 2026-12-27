@@ -9120,6 +9120,13 @@
                 })
                 // Hide journal entries dated before this plant was added to GROnote.
                 .filter(({ sortDate }) => addedAtSortDate === null || sortDate === null || sortDate >= addedAtSortDate)
+                // Format each visible entry once. The formatter escapes user text and
+                // applies trusted nutrient-brand emphasis, so repeating it in the
+                // template needlessly repeats the full brand-library scan.
+                .map(entry => ({
+                    ...entry,
+                    formattedText: formatGrowthLogText(entry.log.text, entry.log.type)
+                }))
                 .sort((a, b) => {
                     if (a.stageRank !== b.stageRank) return a.stageRank - b.stageRank;
                     if (a.stageLabel !== b.stageLabel) return a.stageLabel.localeCompare(b.stageLabel);
@@ -9127,7 +9134,7 @@
                     if (a.sortDate !== null && b.sortDate === null) return -1;
                     return (b.sortDate ?? 0) - (a.sortDate ?? 0) || a.originalIndex - b.originalIndex;
                 });
-            container.innerHTML = usageSummary + timelineLogs.map(({ log, originalIndex, stageLabel }, timelineIndex) => `
+            container.innerHTML = usageSummary + timelineLogs.map(({ log, originalIndex, stageLabel, formattedText }, timelineIndex) => `
                 ${timelineIndex === 0 || timelineLogs[timelineIndex - 1].stageLabel !== stageLabel
                     ? '<div class="pt-4 pb-2 first:pt-0"><h4 class="text-sm font-bold tracking-wide text-emerald-800 dark:text-emerald-300 border-b border-emerald-200 dark:border-emerald-900 pb-2">' + escapeHtml(stageLabel || 'Other updates') + '</h4></div>'
                     : ''}
@@ -9140,7 +9147,7 @@
                             </div>
                         </div>
 
-                        <p class="text-slate-600 dark:text-slate-400 whitespace-pre-line">${getJournalTankFillDisplay(log)}${formatGrowthLogText(log.text, log.type) ? '<p class="text-slate-600 dark:text-slate-400 whitespace-pre-line">' + formatGrowthLogText(log.text, log.type) + '</p>' : ''}
+                        <p class="text-slate-600 dark:text-slate-400 whitespace-pre-line">${getJournalTankFillDisplay(log)}${formattedText ? '<p class="text-slate-600 dark:text-slate-400 whitespace-pre-line">' + formattedText + '</p>' : ''}
                         ${renderJournalLogPhotos(log, p.id, originalIndex)}
                     </div>
                     <div class="flex flex-col items-end gap-1 flex-shrink-0">
