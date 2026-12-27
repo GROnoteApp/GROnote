@@ -22,6 +22,7 @@ const audits = [
   "scripts/security-audit.mjs",
   "scripts/growth-log-html-escape-test.mjs",
   "scripts/journal-log-render-safety-audit.mjs",
+  "scripts/journal-quick-entry-order-audit.mjs",
   "scripts/plant-card-location-render-safety-audit.mjs",
   "scripts/qr-nfc-payload-boundary-audit.mjs",
   "scripts/auth-overlay-dom-boundary-audit.mjs",
