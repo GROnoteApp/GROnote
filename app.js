@@ -5958,15 +5958,19 @@
                     if (compostedYear !== window.groSelectedCompostYear) return false;
                 }
                 if (archiveView === 'active' && selectedLocation && (p.location || '') !== selectedLocation) return false;
-                const journalMatches = Array.isArray(p.logs) && p.logs.some(log =>
-                    [log?.date, log?.type, log?.text, log?.growthStage, log?.growth_stage]
-                        .some(matchesPlantSearch)
+
+                // Normalize one combined search document per candidate plant rather than
+                // repeatedly normalizing each field and journal entry for every keystroke.
+                const searchableValues = [p.name, p.variety, p.notes, p.location];
+                if (Array.isArray(p.logs)) {
+                    p.logs.forEach(log => searchableValues.push(
+                        log?.date, log?.type, log?.text, log?.growthStage, log?.growth_stage
+                    ));
+                }
+                const searchableText = normalizePlantSearchText(
+                    searchableValues.filter(value => value !== null && value !== undefined).join(' ')
                 );
-                return matchesPlantSearch(p.name) ||
-                       matchesPlantSearch(p.variety) ||
-                       matchesPlantSearch(p.notes) ||
-                       matchesPlantSearch(p.location) ||
-                       journalMatches;
+                return searchableText.includes(query);
             });
 
             if (filtered.length === 0) {
