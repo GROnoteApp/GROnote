@@ -144,7 +144,7 @@
             throw new Error('This backup belongs to a different GROnote account. Sign in to the account that created it to restore it safely.');
         }
         if (!records || !Array.isArray(records.plants) || !Array.isArray(records.plant_logs) ||
-            !Array.isArray(records.user_plant_locations) || !Array.isArray(records.feed_reminders) ||
+            !Array.isArray(records.user_plant_locations) || records.user_plant_locations.length > 1 || !Array.isArray(records.feed_reminders) ||
             !Array.isArray(records.personal_plant_library) || !records.local_settings || typeof records.local_settings !== 'object') {
             throw new Error('The backup is missing one or more required garden data sections.');
         }
@@ -237,7 +237,7 @@
     }
 
     function mergeLibrary(existing, imported) {
-        const result = Array.isArray(existing) ? existing.map(item => ({ ...item, varieties: Array.isArray(item.varieties) ? [...item.varieties] : [] })) : [];
+        const result = Array.isArray(existing) ? existing.filter(item => item && typeof item.name === 'string').map(item => ({ ...item, varieties: Array.isArray(item.varieties) ? [...item.varieties] : [] })) : [];
         const byName = new Map(result.map(item => [String(item.name || '').trim().toLocaleLowerCase(), item]));
         for (const incoming of imported) {
             const key = String(incoming.name).trim().toLocaleLowerCase();
@@ -268,6 +268,7 @@
             'flora_location_inside_options', 'flora_location_equipment_names'
         ];
         const before = new Map();
+        try {
         for (const key of keys) {
             const storageKey = key + '_' + userId;
             const currentRaw = localStorage.getItem(storageKey);
@@ -294,6 +295,10 @@
         before.set(libraryKey, localStorage.getItem(libraryKey));
         localStorage.setItem(libraryKey, JSON.stringify(mergedLibrary));
         return before;
+        } catch (error) {
+            try { restoreLocalSettings(before); } catch (_) { /* Best-effort restoration of device-local values. */ }
+            throw error;
+        }
     }
 
     function restoreLocalSettings(before) {
@@ -333,7 +338,7 @@
         const result = {};
         for (const key of columns) if (row[key] !== undefined) result[key] = row[key];
         result.user_id = userId;
-        result.notification_email = email || row.notification_email;
+        result.notification_email = email;
         // Never revive a stale in-flight delivery claim from an old archive.
         result.delivery_claimed_at = null;
         return result;
@@ -390,18 +395,33 @@
 
     async function previewBackup(backup, userId, client) {
         const [plants, logs, reminders, locationRows] = await Promise.all([
-            readAll(client, 'plants', userId, 'id'),
+            readAll(client, 'plants', userId, 'id, name'),
             readAll(client, 'plant_logs', userId, 'id, plant_id'),
             readAll(client, 'feed_reminders', userId, 'id, log_id'),
             readAll(client, 'user_plant_locations', userId, 'user_id, locations')
         ]);
         if (!currentAccount(userId, client)) throw new Error('The signed-in account changed while checking the backup.');
-        const plantIds = new Set(plants.map(row => row.id));
-        const logIds = new Set(logs.map(row => row.id));
+        const plantById = new Map(plants.map(row => [row.id, row]));
+        const logById = new Map(logs.map(row => [row.id, row]));
+        const reminderById = new Map(reminders.map(row => [row.id, row]));
+        const plantIds = new Set(plantById.keys());
+        const logIds = new Set(logById.keys());
         const reminderLogIds = new Set(reminders.map(row => row.log_id));
+        for (const row of backup.records.plants) {
+            const existing = plantById.get(row.id);
+            if (existing && String(existing.name || '') !== String(row.name || '')) throw new Error('A plant ID in this backup conflicts with a different plant already in your garden. No records were changed.');
+        }
+        for (const row of backup.records.plant_logs) {
+            const existing = logById.get(row.id);
+            if (existing && String(existing.plant_id || '') !== String(row.plant_id || '')) throw new Error('A journal-entry ID in this backup conflicts with a different plant. No records were changed.');
+        }
+        for (const row of backup.records.feed_reminders) {
+            const existing = reminderById.get(row.id);
+            if (existing && String(existing.log_id || '') !== String(row.log_id || '')) throw new Error('A feed-reminder ID in this backup conflicts with a different journal entry. No records were changed.');
+        }
         const newPlants = backup.records.plants.filter(row => !plantIds.has(row.id));
         const newLogs = backup.records.plant_logs.filter(row => !logIds.has(row.id));
-        const newReminders = backup.records.feed_reminders.filter(row => !reminderLogIds.has(row.log_id));
+        const newReminders = backup.records.feed_reminders.filter(row => !reminderLogIds.has(row.log_id) && !reminderById.has(row.id));
         const availablePlantIds = new Set([...plantIds, ...backup.records.plants.map(row => row.id)]);
         for (const log of newLogs) if (!availablePlantIds.has(log.plant_id)) throw new Error('A journal entry refers to a plant that is not available in the existing garden or backup.');
         const availableLogIds = new Set([...logIds, ...backup.records.plant_logs.map(row => row.id)]);
@@ -434,6 +454,9 @@
         let localBefore = null;
 
         try {
+            if (preview.newReminders.length && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(currentUser?.email || '').trim())) {
+                throw new Error('Your account needs a valid email address before feed reminders can be restored. No garden records were changed.');
+            }
             status('Restoring original photos…');
             await uploadPhotos(client, backup, userId, uploadedPaths);
 
