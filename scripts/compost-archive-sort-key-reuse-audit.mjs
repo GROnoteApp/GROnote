@@ -10,7 +10,7 @@ assert.ok(preparation.includes("const compostArchivedAtSortKeyByPlant = new Map(
 assert.ok(preparation.includes("compostArchivedAtSortKeyByPlant.set(plant, String(plant.archivedAt || ''));"), "Each composted plant's archive date must be converted once during preparation.");
 
 const compostStart = app.indexOf("// The Compost bin is grouped by each plant's sowing year.");
-const compostEnd = app.indexOf("// Keep active plants grouped by growing location.", compostStart);
+const compostEnd = app.indexOf("const groups = new Map();", compostStart);
 assert.ok(compostStart >= 0 && compostEnd > compostStart, "Compost grouping boundaries must be present.");
 const compost = app.slice(compostStart, compostEnd);
 assert.ok(compost.includes("compostArchivedAtSortKeyByPlant.get(b)"), "Compost sorting must reuse the cached later-plant key.");
