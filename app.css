@@ -2215,3 +2215,12 @@ body > main > #view-settings,
         scroll-behavior: auto !important;
     }
 }
+
+
+/* Give keyboard users a consistent, high-contrast focus indicator. Mouse/touch
+   interaction remains visually unchanged; keyboard focus is visible on controls
+   and custom tab stops throughout the app. */
+:where(button, a, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 3px solid #31583b !important;
+    outline-offset: 3px !important;
+}
