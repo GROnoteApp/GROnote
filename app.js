@@ -5798,7 +5798,7 @@
             const rawQuery = document.getElementById('plant-search')?.value || '';
             const normalizePlantSearchText = value => String(value ?? '')
                 .normalize('NFD')
-                .replace(/[\\u0300-\\u036f]/g, '')
+                .replace(/[\u0300-\u036f]/g, '')
                 .toLocaleLowerCase();
             const query = normalizePlantSearchText(rawQuery);
             const matchesPlantSearch = value => normalizePlantSearchText(value).includes(query);
