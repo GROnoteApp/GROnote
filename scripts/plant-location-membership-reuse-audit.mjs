@@ -9,7 +9,7 @@ assert.ok(start >= 0 && groupStart > start && groupEnd > groupStart,
   "Active location groups must be rendered and ordered before their settings are read.");
 
 const ordering = app.slice(groupStart, groupEnd);
-assert.equal((ordering.match(/plantLocations\\.includes\\(/g) || []).length, 0,
+assert.equal((ordering.match(/plantLocations\.includes\(/g) || []).length, 0,
   "Extra location groups must not repeatedly scan configured locations with Array.includes.");
 assert.ok(ordering.includes("const configuredLocationSet = new Set(plantLocations);"),
   "Configured locations must be indexed once for membership checks.");
