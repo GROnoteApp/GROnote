@@ -10,7 +10,7 @@ const renderer = app.slice(start, end);
 
 assert.ok(renderer.includes("normalizePlantSearchText"), "Plant search must normalize text.");
 assert.ok(renderer.includes(".normalize('NFD')"), "Plant search must normalize accented characters.");
-const combiningMarkRange = String.raw`[\\u0300-\\u036f]`;
+const combiningMarkRange = String.raw`[\u0300-\u036f]`;
 assert.ok(renderer.includes(".replace(/" + combiningMarkRange + "/g, '')"), "Plant search must strip combining accent marks.");
 assert.ok(renderer.includes("const searchableValues = [p.name, p.variety, p.notes, p.location]"), "Search must include plant names, varieties, notes and locations.");
 assert.ok(renderer.includes("p.logs.forEach(log => searchableValues.push("), "Search must include journal entries without repeatedly normalizing each field.");
