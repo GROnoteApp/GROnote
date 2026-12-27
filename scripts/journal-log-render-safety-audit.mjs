@@ -27,7 +27,7 @@ for (const [label, requirement] of [
   ['plant identifiers', 'data-journal-plant-id="${escapeHtml(String(p.id))}"'],
   ['log identifiers', 'data-journal-log-id="${escapeHtml(log.id || \'\')}"'],
   ['repeat-feed dates', "escapeHtml(reminderLabel)"],
-  ['log text formatting', 'formatGrowthLogText(log.text, log.type)'],
+  ['log text formatting', 'formatGrowthLogText(entry.log.text, entry.log.type)'],
   ['tank-fill display', 'getJournalTankFillDisplay(log)']
 ]) {
   assert.ok(renderer.includes(requirement), 'Growth log renderer must safely handle ' + label + '.');
