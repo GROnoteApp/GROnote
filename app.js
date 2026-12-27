@@ -5822,6 +5822,25 @@
                 : (locationFilter ? locationFilter.value : '');
 
             const archiveView = window.groPlantArchiveView === 'archived' ? 'archived' : 'active';
+
+            // A small, optional first-use tip helps gardeners discover the journal
+            // without adding a tutorial or changing the main navigation.
+            const journalTip = document.getElementById('plants-journal-tip');
+            if (journalTip) {
+                const tipDismissed = getFloraAccountItem('flora_plants_journal_tip_dismissed') === 'true';
+                const hasActivePlants = plants.some(plant => !plant.archivedAt);
+                journalTip.classList.toggle('hidden', archiveView !== 'active' || !hasActivePlants || tipDismissed);
+                if (journalTip.dataset.dismissBound !== 'true') {
+                    journalTip.dataset.dismissBound = 'true';
+                    journalTip.addEventListener('click', event => {
+                        const dismissButton = event.target.closest('[data-dismiss-plants-journal-tip]');
+                        if (!dismissButton) return;
+                        setFloraAccountItem('flora_plants_journal_tip_dismissed', 'true');
+                        journalTip.classList.add('hidden');
+                    });
+                }
+            }
+
             // Apply a navigation-level state so mobile scanner preference logic or
             // inline display styles cannot reveal these actions in the Compost bin.
             const mainNavigationTabs = document.getElementById('main-navigation-tabs');
