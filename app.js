@@ -5842,6 +5842,19 @@
 
             const archiveView = window.groPlantArchiveView === 'archived' ? 'archived' : 'active';
 
+            // Resolve each composted plant's archive year once per Compost render.
+            // The year tabs, filter and grouped sections all reuse this value.
+            const compostYearByPlant = new Map();
+            if (archiveView === 'archived') {
+                plants.forEach(plant => {
+                    if (!plant.archivedAt) return;
+                    const compostedDate = new Date(String(plant.archivedAt));
+                    compostYearByPlant.set(plant, !Number.isNaN(compostedDate.getTime())
+                        ? String(compostedDate.getFullYear())
+                        : 'Unknown year');
+                });
+            }
+
             // A small, optional first-use tip helps gardeners discover the journal
             // without adding a tutorial or changing the main navigation.
             const journalTip = document.getElementById('plants-journal-tip');
@@ -5892,10 +5905,7 @@
                 // as soon as a new year begins, even before the first plant is composted.
                 const compostYears = [...new Set([
                     String(new Date().getFullYear()),
-                    ...plants.filter(plant => plant.archivedAt).map(plant => {
-                        const compostedDate = new Date(String(plant.archivedAt));
-                        return !Number.isNaN(compostedDate.getTime()) ? String(compostedDate.getFullYear()) : 'Unknown year';
-                    })
+                    ...compostYearByPlant.values()
                 ])].sort((a, b) => a === 'Unknown year' ? 1 : b === 'Unknown year' ? -1 : Number(b) - Number(a));
                 const selectedYear = window.groSelectedCompostYear || '';
                 if (locationTabs) {
@@ -5949,8 +5959,7 @@
             const filtered = plants.filter(p => {
                 if ((archiveView === 'archived') !== Boolean(p.archivedAt)) return false;
                 if (archiveView === 'archived' && window.groSelectedCompostYear) {
-                    const compostedDate = new Date(String(p.archivedAt || ''));
-                    const compostedYear = !Number.isNaN(compostedDate.getTime()) ? String(compostedDate.getFullYear()) : 'Unknown year';
+                    const compostedYear = compostYearByPlant.get(p) || 'Unknown year';
                     if (compostedYear !== window.groSelectedCompostYear) return false;
                 }
                 if (archiveView === 'active' && selectedLocation && (p.location || '') !== selectedLocation) return false;
@@ -6146,10 +6155,7 @@
                 filtered.forEach(plant => {
                     // Compost sections must use the date the plant entered Compost,
                     // matching the year tabs and the filter predicate above.
-                    const compostedDate = new Date(String(plant.archivedAt || ''));
-                    const year = !Number.isNaN(compostedDate.getTime())
-                        ? String(compostedDate.getFullYear())
-                        : 'Unknown year';
+                    const year = compostYearByPlant.get(plant) || 'Unknown year';
                     if (!yearGroups.has(year)) yearGroups.set(year, []);
                     yearGroups.get(year).push(plant);
                 });
