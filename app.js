@@ -6091,13 +6091,6 @@
             });
 
             // Read account-scoped location details once per collection render, not once per card.
-            let savedLocationDetails = {};
-            try {
-                savedLocationDetails = JSON.parse(getFloraAccountItem('flora_plant_location_details') || '{}') || {};
-            } catch (error) {
-                console.warn('Could not read saved plant location details; rendering plant cards without them.');
-            }
-
             const cardMarkup = (p, groupLocation, listViewOverride = null) => {
                 const plantPhotoUrl = safePlantPhotoUrl(p.customIconUrl);
                 const svgMarkup = plantPhotoUrl
@@ -6114,7 +6107,6 @@
                         ? value + ' (' + p.heatedPropagatorTemperatureC + ' °C)'
                         : value);
                 const setupLabel = setupItems.length ? setupItems.join(', ') : 'Not specified';
-                const sharedLocationDetails = String(locationDetails[plantLocation] || savedLocationDetails[plantLocation] || '');
                 const feedReminderMarkup = feedReminderByPlantId.get(String(p.id)) || '';
                 return `
                     <div data-gronote-journal-plant-id="${escapeHtml(String(p.id))}" role="button" tabindex="0" aria-label="Open growth journal for ${escapeHtml(p.name)}" class="plant-card relative bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm   dark: focus:outline-none focus:ring-2 focus:ring-emerald-500 transition flex flex-col cursor-pointer" style="background-color: rgb(248, 248, 242) !important; background-image: none !important;">
