@@ -1806,7 +1806,7 @@
                 <button type="button" data-ui-action="close-plant-modal" class="w-9 h-9 flex items-center justify-center rounded-full bg-[#e4eadf]  text-[#31583b] transition" aria-label="Close plant form"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form id="plant-form" data-ui-submit="plant-form" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto custom-scrollbar">
-                <h3 id="modal-title" class="hidden">Add New Plant</h3>
+                <div class="pr-10 space-y-1"><h3 id="modal-title" class="text-lg font-semibold text-[#294b34]">Add New Plant</h3><p class="text-sm text-slate-500">Start with the plant name. You can add growing details now or come back to them later.</p></div>
                 <input type="hidden" id="edit-plant-id">
                 <input type="hidden" id="plant-nfc-pending-id">
                 <input type="hidden" id="plant-qr-pending-value">
@@ -1828,6 +1828,9 @@
                     </div>
                 </div>
 
+                <details id="plant-advanced-details" class="rounded-xl border border-[#dce5d9] bg-[#fbfcf9]">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-[#294b34]"><span>Growing details <span class="font-normal text-slate-500">(optional)</span><span class="mt-0.5 block text-xs font-normal text-slate-500">Quantity, planting date, location, medium and setup</span></span><i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i></summary>
+                    <div class="space-y-4 border-t border-[#e5ebe2] p-4">
                 <!-- Black & White Vegetable SVG Icon Selection Library -->
                 <div>
                     <div id="icon-picker-grid" class="grid grid-cols-6 sm:grid-cols-8 gap-1.5 p-2 bg-slate-100 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -1854,7 +1857,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400" for="plant-quantity">Quantity / total seeds sown</label>
-                        <input type="number" id="plant-quantity" min="1" step="1" value="1" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 10">
+                        <input type="number" id="plant-quantity" min="1" step="1" value="1" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 10">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400" for="plant-quantity-type">Quantity type</label>
@@ -1880,11 +1883,11 @@
                                 </div>
                                 <div>
                                     <label id="plant-multisow-count-label" class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400" for="plant-multisow-pots">Number of Pots</label>
-                                    <input type="number" id="plant-multisow-pots" min="1" step="1" value="1" required inputmode="numeric" data-ui-change-action="update-multisow-total" data-ui-input-action="update-multisow-total" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 6">
+                                    <input type="number" id="plant-multisow-pots" min="1" step="1" value="1" inputmode="numeric" data-ui-change-action="update-multisow-total" data-ui-input-action="update-multisow-total" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 6">
                                 </div>
                                 <div>
                                     <label id="plant-multisow-seeds-label" class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-400" for="plant-multisow-seeds-per-pot">Seeds per Pot</label>
-                                    <input type="number" id="plant-multisow-seeds-per-pot" min="1" step="1" value="2" required inputmode="numeric" data-ui-change-action="update-multisow-total" data-ui-input-action="update-multisow-total" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 4">
+                                    <input type="number" id="plant-multisow-seeds-per-pot" min="1" step="1" value="2" inputmode="numeric" data-ui-change-action="update-multisow-total" data-ui-input-action="update-multisow-total" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm" placeholder="e.g. 4">
                                 </div>
                             </div>
                             <p id="plant-multisow-help" class="text-[11px] text-[#718071] mt-1">Total seeds sown is calculated automatically: number of Pots × seeds per Pot.</p>
@@ -2052,6 +2055,8 @@
                 </div>
 
                 <textarea id="plant-notes" class="hidden" aria-hidden="true"></textarea>
+                    </div>
+                </details>
 
                 <div class="flex justify-end space-x-3 pt-2">
                     <button type="button" data-ui-action="close-plant-modal" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400  dark: transition">Cancel</button>
