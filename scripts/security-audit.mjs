@@ -950,6 +950,7 @@ const edgeFunctionDependencyFiles = [
   'supabase/functions/username-login/index.ts',
   'supabase/functions/username-password-reset/index.ts',
   'supabase/functions/weekly-outdoor-weather/index.ts',
+  'supabase/functions/garden-backup/index.ts',
 ];
 const isPinnedEdgeSupabaseVersion = (version) =>
   /^\d+\.\d+\.\d+$/.test(version) && version === supabaseVersion;
@@ -2647,7 +2648,7 @@ const adminDeletionRequirements = [
   },
   {
     label: 'delete all account-owned application tables by the target user ID',
-    check: ['feed_reminders', 'plant_logs', 'plants', 'user_plant_locations', 'gronote_usernames']
+    check: ['garden_backup_runs', 'feed_reminders', 'plant_logs', 'plants', 'user_plant_locations', 'gronote_usernames']
       .every(table => adminDeletionSource.includes('"' + table + '"')) &&
       adminDeletionSource.includes('.delete().eq("user_id", targetId)')
   },
@@ -2670,7 +2671,8 @@ const expectedJwtExemptFunctions = [
   'send-feed-reminders',
   'username-login',
   'username-password-reset',
-  'weekly-outdoor-weather'
+  'weekly-outdoor-weather',
+  'garden-backup'
 ].sort();
 if (JSON.stringify(jwtExemptFunctionSections) !== JSON.stringify(expectedJwtExemptFunctions)) {
   failures.push('Supabase JWT verification may be disabled only for the reviewed scheduled endpoints with dedicated cron secrets.');
@@ -3472,7 +3474,7 @@ const adminUsersSecurityRequirements = [
   },
   {
     label: 'delete dependent account data before deleting the Auth identity',
-    check: adminUsersSecuritySource.includes('for (const table of ["feed_reminders", "plant_logs", "plants", "user_plant_locations", "gronote_usernames"])') &&
+    check: adminUsersSecuritySource.includes('for (const table of ["garden_backup_runs", "feed_reminders", "plant_logs", "plants", "user_plant_locations", "gronote_usernames"])') &&
       adminUsersSecuritySource.indexOf('for (const table of ["feed_reminders"') < adminUsersSecuritySource.indexOf('admin.auth.admin.deleteUser(targetId)')
   },
   {
