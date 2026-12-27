@@ -42,7 +42,7 @@ for (const [label, requirement] of [
   ['equipment summary label', 'escapeHtml(item)'],
   ['equipment edit data attribute', "data-location=\"' + escapeHtml(location)"],
   ['saved location description', 'escapeHtml(String(locationDetails[location])'],
-  ['plant cards', 'cards.map(plant => cardMarkup(plant, location))']
+  ['plant cards', 'cards.map(plant => cardMarkup(plant, location, !activeGrid))']
 ]) {
   assert.ok(locations.includes(requirement), 'Growing Location rendering must safely handle ' + label + '.');
 }
