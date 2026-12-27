@@ -23,7 +23,7 @@ const checks = [
   ["publish a completed run only after all snapshot objects are verified", fn.indexOf("verifyObject(backupStorage, manifestPath") < fn.indexOf('status: "completed"')],
   ["keep daily, weekly and monthly restore points and delete old objects", fn.includes("completed.slice(0, 7)") && fn.includes("weeks.size < 4") && fn.includes("months.size < 3") && fn.includes("await removePrefix(admin, row.object_prefix)")],
   ["ensure retention cleanup failures do not invalidate a verified snapshot", fn.includes("A retention cleanup failure must never invalidate a verified new snapshot.")],
-  ["allow the cron-authenticated restore flow to create a one-account safety snapshot", fn.includes('if (action === "snapshot")') && fn.includes("admin.auth.admin.getUserById(userId)") && fn.includes("createUserBackup(supabase, account.user, preserveRunId)")],
+  ["allow the cron-authenticated restore flow to create a one-account safety snapshot", fn.includes('if (action === "snapshot")') && fn.includes("supabase.auth.admin.getUserById(userId)") && fn.includes("createUserBackup(supabase, account.user, preserveRunId)")],
   ["preserve the chosen older snapshot while the safety snapshot is created", fn.includes("preserveRunIds: string[] = []") && fn.includes("preserveRunId ? [preserveRunId] : []") && fn.includes("preserveRunIds")],
   ["prevent concurrent per-account runs and recover stale runs", migration.includes("garden_backup_one_running_per_user") && fn.includes("STALE_RUN_MS") && fn.includes("stale_run")],
   ["store backup objects in a private bucket with no browser write access", migration.includes("'garden-backups'") && migration.includes("false") && migration.includes("revoke all on table public.garden_backup_runs from public, anon, authenticated")],
