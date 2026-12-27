@@ -196,9 +196,9 @@ body {
         body[data-accent="rose"] { --flora-50:#fff1f2; --flora-100:#ffe4e6; --flora-400:#fb7185; --flora-500:#f43f5e; --flora-600:#e11d48; --flora-700:#be123c; --flora-800:#9f1239; --flora-900:#881337; }
         body[data-accent="amber"] { --flora-50:#fffbeb; --flora-100:#fef3c7; --flora-400:#fbbf24; --flora-500:#f59e0b; --flora-600:#d97706; --flora-700:#b45309; --flora-800:#92400e; --flora-900:#78350f; }
         body[data-accent] [class~="bg-emerald-600"] { background-color: var(--flora-600) !important; }
-        body[data-accent] [class~=""]:hover { background-color: var(--flora-700) !important; }
+        body[data-accent] [class~="hover:bg-emerald-700"]:hover { background-color: var(--flora-700) !important; }
         body[data-accent] [class~="bg-emerald-700"] { background-color: var(--flora-700) !important; }
-        body[data-accent] [class~=""]:hover { background-color: var(--flora-800) !important; }
+        body[data-accent] [class~="hover:bg-emerald-800"]:hover { background-color: var(--flora-800) !important; }
         body[data-accent] [class~="text-emerald-600"] { color: var(--flora-600) !important; }
         body[data-accent] [class~="text-emerald-700"] { color: var(--flora-700) !important; }
         body[data-accent] [class~="text-emerald-800"] { color: var(--flora-800) !important; }
