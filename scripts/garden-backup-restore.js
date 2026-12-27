@@ -374,8 +374,10 @@
             if (!currentAccount(userId, client)) throw new Error('The signed-in account changed during photo restore.');
             const bytes = backup.entries.get(photo.archivePath);
             const { data: existing, error: readError } = await client.storage.from(BUCKET).download(photo.storagePath);
+            if (!currentAccount(userId, client)) throw new Error('The signed-in account changed during photo restore.');
             if (!readError && existing) {
                 const currentBytes = new Uint8Array(await existing.arrayBuffer());
+                if (!currentAccount(userId, client)) throw new Error('The signed-in account changed during photo restore.');
                 if (!bytesEqual(currentBytes, bytes)) {
                     throw new Error('A photo already exists at the backup path but its contents differ. No existing photo was replaced.');
                 }
@@ -389,6 +391,7 @@
                 { contentType: 'image/jpeg', upsert: false }
             );
             if (uploadError) throw new Error('Could not restore a journal photo: ' + (uploadError.message || 'Storage upload failed'));
+            if (!currentAccount(userId, client)) throw new Error('The signed-in account changed during photo restore.');
             uploadedPaths.push(photo.storagePath);
         }
     }
@@ -481,6 +484,7 @@
                     user_id: userId, locations: merged, updated_at: new Date().toISOString()
                 }, { onConflict: 'user_id' });
                 if (error) throw new Error('Could not restore growing locations: ' + error.message);
+                if (!currentAccount(userId, client)) throw new Error('The signed-in account changed during restore.');
                 locationChanged = true;
             }
 
