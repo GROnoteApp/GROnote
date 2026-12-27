@@ -3919,7 +3919,7 @@ const userContentHtmlRequirements = [
   },
   {
     label: 'escape user-controlled growth-log stage, type, date, ids and reminder label in journal HTML',
-    check: app.includes("escapeHtml(String(log.growthStage || '').trim() || 'Other updates')") &&
+    check: app.includes("escapeHtml(stageLabel || 'Other updates')") &&
       app.includes("escapeHtml(log.type || 'Growth')") &&
       app.includes("escapeHtml(log.date ? String(log.date).split(/[T ]/)[0] : 'Date not set')") &&
       app.includes('escapeHtml(String(p.id))') &&
