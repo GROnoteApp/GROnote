@@ -20,7 +20,7 @@ assert.ok(renderer.includes('container.innerHTML = usageSummary + timelineLogs.m
   'Growth log timeline renderer must remain covered by this audit.');
 
 for (const [label, requirement] of [
-  ['growth stages', "escapeHtml(String(log.growthStage || '').trim() || 'Other updates')"],
+  ['growth stages', "escapeHtml(stageLabel || 'Other updates')"],
   ['log type labels', "escapeHtml(log.type || 'Growth')"],
   ['log dates', "escapeHtml(log.date ? String(log.date).split(/[T ]/)[0] : 'Date not set')"],
   ['plant identifiers', 'data-journal-plant-id="${escapeHtml(String(p.id))}"'],
