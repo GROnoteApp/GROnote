@@ -9106,25 +9106,34 @@
             };
             // Keep each original array index for legacy logs that do not yet have an ID.
             const addedAtSortDate = getGrowthLogSortDate(p.addedAt || p.createdAt || p.date);
+            // Precompute stage labels, stage ranks and dates once per entry. The
+            // comparator then performs only primitive comparisons instead of
+            // rebuilding the stage order and reparsing labels for every comparison.
+            const stageOrder = ['Cutting', 'Seedling', 'Vegetative', 'Flowering'];
             const timelineLogs = p.logs
-                .map((log, originalIndex) => ({ log, originalIndex, sortDate: getGrowthLogSortDate(log.date) }))
+                .map((log, originalIndex) => {
+                    const stageLabel = String(log.growthStage || '').trim();
+                    const knownStageIndex = stageOrder.indexOf(stageLabel);
+                    return {
+                        log,
+                        originalIndex,
+                        sortDate: getGrowthLogSortDate(log.date),
+                        stageLabel,
+                        stageRank: knownStageIndex === -1 ? stageOrder.length : knownStageIndex
+                    };
+                })
                 // Hide journal entries dated before this plant was added to GROnote.
                 .filter(({ sortDate }) => addedAtSortDate === null || sortDate === null || sortDate >= addedAtSortDate)
                 .sort((a, b) => {
-                    const stageOrder = ['Cutting', 'Seedling', 'Vegetative', 'Flowering'];
-                    const stageA = String(a.log.growthStage || '').trim();
-                    const stageB = String(b.log.growthStage || '').trim();
-                    const orderA = stageOrder.includes(stageA) ? stageOrder.indexOf(stageA) : stageOrder.length;
-                    const orderB = stageOrder.includes(stageB) ? stageOrder.indexOf(stageB) : stageOrder.length;
-                    if (orderA !== orderB) return orderA - orderB;
-                    if (stageA !== stageB) return stageA.localeCompare(stageB);
+                    if (a.stageRank !== b.stageRank) return a.stageRank - b.stageRank;
+                    if (a.stageLabel !== b.stageLabel) return a.stageLabel.localeCompare(b.stageLabel);
                     if (a.sortDate === null && b.sortDate !== null) return 1;
                     if (a.sortDate !== null && b.sortDate === null) return -1;
                     return (b.sortDate ?? 0) - (a.sortDate ?? 0) || a.originalIndex - b.originalIndex;
                 });
-            container.innerHTML = usageSummary + timelineLogs.map(({ log, originalIndex }, timelineIndex) => `
-                ${timelineIndex === 0 || String(timelineLogs[timelineIndex - 1].log.growthStage || '').trim() !== String(log.growthStage || '').trim()
-                    ? '<div class="pt-4 pb-2 first:pt-0"><h4 class="text-sm font-bold tracking-wide text-emerald-800 dark:text-emerald-300 border-b border-emerald-200 dark:border-emerald-900 pb-2">' + escapeHtml(String(log.growthStage || '').trim() || 'Other updates') + '</h4></div>'
+            container.innerHTML = usageSummary + timelineLogs.map(({ log, originalIndex, stageLabel }, timelineIndex) => `
+                ${timelineIndex === 0 || timelineLogs[timelineIndex - 1].stageLabel !== stageLabel
+                    ? '<div class="pt-4 pb-2 first:pt-0"><h4 class="text-sm font-bold tracking-wide text-emerald-800 dark:text-emerald-300 border-b border-emerald-200 dark:border-emerald-900 pb-2">' + escapeHtml(stageLabel || 'Other updates') + '</h4></div>'
                     : ''}
                 <div class="p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 text-xs flex justify-between items-start">
                     <div class="flex-1 min-w-0 space-y-1 pr-1">
