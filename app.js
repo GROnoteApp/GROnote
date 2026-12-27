@@ -4661,11 +4661,11 @@
                 plantSelect.replaceChildren(...options);
                 plantSelect.value = plantLocations.includes(selected) ? selected : '';
             }
+            const availableLocations = [...new Set([
+                ...(Array.isArray(plantLocations) ? plantLocations : []),
+                ...plants.map(plant => plant.location).filter(Boolean)
+            ])].map(location => String(location || '').trim()).filter(Boolean);
             if (filterSelect) {
-                const availableLocations = [...new Set([
-                    ...(Array.isArray(plantLocations) ? plantLocations : []),
-                    ...plants.map(plant => plant.location).filter(Boolean)
-                ])].map(location => String(location || '').trim()).filter(Boolean);
                 const options = [document.createElement('option'), ...availableLocations.map(location => {
                     const option = document.createElement('option');
                     option.value = location;
@@ -4682,10 +4682,6 @@
             if (locationTabs) {
                 const activeLocation = window.groSelectedPlantLocation || (filterSelect ? filterSelect.value : '');
                 const tabClass = 'location-filter-tab inline-flex flex-shrink-0 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors';
-                const availableLocations = [...new Set([
-                    ...(Array.isArray(plantLocations) ? plantLocations : []),
-                    ...plants.map(plant => plant.location).filter(Boolean)
-                ])].map(location => String(location || '').trim()).filter(Boolean);
                 const locationItems = [
                     { value: '', label: 'All' },
                     ...availableLocations.map(location => ({ value: location, label: location }))
