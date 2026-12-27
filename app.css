@@ -335,7 +335,6 @@ body {
             flex: 0 0 52px !important;
         }
         #plants-grid .plant-card .crop-badge-container img {
-             !important;
             mix-blend-mode: multiply !important;
             display: block !important;
             width: 52px !important;
@@ -377,7 +376,6 @@ body {
             overflow: hidden !important;
         }
         #journal-icon-container > div > img {
-             !important;
             mix-blend-mode: multiply !important;
             display: block !important;
             width: 100% !important;
