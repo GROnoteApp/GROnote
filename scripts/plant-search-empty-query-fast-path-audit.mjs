@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync("app.js", "utf8");
+const start = app.indexOf("function renderPlants()");
+const end = app.indexOf("const cardMarkup =", start);
+assert.ok(start >= 0 && end > start, "Plant collection renderer must exist.");
+const renderer = app.slice(start, end);
+const filterStart = renderer.indexOf("const filtered = plants.filter(p =>");
+const filterEnd = renderer.indexOf("if (filtered.length === 0)", filterStart);
+assert.ok(filterStart >= 0 && filterEnd > filterStart, "Plant search filter must exist.");
+const filter = renderer.slice(filterStart, filterEnd);
+const emptyQueryFastPath = filter.indexOf("if (!query) return true;");
+const searchableValues = filter.indexOf("const searchableValues =");
+const normalizeSearchText = filter.indexOf("normalizePlantSearchText(");
+assert.ok(emptyQueryFastPath >= 0, "An empty query must use the fast path.");
+assert.ok(searchableValues > emptyQueryFastPath, "The empty-query fast path must run before collecting plant and journal fields.");
+assert.ok(normalizeSearchText > emptyQueryFastPath, "The empty-query fast path must run before normalizing searchable text.");
+assert.ok(filter.includes("searchableText.includes(query)"), "Non-empty queries must still use the combined searchable text.");
+assert.ok(filter.includes("if ((archiveView === 'archived') !== Boolean(p.archivedAt)) return false;"), "Active and composted plants must remain separated.");
+assert.ok(filter.includes("if (archiveView === 'active' && selectedLocation && (p.location || '') !== selectedLocation) return false;"), "Location filtering must remain in place.");
+console.log("Empty plant searches skip journal scanning while preserving non-empty search, archive and location filtering.");
