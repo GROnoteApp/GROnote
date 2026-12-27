@@ -6089,14 +6089,14 @@
                 console.warn('Could not read saved plant location details; rendering plant cards without them.');
             }
 
-            const cardMarkup = (p, groupLocation, forceListView = false) => {
+            const cardMarkup = (p, groupLocation, listViewOverride = null) => {
                 const plantPhotoUrl = safePlantPhotoUrl(p.customIconUrl);
                 const svgMarkup = plantPhotoUrl
                     ? '<img src="' + escapeHtml(plantPhotoUrl) + '" data-plant-id="' + escapeHtml(p.id) + '" data-plant-photo-fallback="true" loading="lazy" decoding="async" width="64" height="64" alt="' + escapeHtml(p.name) + ' plant photo" style="display:block;width:100%;height:100%;object-fit:cover;border:0;box-shadow:none;" class="rounded-xl">'
                     : '<div class="w-full h-full flex items-center justify-center text-slate-300"><img src="./Leaf-Stamp-Logo-Dark-Green.png" alt="" aria-hidden="true" class="w-full h-full object-contain" /></div>';
                 // Use the actual rendered group heading as the key, so every card in a group gets the same details.
                 const plantLocation = (groupLocation || p.location || '').trim();
-                const isListView = forceListView || getLocationPlantView(plantLocation) === 'list';
+                const isListView = listViewOverride === null ? getLocationPlantView(plantLocation) === 'list' : listViewOverride;
                 const listOnlyStyle = isListView ? ' style="display:none !important;"' : '';
                 const setupItems = (Array.isArray(p.setup) ? p.setup : (p.setup ? [p.setup] : []))
                     .map(value => String(value).trim())
@@ -6245,7 +6245,7 @@
 
                         ${locationDetails[location] && locationDetailsVisibility[location] === true ? `<div class="location-group-details mb-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 px-3 py-2.5 text-sm text-slate-600 dark:text-slate-300"><div class="whitespace-pre-line">${escapeHtml(String(locationDetails[location]).replace(/\\n/g, '\n'))}</div></div>` : (!locationDetails[location] ? `` : '')}
                         
-                        <div class="location-group-plants grid grid-cols-1 ${activeGrid ? 'md:grid-cols-2' : 'is-list-view'} gap-3 sm:gap-4">${cards.map(plant => cardMarkup(plant, location)).join('')}</div>
+                        <div class="location-group-plants grid grid-cols-1 ${activeGrid ? 'md:grid-cols-2' : 'is-list-view'} gap-3 sm:gap-4">${cards.map(plant => cardMarkup(plant, location, !activeGrid)).join('')}</div>
                     </section>`;
             }).join('');
             if (insideOptionsNeedSave) {
