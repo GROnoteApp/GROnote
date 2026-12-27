@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { isCronBearerAuthorized } from "../_shared/cron-auth.js";
+import { readLimitedRequestBody } from "../_shared/request-body.js";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const PHOTO_BUCKET = "journal-photos";
@@ -15,6 +16,7 @@ const MAX_STORAGE_OBJECTS = 10_000;
 const MAX_STORAGE_FOLDERS = 10_000;
 const MAX_STORAGE_DEPTH = 20;
 const STALE_RUN_MS = 2 * 60 * 60 * 1000;
+const MAX_BODY_BYTES = 4096;
 
 const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -373,9 +375,13 @@ Deno.serve(async (req: Request) => {
   const supabase = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  let payload: any;
-  try { payload = await req.json(); }
-  catch { return jsonNoStore({ error: "Invalid backup request" }, 400); }
+  const bodyResult = await readLimitedRequestBody(req, MAX_BODY_BYTES);
+  if (bodyResult.error) return jsonNoStore({ error: bodyResult.error }, bodyResult.status);
+  let payload: any = {};
+  if (bodyResult.rawBody) {
+    try { payload = JSON.parse(bodyResult.rawBody); }
+    catch { return jsonNoStore({ error: "Invalid backup request" }, 400); }
+  }
   const action = payload?.action || "run";
   if (action === "snapshot") {
     const userId = typeof payload?.user_id === "string" ? payload.user_id : "";
