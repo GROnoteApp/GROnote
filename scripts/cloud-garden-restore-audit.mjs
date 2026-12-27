@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const restore = readFileSync("supabase/functions/garden-restore/index.ts", "utf8");
 const backup = readFileSync("supabase/functions/garden-backup/index.ts", "utf8");
-const migration = readFileSync("supabase/migrations/20261227170000_add_garden_snapshot_restore.sql", "utf8");
+const migration = readFileSync("supabase/migrations/20261227164458_add_garden_snapshot_restore.sql", "utf8");
 const config = readFileSync("supabase/config.toml", "utf8");
 const cors = readFileSync("scripts/edge-function-cors-boundary-audit.mjs", "utf8");
 const ui = readFileSync("scripts/garden-backup.js", "utf8");
@@ -15,7 +15,7 @@ const checks = [
   ["require gateway JWT verification and exact GROnote origin CORS", config.includes("[functions.garden-restore]\nverify_jwt = true") && restore.includes('const allowedOrigin = "https://gronote.pages.dev"') && restore.includes('requestOrigin !== allowedOrigin')],
   ["authenticate the caller with Supabase Auth before creating the service-role client", restore.includes("authClient.auth.getUser(token)") && restore.indexOf("authClient.auth.getUser(token)") < restore.indexOf("const admin = createClient(supabaseUrl, serviceKey")],
   ["enforce a live session, verified MFA assurance and bounded restore rate limits", restore.includes("gronote_user_has_verified_mfa") && restore.includes('claims?.aal !== "aal2"') && restore.includes("gronote_admin_session_is_active") && restore.includes("consume_edge_rate_limit")],
-  ["scope the selected completed snapshot to the authenticated account", restore.includes('.eq("id", snapshotRunId).eq("user_id", user.id).eq("status", "completed")') && restore.includes("run.object_prefix !== user.id +")],
+  ["scope the selected completed snapshot to the authenticated account", restore.includes('.eq("id", snapshotRunId).eq("user_id", user.id).eq("status", "completed")') && restore.includes("objectPrefixParts[0] !== user.id") && restore.includes("objectPrefixParts[2] !== run.snapshot_id")],
   ["verify snapshot manifest, data format, record counts and SHA-256 integrity", restore.includes("GROnote Automatic Garden Backup") && restore.includes("GROnote Garden Backup Data") && restore.includes("run.data_sha256") && restore.includes("await sha256(dataBytes)")],
   ["validate every restored photo path, size and digest before writing", restore.includes("safePhotoPath(photo?.sourcePath, user.id)") && restore.includes("photo.backupPath !== expectedBackupPath") && restore.includes("await sha256(bytes) !== photo.sha256")],
   ["restore photos to unique account-owned paths without overwriting current files", restore.includes('user.id + "/restore/" + restoreId + "/"') && restore.includes("upsert: false") && restore.includes("pathMap.set(sourcePath, targetPath)")],

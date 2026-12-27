@@ -162,8 +162,10 @@ Deno.serve(async (req: Request) => {
     .select("id,user_id,snapshot_id,created_at,completed_at,status,object_prefix,record_counts,photo_count,total_bytes,data_sha256")
     .eq("id", snapshotRunId).eq("user_id", user.id).eq("status", "completed").maybeSingle();
   if (runError || !run) return reply({ error: "That cloud snapshot is no longer available" }, 404);
-  if (typeof run.snapshot_id !== "string" ||
-      run.object_prefix !== user.id + "/" + String(run.created_at).slice(0, 10) + "/" + run.snapshot_id ||
+  const objectPrefixParts = typeof run.object_prefix === "string" ? run.object_prefix.split("/") : [];
+  if (typeof run.snapshot_id !== "string" || objectPrefixParts.length !== 3 ||
+      objectPrefixParts[0] !== user.id || !/^\d{4}-\d{2}-\d{2}$/.test(objectPrefixParts[1]) ||
+      objectPrefixParts[2] !== run.snapshot_id ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(run.snapshot_id)) {
     return reply({ error: "The selected snapshot could not be verified" }, 409);
   }
