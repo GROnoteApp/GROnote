@@ -1,10 +1,10 @@
-const CACHE_NAME = 'gronote-shell-v160';
+const CACHE_NAME = 'gronote-shell-v161';
 const APP_SHELL_FETCH_TIMEOUT_MS = 10_000;
 const APP_SHELL = [
     './',
     './index.html',
     './vendor/supabase-sdk.js?v=2.120.0',
-    './app.js?v=20261209-1',
+    './app.js?v=20261227-6',
     './scripts/garden-backup.js?v=20261227-5',
     './scripts/auth-events.js?v=20261203-6',
     './scripts/inline-01.js?v=20261202-1',
