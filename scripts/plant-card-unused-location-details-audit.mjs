@@ -3,14 +3,12 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync("app.js", "utf8");
 const renderStart = app.indexOf("function renderPlants()");
-const renderEnd = app.indexOf("function createPlantPhotoFallbackElement()", renderStart);
-assert.ok(renderStart >= 0 && renderEnd > renderStart, "Plant collection renderer must exist.");
-const renderer = app.slice(renderStart, renderEnd);
-
-const cardStart = renderer.indexOf("const cardMarkup =");
-const cardEnd = renderer.indexOf("// The Compost bin is grouped", cardStart);
-assert.ok(cardStart >= 0 && cardEnd > cardStart, "Plant card renderer must exist.");
-const cardRenderer = renderer.slice(cardStart, cardEnd);
+const cardStart = app.indexOf("const cardMarkup =", renderStart);
+const cardEnd = app.indexOf("// The Compost bin is grouped", cardStart);
+assert.ok(renderStart >= 0 && cardStart > renderStart && cardEnd > cardStart,
+  "Plant collection and card renderers must exist.");
+const renderer = app.slice(renderStart, cardEnd);
+const cardRenderer = app.slice(cardStart, cardEnd);
 
 assert.ok(!cardRenderer.includes("sharedLocationDetails"),
   "Plant cards must not calculate location details that are not rendered.");
