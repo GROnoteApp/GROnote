@@ -6382,6 +6382,8 @@
             document.getElementById('plant-nfc-pending-id').value = '';
             document.getElementById('plant-qr-pending-value').value = '';
             document.getElementById('plant-form').reset();
+            const advancedDetails = document.getElementById('plant-advanced-details');
+            if (advancedDetails) advancedDetails.open = false;
             window.syncPlantOtherFields?.();
             // Re-apply the saved scanner preference whenever the Add Plant modal opens.
             // This prevents the QR linking option from reappearing for NFC / no-scanner users.
@@ -6415,6 +6417,8 @@
             if (deletePlantAction) deletePlantAction.classList.toggle('hidden', !p.archivedAt);
             setActiveNavigationTab('plants');
             document.getElementById('modal-title').textContent = 'Edit Plant Profile';
+            const advancedDetails = document.getElementById('plant-advanced-details');
+            if (advancedDetails) advancedDetails.open = true;
             document.getElementById('edit-plant-id').value = p.id;
             document.getElementById('plant-nfc-pending-id').value = '';
             document.getElementById('plant-qr-pending-value').value = '';
