@@ -5846,11 +5846,8 @@
                 const compostYears = [...new Set([
                     String(new Date().getFullYear()),
                     ...plants.filter(plant => plant.archivedAt).map(plant => {
-                        const sowingDate = String(plant.date || '');
-                        const yearMatch = sowingDate.match(/^(\\d{4})/);
-                        if (yearMatch) return yearMatch[1];
-                        const date = new Date(sowingDate);
-                        return sowingDate && !Number.isNaN(date.getTime()) ? String(date.getFullYear()) : 'Unknown year';
+                        const compostedDate = new Date(String(plant.archivedAt));
+                        return !Number.isNaN(compostedDate.getTime()) ? String(compostedDate.getFullYear()) : 'Unknown year';
                     })
                 ])].sort((a, b) => a === 'Unknown year' ? 1 : b === 'Unknown year' ? -1 : Number(b) - Number(a));
                 const selectedYear = window.groSelectedCompostYear || '';
@@ -5905,11 +5902,9 @@
             const filtered = plants.filter(p => {
                 if ((archiveView === 'archived') !== Boolean(p.archivedAt)) return false;
                 if (archiveView === 'archived' && window.groSelectedCompostYear) {
-                    const sowingDate = String(p.date || '');
-                    const yearMatch = sowingDate.match(/^(\\d{4})/);
-                    const sowingDateParsed = sowingDate ? new Date(sowingDate) : null;
-                    const sowingYear = yearMatch ? yearMatch[1] : sowingDateParsed && !Number.isNaN(sowingDateParsed.getTime()) ? String(sowingDateParsed.getFullYear()) : 'Unknown year';
-                    if (sowingYear !== window.groSelectedCompostYear) return false;
+                    const compostedDate = new Date(String(p.archivedAt || ''));
+                    const compostedYear = !Number.isNaN(compostedDate.getTime()) ? String(compostedDate.getFullYear()) : 'Unknown year';
+                    if (compostedYear !== window.groSelectedCompostYear) return false;
                 }
                 if (archiveView === 'active' && selectedLocation && (p.location || '') !== selectedLocation) return false;
                 return p.name.toLowerCase().includes(query) ||
