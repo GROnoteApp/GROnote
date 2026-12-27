@@ -57,4 +57,13 @@ assert.ok(delegation.includes("view === 'grid' || view === 'list'"), 'Location v
 assert.ok(delegation.includes("control.hasAttribute('data-location-details-edit')"), 'Location edit action must remain delegated.');
 assert.ok(delegation.includes("control.hasAttribute('data-location-details-toggle')"), 'Location visibility action must remain delegated.');
 
+
+const cardMarkupStart = app.indexOf('const cardMarkup = (p, groupLocation');
+const cardMarkupEnd = app.indexOf('// The Compost bin is grouped by each plant\'s sowing year', cardMarkupStart);
+assert.ok(cardMarkupStart >= 0 && cardMarkupEnd > cardMarkupStart, 'Plant-card renderer boundaries must remain valid for location preference caching.');
+const cardMarkup = app.slice(cardMarkupStart, cardMarkupEnd);
+assert.ok(!cardMarkup.includes("getFloraAccountItem('flora_plant_location_details')"), 'Plant cards must not reread account location details individually.');
+assert.ok(!cardMarkup.includes('JSON.parse('), 'Plant cards must not repeatedly parse saved location details.');
+assert.ok(app.includes("savedLocationDetails = JSON.parse(getFloraAccountItem('flora_plant_location_details') || '{}') || {};"), 'Location details must be parsed once before the card renderer.');
+
 console.log('Plant-card and Growing Location rendering safety audit passed.');
