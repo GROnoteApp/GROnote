@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-const browserFunctions = new Set(["admin-users", "send-app-feedback", "send-welcome-email", "username-login", "username-password-reset"]);
+const browserFunctions = new Set(["garden-restore", "admin-users", "send-app-feedback", "send-welcome-email", "username-login", "username-password-reset"]);
 const serverOnlyFunctions = new Set(["send-feed-reminders", "weekly-outdoor-weather", "garden-backup"]);
 const approvedOrigin = "https://gronote.pages.dev";
 
