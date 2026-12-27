@@ -17,7 +17,7 @@ const requirements = [
   ['exclude credentials and temporary signed URLs', !/supabaseKey|publishableKey|service_role|createSignedUrl|signedUrl/i.test(source)],
   ['include a versioned manifest and structured records', source.includes("format: 'GROnote Garden Backup'") && source.includes('formatVersion: BACKUP_VERSION') && source.includes('records/garden-data.json')],
   ['load the backup feature from the application page', html.includes('./scripts/garden-backup.js?v=20261227-2')],
-  ['place Garden Backup outside administrator-only settings', source.includes("document.getElementById('view-settings')") && source.includes('settingsView.insertBefore(panel, adminSettings || settingsView.firstChild)')],
+  ['place Garden Backup outside administrator-only settings', source.includes("document.getElementById('view-settings')") && source.includes('const insertionParent = adminSettings?.parentElement || settingsView') && source.includes('insertionParent.insertBefore(panel, adminSettings || insertionParent.firstChild)')],
   ['include the exact versioned backup script in the offline app shell', serviceWorker.includes("'./scripts/garden-backup.js?v=20261227-2'")],
   ['reject unsafe photo paths and ZIP32 size overflow', source.includes("segment === '..'") && source.includes("path.startsWith('https://')") && source.includes('0xffffffff')],
   ['create a ZIP archive without an external runtime dependency', source.includes('function zipStore(files)') && source.includes('0x04034b50') && source.includes('0x02014b50') && source.includes('0x06054b50')]
