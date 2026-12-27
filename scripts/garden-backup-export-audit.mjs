@@ -11,7 +11,7 @@ const requirements = [
   ['provide a working status refresh control', source.includes("addEventListener('click', refreshAutomaticBackupStatus)")],
   ['place backup status outside administrator-only settings', source.includes("getElementById('view-settings')") && source.includes('insertionParent.insertBefore(panel, adminSettings || insertionParent.firstChild)')],
   ['do not offer a manual ZIP export or download action', !/function buildBackup|function zipStore|Download garden backup|gr-garden-backup-download|createObjectURL|\.download =/.test(source)],
-  ['do not load a manual export script or cache entry', !html.includes('garden-backup.js?v=20261227-3') && html.includes('garden-backup.js?v=20261227-4') && !serviceWorker.includes('garden-backup.js?v=20261227-3') && serviceWorker.includes('garden-backup.js?v=20261227-4')],
+  ['do not load a manual export script or cache entry', !html.includes('garden-backup.js?v=20261227-3') && html.includes('garden-backup.js?v=20261227-5') && !serviceWorker.includes('garden-backup.js?v=20261227-3') && serviceWorker.includes('garden-backup.js?v=20261227-5')],
   ['remove the ZIP restore facility and all app/offline-shell references', !fs.existsSync('scripts/garden-backup-restore.js') && !html.includes('garden-backup-restore.js') && !serviceWorker.includes('garden-backup-restore.js')]
 ];
 let failed = false;

@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { isCronBearerAuthorized } from "../_shared/cron-auth.js";
+import { readLimitedRequestBody } from "../_shared/request-body.js";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const PHOTO_BUCKET = "journal-photos";
@@ -15,6 +16,7 @@ const MAX_STORAGE_OBJECTS = 10_000;
 const MAX_STORAGE_FOLDERS = 10_000;
 const MAX_STORAGE_DEPTH = 20;
 const STALE_RUN_MS = 2 * 60 * 60 * 1000;
+const MAX_BODY_BYTES = 4096;
 
 const jsonNoStore = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -132,14 +134,14 @@ function isoWeekKey(value: string): string {
   return day.getUTCFullYear() + "-W" + String(week).padStart(2, "0");
 }
 
-async function applyRetention(admin: any, userId: string): Promise<void> {
+async function applyRetention(admin: any, userId: string, preserveRunIds: string[] = []): Promise<void> {
   const { data: rows, error } = await admin.from("garden_backup_runs")
     .select("id,created_at,object_prefix,status")
     .eq("user_id", userId).eq("status", "completed")
     .order("created_at", { ascending: false }).limit(1000);
   if (error) throw error;
   const completed = Array.isArray(rows) ? rows : [];
-  const keep = new Set<string>(completed.slice(0, 7).map((row: any) => row.id));
+  const keep = new Set<string>([...preserveRunIds, ...completed.slice(0, 7).map((row: any) => row.id)]);
   const weeks = new Set<string>();
   const months = new Set<string>();
   for (const row of completed) {
@@ -183,7 +185,7 @@ async function verifyObject(storage: any, path: string, expectedHash: string, ex
   }
 }
 
-async function createUserBackup(admin: any, user: any): Promise<"completed" | "skipped" | "failed"> {
+async function createUserBackup(admin: any, user: any, preserveRunId?: string): Promise<"completed" | "skipped" | "failed"> {
   const userId = user.id;
   const cutoff = new Date(Date.now() - STALE_RUN_MS).toISOString();
   const { data: staleRuns, error: staleError } = await admin.from("garden_backup_runs")
@@ -305,7 +307,7 @@ async function createUserBackup(admin: any, user: any): Promise<"completed" | "s
     }).eq("id", run.id);
     if (completeError) throw completeError;
     try {
-      await applyRetention(admin, userId);
+      await applyRetention(admin, userId, preserveRunId ? [preserveRunId] : []);
     } catch (retentionError) {
       // A retention cleanup failure must never invalidate a verified new snapshot.
       console.error("Garden backup retention cleanup failed. Error code:", safeErrorCode(retentionError));
@@ -373,5 +375,30 @@ Deno.serve(async (req: Request) => {
   const supabase = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const bodyResult = await readLimitedRequestBody(req, MAX_BODY_BYTES);
+  if (bodyResult.error) return jsonNoStore({ error: bodyResult.error }, bodyResult.status);
+  let payload: any = {};
+  if (bodyResult.rawBody) {
+    try { payload = JSON.parse(bodyResult.rawBody); }
+    catch { return jsonNoStore({ error: "Invalid backup request" }, 400); }
+  }
+  const action = payload?.action || "run";
+  if (action === "snapshot") {
+    const userId = typeof payload?.user_id === "string" ? payload.user_id : "";
+    const preserveRunId = typeof payload?.preserve_snapshot_id === "string" ? payload.preserve_snapshot_id : "";
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidPattern.test(userId) || !uuidPattern.test(preserveRunId)) {
+      return jsonNoStore({ error: "Invalid safety snapshot request" }, 400);
+    }
+    const { data: selected, error: selectedError } = await supabase.from("garden_backup_runs")
+      .select("id").eq("id", preserveRunId).eq("user_id", userId).eq("status", "completed").maybeSingle();
+    if (selectedError || !selected) return jsonNoStore({ error: "Selected snapshot is unavailable" }, 404);
+    const { data: account, error: accountError } = await supabase.auth.admin.getUserById(userId);
+    if (accountError || !account?.user) return jsonNoStore({ error: "Backup account is unavailable" }, 404);
+    const result = await createUserBackup(supabase, account.user, preserveRunId);
+    if (result !== "completed") return jsonNoStore({ error: "Safety snapshot could not be completed" }, 503);
+    return jsonNoStore({ status: "completed" });
+  }
+  if (action !== "run") return jsonNoStore({ error: "Unsupported backup action" }, 400);
   return await runAllBackups(supabase);
 });
