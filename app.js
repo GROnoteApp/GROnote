@@ -6038,6 +6038,32 @@
             }
         }
 
+            // Prepare each visible plant's feed reminder once per collection render.
+            // This avoids filtering, sorting and parsing the same journal dates inside every card.
+            const feedReminderByPlantId = new Map();
+            const feedReminderToday = new Date();
+            feedReminderToday.setHours(0, 0, 0, 0);
+            filtered.forEach(plant => {
+                const reminderLog = (Array.isArray(plant.logs) ? plant.logs : [])
+                    .filter(log => log.type === 'Feed' && log.feedReminderDate)
+                    .sort((a, b) => String(a.feedReminderDate).localeCompare(String(b.feedReminderDate)))[0];
+                if (!reminderLog) return;
+                const reminderParts = String(reminderLog.feedReminderDate).split('-').map(Number);
+                const reminderDate = reminderParts.length === 3 && reminderParts.every(Number.isFinite)
+                    ? new Date(reminderParts[0], reminderParts[1] - 1, reminderParts[2])
+                    : new Date(reminderLog.feedReminderDate);
+                if (Number.isNaN(reminderDate.getTime())) return;
+                const reminderDay = new Date(reminderDate);
+                reminderDay.setHours(0, 0, 0, 0);
+                // Keep upcoming feed reminders off the plant cards; show the bell only when due today or overdue.
+                if (reminderDay.getTime() > feedReminderToday.getTime()) return;
+                const reminderLabel = reminderDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                const isOverdue = reminderDay.getTime() < feedReminderToday.getTime();
+                const dueLabel = isOverdue ? 'Feed overdue' : 'Feed due today';
+                const bellColor = '#c6537b';
+                feedReminderByPlantId.set(String(plant.id), '<span class="inline-flex items-center justify-center mt-1 text-lg" style="color:' + bellColor + ';" title="' + dueLabel + ' · ' + escapeHtml(reminderLabel) + '" aria-label="' + dueLabel + ' · ' + escapeHtml(reminderLabel) + '"><i class="fa-solid fa-bell"></i></span>');
+            });
+
             // Read account-scoped location details once per collection render, not once per card.
             let savedLocationDetails = {};
             try {
@@ -6063,27 +6089,7 @@
                         : value);
                 const setupLabel = setupItems.length ? setupItems.join(', ') : 'Not specified';
                 const sharedLocationDetails = String(locationDetails[plantLocation] || savedLocationDetails[plantLocation] || '');
-                const feedReminderLog = (Array.isArray(p.logs) ? p.logs : [])
-                    .filter(log => log.type === 'Feed' && log.feedReminderDate)
-                    .sort((a, b) => String(a.feedReminderDate).localeCompare(String(b.feedReminderDate)))[0];
-                const feedReminderMarkup = feedReminderLog ? (() => {
-                    const reminderParts = String(feedReminderLog.feedReminderDate).split('-').map(Number);
-                    const reminderDate = reminderParts.length === 3 && reminderParts.every(Number.isFinite)
-                        ? new Date(reminderParts[0], reminderParts[1] - 1, reminderParts[2])
-                        : new Date(feedReminderLog.feedReminderDate);
-                    if (Number.isNaN(reminderDate.getTime())) return '';
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    const reminderDay = new Date(reminderDate);
-                    reminderDay.setHours(0, 0, 0, 0);
-                    // Keep upcoming feed reminders off the plant cards; show the bell only when due today or overdue.
-                    if (reminderDay.getTime() > today.getTime()) return '';
-                    const reminderLabel = reminderDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-                    const isOverdue = reminderDay.getTime() < today.getTime();
-                    const dueLabel = isOverdue ? 'Feed overdue' : 'Feed due today';
-                    const bellColor = '#c6537b';
-                    return '<span class="inline-flex items-center justify-center mt-1 text-lg" style="color:' + bellColor + ';" title="' + dueLabel + ' · ' + escapeHtml(reminderLabel) + '" aria-label="' + dueLabel + ' · ' + escapeHtml(reminderLabel) + '"><i class="fa-solid fa-bell"></i></span>';
-                })() : '';
+                const feedReminderMarkup = feedReminderByPlantId.get(String(p.id)) || '';
                 return `
                     <div data-gronote-journal-plant-id="${escapeHtml(String(p.id))}" role="button" tabindex="0" aria-label="Open growth journal for ${escapeHtml(p.name)}" class="plant-card relative bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm   dark: focus:outline-none focus:ring-2 focus:ring-emerald-500 transition flex flex-col cursor-pointer" style="background-color: rgb(248, 248, 242) !important; background-image: none !important;">
                         <div class="flex items-center justify-between p-3.5 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-900/30" style="background-color: rgb(248, 248, 242) !important; background-image: none !important;">
