@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-const browserFunctions = new Set(["admin-users", "govee-sensor", "send-app-feedback", "send-welcome-email", "username-login", "username-password-reset"]);
-const serverOnlyFunctions = new Set(["govee-sensor-sampler", "send-feed-reminders", "weekly-govee-summary", "weekly-outdoor-weather"]);
+const browserFunctions = new Set(["admin-users", "send-app-feedback", "send-welcome-email", "username-login", "username-password-reset"]);
+const serverOnlyFunctions = new Set(["send-feed-reminders", "weekly-outdoor-weather"]);
 const approvedOrigin = "https://gronote.pages.dev";
 
 function hasExactBrowserOrigin(source) {
