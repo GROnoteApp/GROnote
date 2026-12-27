@@ -28,6 +28,7 @@ const audits = [
   "scripts/plant-search-normalize-once-audit.mjs",
   "scripts/plant-search-empty-query-fast-path-audit.mjs",
   "scripts/plant-location-options-reuse-audit.mjs",
+  "scripts/plant-location-equipment-settings-reuse-audit.mjs",
   "scripts/plant-search-no-results-audit.mjs",
   "scripts/reduced-motion-accessibility-audit.mjs",
   "scripts/keyboard-focus-accessibility-audit.mjs",

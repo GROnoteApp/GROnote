@@ -6186,31 +6186,36 @@
                 ...[...groups.keys()].filter(location => !plantLocations.includes(location))
             ];
 
+            // Read the account-scoped equipment settings once, not once per location group.
+            let savedInsideOptions = {};
+            let savedEquipmentNames = {};
+            let insideOptionsNeedSave = false;
+            try {
+                savedInsideOptions = JSON.parse(getFloraAccountItem('flora_location_inside_options') || '{}') || {};
+            } catch (error) {
+                savedInsideOptions = {};
+            }
+            try {
+                savedEquipmentNames = JSON.parse(getFloraAccountItem('flora_location_equipment_names') || '{}') || {};
+            } catch (error) {
+                savedEquipmentNames = {};
+            }
+
             container.innerHTML = orderedLocations.map((location, locationIndex) => {
                 const cards = groups.get(location);
                 const activeGrid = getLocationPlantView(location) === 'grid';
                 const isOutdoor = locationTypes[location] === 'outdoor';
-                let selectedLocationEquipment = [];
-                try {
-                    const savedEquipment = JSON.parse(getFloraAccountItem('flora_location_inside_options') || '{}');
-                    const storedSelections = Array.isArray(savedEquipment[location]) ? savedEquipment[location] : [];
-                    // Only section-qualified keys correspond to real modal checkboxes.
-                    // Discard orphaned legacy labels so they cannot appear as equipment pills.
-                    selectedLocationEquipment = storedSelections.filter(item => typeof item === 'string' && item.includes('::'));
-                    if (selectedLocationEquipment.length !== storedSelections.length) {
-                        savedEquipment[location] = selectedLocationEquipment;
-                        setFloraAccountItem('flora_location_inside_options', JSON.stringify(savedEquipment));
-                    }
-                } catch (error) {
-                    selectedLocationEquipment = [];
+                const storedSelections = Array.isArray(savedInsideOptions[location]) ? savedInsideOptions[location] : [];
+                // Only section-qualified keys correspond to real modal checkboxes.
+                // Discard orphaned legacy labels so they cannot appear as equipment pills.
+                const selectedLocationEquipment = storedSelections.filter(item => typeof item === 'string' && item.includes('::'));
+                if (selectedLocationEquipment.length !== storedSelections.length) {
+                    savedInsideOptions[location] = selectedLocationEquipment;
+                    insideOptionsNeedSave = true;
                 }
-                let locationEquipmentNames = {};
-                try {
-                    const savedNames = JSON.parse(getFloraAccountItem('flora_location_equipment_names') || '{}');
-                    locationEquipmentNames = savedNames[location] && typeof savedNames[location] === 'object' ? savedNames[location] : {};
-                } catch (error) {
-                    locationEquipmentNames = {};
-                }
+                const locationEquipmentNames = savedEquipmentNames[location] && typeof savedEquipmentNames[location] === 'object'
+                    ? savedEquipmentNames[location]
+                    : {};
                 const selectedEquipmentLabels = selectedLocationEquipment
                     .map(item => locationEquipmentNames[item] || item.split('::').slice(1).join('::'))
                     .filter(label => Boolean(label) && String(label).trim().toLowerCase() !== 'thermometer')
@@ -6240,6 +6245,9 @@
                         <div class="location-group-plants grid grid-cols-1 ${activeGrid ? 'md:grid-cols-2' : 'is-list-view'} gap-3 sm:gap-4">${cards.map(plant => cardMarkup(plant, location)).join('')}</div>
                     </section>`;
             }).join('');
+            if (insideOptionsNeedSave) {
+                setFloraAccountItem('flora_location_inside_options', JSON.stringify(savedInsideOptions));
+            }
             if (orderedLocations.some(location => locationTypes[location] === 'outdoor')) loadOutdoorWeather();
         }
 
