@@ -2239,3 +2239,24 @@ body > main > #view-settings,
         justify-content: center;
     }
 }
+
+/* Crop illustrations use the full square thumbnail area without changing photo crops. */
+#icon-picker-grid button > div {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+}
+#icon-picker-grid button > div > img,
+#icon-picker-grid button > div > svg {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+    object-position: center !important;
+}

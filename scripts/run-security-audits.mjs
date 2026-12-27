@@ -28,6 +28,7 @@ const audits = [
   "scripts/keyboard-focus-accessibility-audit.mjs",
   "scripts/mobile-touch-target-accessibility-audit.mjs",
   "scripts/crop-icon-accessibility-audit.mjs",
+  "scripts/crop-thumbnail-artwork-audit.mjs",
   "scripts/plant-card-location-render-safety-audit.mjs",
   "scripts/qr-nfc-payload-boundary-audit.mjs",
   "scripts/auth-overlay-dom-boundary-audit.mjs",
