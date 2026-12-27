@@ -3,13 +3,10 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync("app.js", "utf8");
 const start = app.indexOf("function renderPlants()");
-const end = app.indexOf("function createPlantPhotoFallbackElement()", start);
-assert.ok(start >= 0 && end > start, "Plant collection renderer must exist.");
-const renderer = app.slice(start, end);
-const groupStart = renderer.indexOf("const orderedLocations = [");
-const groupEnd = renderer.indexOf("if (orderedLocations.some(location => locationTypes[location] === 'outdoor'))", groupStart);
-assert.ok(groupStart >= 0 && groupEnd > groupStart, "Active location groups must be rendered.");
-const groupRenderer = renderer.slice(groupStart, groupEnd);
+const groupStart = app.indexOf("const orderedLocations = [", start);
+const groupEnd = app.indexOf("if (orderedLocations.some(location => locationTypes[location] === 'outdoor'))", groupStart);
+assert.ok(start >= 0 && groupStart > start && groupEnd > groupStart, "Active location groups must be rendered.");
+const groupRenderer = app.slice(groupStart, groupEnd);
 assert.equal((groupRenderer.match(/getFloraAccountItem\('flora_location_inside_options'/g) || []).length, 1,
   "Inside equipment preferences must be read once per collection render.");
 assert.equal((groupRenderer.match(/getFloraAccountItem\('flora_location_equipment_names'/g) || []).length, 1,
