@@ -7450,9 +7450,7 @@
             const plantId = document.getElementById('log-plant-id')?.value;
             const plant = plants.find(item => String(item.id) === String(plantId));
             if (!plant) return;
-            const reminderLog = (Array.isArray(plant.logs) ? plant.logs : [])
-                .filter(log => log.type === 'Feed' && log.feedReminderDate)
-                .sort((a, b) => String(a.feedReminderDate).localeCompare(String(b.feedReminderDate)))[0];
+            const reminderLog = getEarliestFeedReminderLog(plant);
             if (!reminderLog) {
                 alert('There is no active feed reminder to manage.');
                 return;
