@@ -2258,3 +2258,27 @@ body > main > #view-settings,
     object-fit: contain !important;
     object-position: center !important;
 }
+
+
+/* Plant photos: keep the saved photo edge-to-edge in a true square thumbnail.
+   The wrapper clips the image, so grid and compact-list cards use the same crop. */
+#plants-grid .plant-card .plant-photo-no-frame {
+    aspect-ratio: 1 / 1 !important;
+    overflow: hidden !important;
+    border-radius: 12px !important;
+    padding: 0 !important;
+    background: transparent !important;
+}
+#plants-grid .plant-card .plant-photo-no-frame > img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}

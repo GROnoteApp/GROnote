@@ -52,6 +52,7 @@ const audits = [
   "scripts/scanner-ui-dom-boundary-audit.mjs",
   "scripts/plant-autocomplete-dom-boundary-audit.mjs",
   "scripts/plant-photo-dom-render-audit.mjs",
+  "scripts/plant-photo-thumbnail-consistency-audit.mjs",
   "scripts/dom-data-driven-location-controls-audit.mjs",
   "scripts/dom-location-selects-and-tabs-audit.mjs",
   "scripts/admin-user-list-dom-render-audit.mjs",
