@@ -6181,9 +6181,12 @@
                 if (!groups.has(location)) groups.set(location, []);
                 groups.get(location).push(p);
             });
+            // Use a Set for configured-location membership so ordering extra groups
+            // does not repeatedly scan the full saved location list.
+            const configuredLocationSet = new Set(plantLocations);
             const orderedLocations = [
                 ...plantLocations.filter(location => groups.has(location)),
-                ...[...groups.keys()].filter(location => !plantLocations.includes(location))
+                ...[...groups.keys()].filter(location => !configuredLocationSet.has(location))
             ];
 
             // Read the account-scoped equipment settings once, not once per location group.
