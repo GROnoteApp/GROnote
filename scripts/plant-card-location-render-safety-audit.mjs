@@ -19,7 +19,7 @@ for (const [label, requirement] of [
   ['sowing date', "\${escapeHtml(p.date || 'Not set')}"],
   ['plant photo URL', 'safePlantPhotoUrl(p.customIconUrl)'],
   ['photo URL attribute', 'escapeHtml(plantPhotoUrl)'],
-  ['feed reminder date', 'escapeHtml(reminderLabel)']
+  ['cached feed reminder markup', "feedReminderByPlantId.get(String(p.id)) || ''"]
 ]) {
   assert.ok(card.includes(requirement), 'Plant-card rendering must safely handle ' + label + '.');
 }
