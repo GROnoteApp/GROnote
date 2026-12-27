@@ -6221,7 +6221,7 @@
                 // Resolve location display state once for the whole group template.
                 const showLocationDetails = locationDetailsVisibility[location] === true;
                 const locationDetailText = locationDetails[location];
-                const showOutdoorWeather = showOutdoorWeather;
+                const showOutdoorWeather = locationHeaderWeatherVisible && isOutdoor && showLocationDetails;
                 const storedSelections = Array.isArray(savedInsideOptions[location]) ? savedInsideOptions[location] : [];
                 // Only section-qualified keys correspond to real modal checkboxes.
                 // Discard orphaned legacy labels so they cannot appear as equipment pills.
