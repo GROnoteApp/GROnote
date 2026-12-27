@@ -253,7 +253,7 @@ Deno.serve(async (req: Request) => {
     signal: AbortSignal.timeout(120000),
   });
   if (!safetyResponse.ok) {
-    console.error("Garden restore safety snapshot failed. HTTP status:", safetyResponse.status);
+    console.error("Garden restore safety snapshot failed.");
     return reply({ error: "GROnote could not create a safety snapshot of your current garden, so nothing was restored. Please try again later." }, 503);
   }
   const safetyResult = await safetyResponse.json().catch(() => null);
@@ -292,7 +292,8 @@ Deno.serve(async (req: Request) => {
       }
     }
     for (const log of snapshotData.plant_logs) {
-      log.photos = log.photos.map((path: string) => {
+      log.photos = log.photos.map((path: unknown) => {
+        if (typeof path !== "string" || !path.trim()) return path;
         const mapped = pathMap.get(path);
         if (!mapped) throw new Error("journal_photo_mapping_failed");
         return mapped;
