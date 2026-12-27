@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 const config = readFileSync("supabase/config.toml", "utf8");
 const scheduledHandlers = [
   { name: "send-feed-reminders", secret: "FEED_REMINDERS_CRON_SECRET" },
-  { name: "weekly-outdoor-weather", secret: "FLORA_CRON_SECRET" }
+  { name: "weekly-outdoor-weather", secret: "FLORA_CRON_SECRET" },
+  { name: "garden-backup", secret: "FLORA_CRON_SECRET" }
 ];
 
 const invalidJsonNoStoreStatus = /jsonNoStore\(\s*\{[^{}]*\}\s*,\s*\{\s*status\s*:/;
