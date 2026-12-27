@@ -8,9 +8,9 @@ const PAGE_SIZE = 500;
 const MAX_ROWS_PER_TABLE = 50_000;
 const MAX_AUTH_USER_PAGES = 50;
 const MAX_PHOTOS_PER_USER = 500;
-const MAX_PHOTO_BYTES_PER_USER = 500 * 1024 * 1024;
+const MAX_PHOTO_BYTES_PER_USER = 200 * 1024 * 1024;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
-const MAX_DATA_BYTES = 100 * 1024 * 1024;
+const MAX_DATA_BYTES = 50 * 1024 * 1024;
 const MAX_STORAGE_OBJECTS = 10_000;
 const MAX_STORAGE_FOLDERS = 10_000;
 const MAX_STORAGE_DEPTH = 20;
@@ -220,11 +220,6 @@ async function createUserBackup(admin: any, user: any): Promise<"completed" | "s
     const library = Array.isArray(user.user_metadata?.personal_plant_library)
       ? user.user_metadata.personal_plant_library
       : [];
-    if (!plants.length && !plantLogs.length && !locations.length && !reminders.length && !library.length) {
-      await admin.from("garden_backup_runs").delete().eq("id", run.id);
-      return "skipped";
-    }
-
     const records = {
       format: "GROnote Garden Backup Data",
       formatVersion: 1,
@@ -341,10 +336,6 @@ async function runAllBackups(admin: any): Promise<Response> {
     if (error) return jsonNoStore({ error: "Could not list backup accounts" }, 500);
     const users = data.users || [];
     for (const user of users) {
-      if (!user.email_confirmed_at || (user.banned_until && new Date(user.banned_until) > new Date())) {
-        skipped += 1;
-        continue;
-      }
       try {
         const result = await createUserBackup(admin, user);
         if (result === "completed") completed += 1;
