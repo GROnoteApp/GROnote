@@ -343,7 +343,9 @@ Deno.serve(async (req: Request) => {
       }
     }
     try { await removeStagedPhotos(admin, stagedPaths); }
-    catch (cleanupError) { console.error("Garden restore staged photo cleanup failed. Error code:", safeErrorCode(cleanupError)); }
+    catch (cleanupError) {
+      console.error("Garden restore staged photo cleanup failed. Error code:", safeErrorCode(cleanupError));
+    }
     console.error("Garden restore failed. Error code:", safeErrorCode(error));
     return reply({ error: "GROnote could not complete the restore. Your existing garden data was not replaced; your safety snapshot is available in the backup list." }, 500);
   }
