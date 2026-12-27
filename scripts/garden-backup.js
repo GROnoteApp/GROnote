@@ -237,15 +237,24 @@
             logsRows.length + ' journal entry/entries, ' + photoManifest.length + ' original photo(s).');
     }
 
+    let automaticBackupStatusRetries = 0;
     async function refreshAutomaticBackupStatus() {
         const status = document.getElementById('gr-garden-auto-backup-status');
         const button = document.getElementById('gr-garden-auto-backup-refresh');
         const client = typeof supabaseClient !== 'undefined' ? supabaseClient : null;
         const user = typeof currentUser !== 'undefined' ? currentUser : null;
-        if (!status || !client || !user?.id) {
-            if (status) status.textContent = 'Sign in to view your automatic backup status.';
+        if (!status) return;
+        if (!client || !user?.id) {
+            status.textContent = 'Loading your signed-in account…';
+            if (automaticBackupStatusRetries < 12) {
+                automaticBackupStatusRetries += 1;
+                window.setTimeout(refreshAutomaticBackupStatus, 1000);
+            } else {
+                status.textContent = 'Sign in to view your automatic backup status.';
+            }
             return;
         }
+        automaticBackupStatusRetries = 0;
         if (button) button.disabled = true;
         status.textContent = 'Checking your latest cloud backup…';
         try {
@@ -302,6 +311,9 @@
         insertionParent.insertBefore(panel, adminSettings || insertionParent.firstChild);
         panel.querySelector('#gr-garden-auto-backup-refresh').addEventListener('click', refreshAutomaticBackupStatus);
         refreshAutomaticBackupStatus();
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refreshAutomaticBackupStatus();
+        });
         panel.querySelector('#gr-garden-backup-download').addEventListener('click', async (event) => {
             const button = event.currentTarget;
             button.disabled = true;
