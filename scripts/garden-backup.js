@@ -43,7 +43,7 @@
                 const counts = latest.record_counts && typeof latest.record_counts === 'object' ? latest.record_counts : {};
                 const plantCount = Number.isFinite(Number(counts.plants)) ? Number(counts.plants) : 0;
                 const photoCount = Number.isFinite(Number(latest.photo_count)) ? Number(latest.photo_count) : 0;
-                status.textContent = 'Last successful backup: ' + dateText + '. Protected: ' + plantCount + ' plant(s) and ' + photoCount + ' original photo(s). ' + kept + ' recent restore point(s) retained.';
+                status.textContent = 'Last successful backup: ' + dateText + '. Protected: ' + plantCount + ' plant(s) and ' + photoCount + ' original photo(s). ' + kept + ' recent backup snapshot(s) retained.';
                 if (latestAttempt?.status === 'failed' && latestAttempt.created_at > latest.created_at) {
                     status.textContent += ' The latest attempt did not complete; GROnote will retry overnight.';
                 }
@@ -63,7 +63,7 @@
         panel.id = 'gr-garden-backup-panel';
         panel.className = 'rounded-xl border border-[#d9ddcf] bg-white p-4 space-y-3';
         panel.innerHTML = '<div><h4 class="text-sm font-bold text-[#294b34]">Automatic Cloud Backup</h4>' +
-            '<p class="mt-1 text-xs text-[#526653]">GROnote automatically saves a private copy of your cloud garden every night at 03:45 UTC. We retain 7 daily, 4 weekly and 3 monthly restore points, including original journal photographs.</p></div>' +
+            '<p class="mt-1 text-xs text-[#526653]">GROnote automatically saves a private copy of your cloud garden every night at 03:45 UTC. We retain 7 daily, 4 weekly and 3 monthly backup snapshots, including original journal photographs.</p></div>' +
             '<div class="rounded-lg bg-[#F4F5EE] p-3 space-y-2">' +
             '<p id="gr-garden-auto-backup-status" class="text-xs text-[#526653]" role="status" aria-live="polite">Checking your latest cloud backup…</p>' +
             '<button id="gr-garden-auto-backup-refresh" type="button" class="rounded-lg border border-[#294b34] px-3 py-2 text-xs font-semibold text-[#294b34]">Refresh backup status</button></div>';
