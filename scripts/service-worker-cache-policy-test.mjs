@@ -89,7 +89,7 @@ assert.equal(policy.isSafePublicLibraryResponse(headerResponse(cdn, 'text/css', 
 
 assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/index.html', mode: 'navigate' }), true);
 assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/index.html?token=secret', mode: 'navigate' }), false);
-assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/app.js?v=20261209-1', mode: 'no-cors' }), true);
+assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/app.js?v=20261227-6', mode: 'no-cors' }), true);
 assert.equal(policy.isApprovedAppShellRequest({ url: origin + '/private-data.json', mode: 'no-cors' }), false);
 
 assert.equal(await policy.skipWaitingSafely(), true);
@@ -157,16 +157,16 @@ fetchImplementation = async (fetchRequest, options = {}) => {
     type: isCdn ? 'cors' : 'basic'
   });
 };
-const appShellFetch = dispatchFetch(request(origin + '/app.js?v=20261209-1', { destination: 'script', mode: 'no-cors' }));
+const appShellFetch = dispatchFetch(request(origin + '/app.js?v=20261227-6', { destination: 'script', mode: 'no-cors' }));
 assert.equal(typeof appShellFetch?.then, 'function');
 const appShellNetworkResponse = await appShellFetch;
-assert.equal(appShellNetworkResponse.url, origin + '/app.js?v=20261209-1');
+assert.equal(appShellNetworkResponse.url, origin + '/app.js?v=20261227-6');
 assert.equal(fetchCalls.at(-1).options.redirect, 'error');
 assert.equal(fetchCalls.at(-1).options.signal instanceof AbortSignal, true);
 
 // A timed-out same-origin app-shell request must promptly use only a response
 // that passes the same cache-safety policy as a successful network response.
-const timedOutAssetUrl = origin + '/app.js?v=20261209-1';
+const timedOutAssetUrl = origin + '/app.js?v=20261227-6';
 const safeCachedAsset = headerResponse(timedOutAssetUrl, 'application/javascript');
 cacheStorage.open = async () => ({ match: async requested => requested.url === timedOutAssetUrl ? safeCachedAsset : null });
 fetchImplementation = async (fetchRequest, options = {}) => {
