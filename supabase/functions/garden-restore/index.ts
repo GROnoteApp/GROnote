@@ -6,6 +6,8 @@ const allowedOrigin = "https://gronote.pages.dev";
 const PHOTO_BUCKET = "journal-photos";
 const BACKUP_BUCKET = "garden-backups";
 const MAX_BODY_BYTES = 4096;
+const SAFETY_SNAPSHOT_TIMEOUT_MS = 120_000;
+const EXPECTED_SUPABASE_ORIGIN = "https://symklyxbcztdsmktvhgj.supabase.co";
 const MAX_DATA_BYTES = 50 * 1024 * 1024;
 const MAX_PHOTOS = 500;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
@@ -87,11 +89,11 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
 
-  const url = Deno.env.get("SUPABASE_URL") || "";
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const cronSecret = Deno.env.get("FLORA_CRON_SECRET") || "";
-  if (!url || !anonKey || !serviceKey || cronSecret.length < 32) {
+  if (!supabaseUrl || !anonKey || !serviceKey || cronSecret.length < 32) {
     return reply({ error: "Garden restore is temporarily unavailable" }, 503);
   }
 
@@ -101,7 +103,11 @@ Deno.serve(async (req: Request) => {
     : "";
   if (!token) return reply({ error: "Please sign in again before restoring a snapshot" }, 401);
 
-  const authClient = createClient(url, anonKey, {
+  let supabaseOrigin = "";
+  try { supabaseOrigin = new URL(supabaseUrl).origin; } catch { return reply({ error: "Garden restore is temporarily unavailable" }, 503); }
+  if (supabaseOrigin !== EXPECTED_SUPABASE_ORIGIN) return reply({ error: "Garden restore is temporarily unavailable" }, 503);
+
+  const authClient = createClient(supabaseUrl, anonKey, {
     auth: { autoRefreshToken: false, persistSession: false },
     global: { headers: { Authorization: "Bearer " + token } },
   });
@@ -115,7 +121,7 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "Your session has expired. Please sign in again." }, 401);
   }
 
-  const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data: mfaRequired, error: mfaError } = await admin.rpc("gronote_user_has_verified_mfa", { p_user_id: user.id });
   if (mfaError) return reply({ error: "Garden restore security checks are temporarily unavailable" }, 503);
   if (mfaRequired === true && claims?.aal !== "aal2") {
@@ -242,15 +248,16 @@ Deno.serve(async (req: Request) => {
 
   // Make a verified safety snapshot of the current live garden before changing anything.
   // The backup handler preserves the selected older snapshot during its retention pass.
-  const safetyResponse = await fetch(url + "/functions/v1/garden-backup", {
+  const safetyResponse = await fetch(`${supabaseUrl}/functions/v1/garden-backup`, {
     method: "POST",
+    redirect: "error",
     headers: {
       "Authorization": "Bearer " + cronSecret,
       "apikey": anonKey,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ action: "snapshot", user_id: user.id, preserve_snapshot_id: run.id }),
-    signal: AbortSignal.timeout(120000),
+    signal: AbortSignal.timeout(SAFETY_SNAPSHOT_TIMEOUT_MS),
   });
   if (!safetyResponse.ok) {
     console.error("Garden restore safety snapshot failed.");
@@ -331,7 +338,9 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     if (metadataChanged && previousMetadata) {
       const { error: rollbackMetadataError } = await admin.auth.admin.updateUserById(user.id, { user_metadata: previousMetadata });
-      if (rollbackMetadataError) console.error("Garden restore metadata rollback failed. Error code:", safeErrorCode(rollbackMetadataError));
+      if (rollbackMetadataError) {
+        console.error("Garden restore metadata rollback failed. Error code:", safeErrorCode(rollbackMetadataError));
+      }
     }
     try { await removeStagedPhotos(admin, stagedPaths); }
     catch (cleanupError) { console.error("Garden restore staged photo cleanup failed. Error code:", safeErrorCode(cleanupError)); }
