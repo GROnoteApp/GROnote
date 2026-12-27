@@ -14,16 +14,6 @@ const policies = {
     "cronSecret.length < 32",
     "isCronBearerAuthorized(req, cronSecret)"
   ],
-  "govee-sensor-sampler": [
-    'Deno.env.get("GOVEE_SAMPLER_CRON_SECRET")',
-    "cronSecret.length < 32",
-    "isCronBearerAuthorized(req, cronSecret)"
-  ],
-  "weekly-govee-summary": [
-    'Deno.env.get("GOVEE_SUMMARY_CRON_SECRET")',
-    "cronSecret.length < 32",
-    "isCronBearerAuthorized(req, cronSecret)"
-  ],
   "weekly-outdoor-weather": [
     'Deno.env.get("FLORA_CRON_SECRET")',
     "cronSecret.length < 32",
