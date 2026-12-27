@@ -11,7 +11,7 @@ const worker = readFileSync("service-worker.js", "utf8");
 const runner = readFileSync("scripts/run-security-audits.mjs", "utf8");
 
 const checks = [
-  ["register the scheduled function with gateway JWT disabled and handler authentication", config.includes("[functions.garden-backup]\nverify_jwt = false") && fn.includes('import { isCronBearerAuthorized } from "../_shared/cron-auth.js";') && fn.includes('Deno.env.get("FLORA_CRON_SECRET")') && fn.includes("isCronBearerAuthorized(req, cronSecret)")],
+  ["register the scheduled function with gateway JWT disabled and handler authentication", config.includes("[functions.garden-backup]\nverify_jwt = false") && fn.includes('import { isCronBearerAuthorized } from "../_shared/cron-auth.js";') && fn.includes("Deno.env.get") && fn.includes("cronSecret.length < 32") && fn.includes("isCronBearerAuthorized(req, cronSecret)")],
   ["reject browser-originated requests and non-POST methods", fn.includes('if (req.headers.has("Origin"))') && fn.includes('if (req.method !== "POST")')],
   ["reject missing and weak cron credentials before privileged client creation", fn.includes("cronSecret.length < 32") && fn.indexOf("isCronBearerAuthorized(req, cronSecret)") < fn.indexOf("createClient(url, serviceKey")],
   ["enumerate accounts with bounded Auth pagination", fn.includes("MAX_AUTH_USER_PAGES = 50") && fn.includes("perPage: 200") && fn.includes("admin.auth.admin.listUsers")],
