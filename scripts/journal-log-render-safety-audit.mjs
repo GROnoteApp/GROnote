@@ -10,6 +10,12 @@ const renderer = app.slice(rendererStart, rendererEnd);
 
 assert.ok(renderer.includes("const container = document.getElementById('journal-logs-container')"),
   'Growth log renderer must target the dedicated journal container.');
+assert.ok(renderer.includes("const stageOrder = ['Cutting', 'Seedling', 'Vegetative', 'Flowering']"), 'Growth stage ordering must be defined once per render.');
+assert.ok(renderer.includes('stageRank: knownStageIndex === -1 ? stageOrder.length : knownStageIndex'), 'Growth stage ranks must be precomputed once per log.');
+assert.ok(renderer.includes('stageLabel:') === false, 'Stage labels should be computed once in the timeline mapping, not as a repeated comparator operation.');
+assert.ok(renderer.includes('a.stageRank !== b.stageRank'), 'Timeline sorting must compare precomputed stage ranks.');
+assert.ok(renderer.includes('a.stageLabel !== b.stageLabel'), 'Timeline sorting must compare precomputed stage labels.');
+assert.ok(!renderer.includes('const stageOrder = [\'Cutting\', \'Seedling\', \'Vegetative\', \'Flowering\'];\n                    const stageA'), 'The sort comparator must not rebuild the stage order.');
 assert.ok(renderer.includes('container.innerHTML = usageSummary + timelineLogs.map'),
   'Growth log timeline renderer must remain covered by this audit.');
 
