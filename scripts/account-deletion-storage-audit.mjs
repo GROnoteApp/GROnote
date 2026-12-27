@@ -7,7 +7,7 @@ function inspectAccountDeletion(source) {
   const actionEnd = source.indexOf('\n    if (action === "delete-user")', actionStart);
   if (actionStart < 0 || actionEnd < 0) return ["Administrator account-deletion handler is missing."];
   const handler = source.slice(actionStart, actionEnd);
-  const requiredTables = ["feed_reminders", "plant_logs", "plants", "user_plant_locations", "gronote_usernames"];
+  const requiredTables = ["garden_backup_runs", "feed_reminders", "plant_logs", "plants", "user_plant_locations", "gronote_usernames"];
   const tableMatch = handler.match(/for\s*\(const table of \[(.*?)\]\)/s);
   if (!tableMatch) failures.push("Account deletion must enumerate its account-owned tables explicitly.");
   else {
@@ -19,7 +19,7 @@ function inspectAccountDeletion(source) {
   }
   const bucketsMatch = handler.match(/for\s*\(const bucket of \[(.*?)\]\)/s);
   if (!bucketsMatch) failures.push("Account deletion must enumerate private Storage buckets explicitly.");
-  else for (const bucket of ["journal-photos", "FloraScan"]) {
+  else for (const bucket of ["journal-photos", "FloraScan", "garden-backups"]) {
     if (!bucketsMatch[1].includes(JSON.stringify(bucket))) failures.push("Account deletion is missing Storage cleanup for bucket " + bucket + ".");
   }
   if (!/await\s+walkFolder\(targetId\)/.test(handler)) failures.push("Storage cleanup must be scoped to the target user's folder.");
@@ -64,7 +64,7 @@ const valid = [
   '    const { error: storageError } = await storage.remove(batch);',
   '    if (storageError) throw new Error("remove failed");',
   '  }',
-  '  for (const table of ["feed_reminders", "plant_logs", "plants", "user_plant_locations", "gronote_usernames"]) {',
+  '  for (const table of ["garden_backup_runs", "feed_reminders", "plant_logs", "plants", "user_plant_locations", "gronote_usernames"]) {',
   '    const { error } = await admin.from(table).delete().eq("user_id", targetId);',
   '    if (error) throw error;',
   '  }',
