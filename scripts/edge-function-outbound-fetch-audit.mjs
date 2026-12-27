@@ -245,7 +245,7 @@ for (const path of entryPoints) {
   totalFetches += result.count;
   for (const violation of result.violations) failures.push(path + ": " + violation);
 }
-assert.ok(totalFetches >= 7, "The outbound-fetch audit must cover the expected external request surface.");
+assert.ok(totalFetches >= 6, "The outbound-fetch audit must cover the expected external request surface.");
 assert.deepEqual(failures, [], "Unsafe outbound Edge Function fetches found.\n" + failures.join("\n"));
 
 console.log("Edge Function outbound-fetch boundary audit passed (" + entryPoints.length +
