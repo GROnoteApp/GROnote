@@ -5795,7 +5795,13 @@
         }
 
         function renderPlants() {
-            const query = document.getElementById('plant-search').value.toLowerCase();
+            const rawQuery = document.getElementById('plant-search')?.value || '';
+            const normalizePlantSearchText = value => String(value ?? '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLocaleLowerCase();
+            const query = normalizePlantSearchText(rawQuery);
+            const matchesPlantSearch = value => normalizePlantSearchText(value).includes(query);
             const container = document.getElementById('plants-grid');
             const emptyEl = document.getElementById('plants-empty');
 
@@ -5935,9 +5941,15 @@
                     if (compostedYear !== window.groSelectedCompostYear) return false;
                 }
                 if (archiveView === 'active' && selectedLocation && (p.location || '') !== selectedLocation) return false;
-                return p.name.toLowerCase().includes(query) ||
-                       (p.variety && p.variety.toLowerCase().includes(query)) ||
-                       (p.notes && p.notes.toLowerCase().includes(query));
+                const journalMatches = Array.isArray(p.logs) && p.logs.some(log =>
+                    [log?.date, log?.type, log?.text, log?.growthStage, log?.growth_stage]
+                        .some(matchesPlantSearch)
+                );
+                return matchesPlantSearch(p.name) ||
+                       matchesPlantSearch(p.variety) ||
+                       matchesPlantSearch(p.notes) ||
+                       matchesPlantSearch(p.location) ||
+                       journalMatches;
             });
 
             if (filtered.length === 0) {
