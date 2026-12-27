@@ -309,7 +309,12 @@ async function createUserBackup(admin: any, user: any): Promise<"completed" | "s
       error_code: null,
     }).eq("id", run.id);
     if (completeError) throw completeError;
-    await applyRetention(admin, userId);
+    try {
+      await applyRetention(admin, userId);
+    } catch (retentionError) {
+      // A retention cleanup failure must never invalidate a verified new snapshot.
+      console.error("Garden backup retention cleanup failed. Error code:", safeErrorCode(retentionError));
+    }
     return "completed";
   } catch (error) {
     try { await removePrefix(admin, objectPrefix); } catch (cleanupError) {
