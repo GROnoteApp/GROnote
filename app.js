@@ -5845,9 +5845,11 @@
             // Resolve each composted plant's archive year once per Compost render.
             // The year tabs, filter and grouped sections all reuse this value.
             const compostYearByPlant = new Map();
+            const compostArchivedAtSortKeyByPlant = new Map();
             if (archiveView === 'archived') {
                 plants.forEach(plant => {
                     if (!plant.archivedAt) return;
+                    compostArchivedAtSortKeyByPlant.set(plant, String(plant.archivedAt || ''));
                     const compostedDate = new Date(String(plant.archivedAt));
                     compostYearByPlant.set(plant, !Number.isNaN(compostedDate.getTime())
                         ? String(compostedDate.getFullYear())
@@ -6170,7 +6172,7 @@
                 });
                 container.innerHTML = orderedYears.map(year => {
                     const cards = yearGroups.get(year).sort((a, b) =>
-                        String(b.archivedAt || '').localeCompare(String(a.archivedAt || ''))
+                        (compostArchivedAtSortKeyByPlant.get(b) || '').localeCompare(compostArchivedAtSortKeyByPlant.get(a) || '')
                     );
                     return `
                         <section class="col-span-full min-w-0 mb-3 p-3 sm:p-4" style="background:transparent;border:0;box-shadow:none;">
