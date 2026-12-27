@@ -26,6 +26,7 @@ const audits = [
   "scripts/plant-search-journal-content-audit.mjs",
   "scripts/reduced-motion-accessibility-audit.mjs",
   "scripts/keyboard-focus-accessibility-audit.mjs",
+  "scripts/mobile-touch-target-accessibility-audit.mjs",
   "scripts/plant-card-location-render-safety-audit.mjs",
   "scripts/qr-nfc-payload-boundary-audit.mjs",
   "scripts/auth-overlay-dom-boundary-audit.mjs",
