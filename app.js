@@ -6054,11 +6054,11 @@
             if (archiveView === 'archived') {
                 const yearGroups = new Map();
                 filtered.forEach(plant => {
-                    const sowingDate = String(plant.date || '');
-                    const yearMatch = sowingDate.match(/^(\\d{4})/);
-                    const parsedSowingDate = sowingDate ? new Date(sowingDate) : null;
-                    const year = yearMatch ? yearMatch[1] : parsedSowingDate && !Number.isNaN(parsedSowingDate.getTime())
-                        ? String(parsedSowingDate.getFullYear())
+                    // Compost sections must use the date the plant entered Compost,
+                    // matching the year tabs and the filter predicate above.
+                    const compostedDate = new Date(String(plant.archivedAt || ''));
+                    const year = !Number.isNaN(compostedDate.getTime())
+                        ? String(compostedDate.getFullYear())
                         : 'Unknown year';
                     if (!yearGroups.has(year)) yearGroups.set(year, []);
                     yearGroups.get(year).push(plant);
