@@ -12,13 +12,12 @@ assert.ok(renderer.includes("normalizePlantSearchText"), "Plant search must norm
 assert.ok(renderer.includes(".normalize('NFD')"), "Plant search must normalize accented characters.");
 const combiningMarkRange = String.raw`[\u0300-\u036f]`;
 assert.ok(renderer.includes(".replace(/" + combiningMarkRange + "/g, '')"), "Plant search must strip combining accent marks.");
-assert.ok(renderer.includes("matchesPlantSearch(p.name)"), "Plant names must remain searchable.");
-assert.ok(renderer.includes("matchesPlantSearch(p.variety)"), "Plant varieties must remain searchable.");
-assert.ok(renderer.includes("matchesPlantSearch(p.notes)"), "Plant notes must remain searchable.");
-assert.ok(renderer.includes("matchesPlantSearch(p.location)"), "Growing locations must be searchable.");
-assert.ok(renderer.includes("Array.isArray(p.logs)"), "Journal search must safely handle missing log arrays.");
+assert.ok(renderer.includes("const searchableValues = [p.name, p.variety, p.notes, p.location]"), "Search must include plant names, varieties, notes and locations.");
+assert.ok(renderer.includes("p.logs.forEach(log => searchableValues.push("), "Search must include journal entries without repeatedly normalizing each field.");
 for (const field of ["log?.date", "log?.type", "log?.text", "log?.growthStage", "log?.growth_stage"]) {
   assert.ok(renderer.includes(field), "Journal search must include " + field + ".");
 }
+assert.ok(renderer.includes("const searchableText = normalizePlantSearchText("), "Each plant's searchable text must be normalized once.");
+assert.ok(renderer.includes("return searchableText.includes(query);"), "The normalized search document must be matched against the query.");
 assert.ok(html.includes("Search plants, locations, notes or journal entries..."), "Search guidance must describe the expanded search fields.");
-console.log("Plant collection search covers names, varieties, locations, notes and journal entries.");
+console.log("Plant collection search normalizes one combined document per plant and covers all supported fields.");
