@@ -4652,7 +4652,11 @@
                 plantSelect.value = plantLocations.includes(selected) ? selected : '';
             }
             if (filterSelect) {
-                const options = [document.createElement('option'), ...plantLocations.map(location => {
+                const availableLocations = [...new Set([
+                    ...(Array.isArray(plantLocations) ? plantLocations : []),
+                    ...plants.map(plant => plant.location).filter(Boolean)
+                ])].map(location => String(location || '').trim()).filter(Boolean);
+                const options = [document.createElement('option'), ...availableLocations.map(location => {
                     const option = document.createElement('option');
                     option.value = location;
                     option.textContent = location;
@@ -4661,10 +4665,6 @@
                 options[0].value = '';
                 options[0].textContent = 'All locations';
                 filterSelect.replaceChildren(...options);
-                const availableLocations = [...new Set([
-                    ...(Array.isArray(plantLocations) ? plantLocations : []),
-                    ...plants.map(plant => plant.location).filter(Boolean)
-                ])];
                 filterSelect.value = availableLocations.includes(currentFilter) ? currentFilter : '';
                 window.groSelectedPlantLocation = filterSelect.value;
             }
