@@ -3082,6 +3082,14 @@
                         });
                         assertSyncAccount();
                         if (logError) throw logError;
+                        // Clearing a feed date also removes its queued email notification;
+                        // this is important for changes made while the device was offline.
+                        if (log.type === 'Feed' && !log.feedReminderDate) {
+                            const { error: reminderError } = await requestedClient.from('feed_reminders').delete()
+                                .eq('user_id', requestedUserId).eq('log_id', String(log.id));
+                            assertSyncAccount();
+                            if (reminderError) throw reminderError;
+                        }
                         log.photoPaths = photoPaths;
                         if (photoPaths.length) {
                             log.photos = (await Promise.all(photoPaths.map(createJournalPhotoUrl))).filter(Boolean);
@@ -5735,6 +5743,7 @@
             const today = new Date();
             today.setHours(0, 0, 0, 0);
             const overduePlants = plants.flatMap(plant => {
+                if (plant.archivedAt) return [];
                 const reminderLog = (Array.isArray(plant.logs) ? plant.logs : [])
                     .filter(log => log.type === 'Feed' && log.feedReminderDate)
                     .sort((a, b) => String(a.feedReminderDate).localeCompare(String(b.feedReminderDate)))[0];
@@ -10194,18 +10203,49 @@
             renderPlants();
         }
 
-        function togglePlantArchive(id) {
+        async function togglePlantArchive(id) {
             const plant = plants.find(item => String(item.id) === String(id));
             if (!plant) return;
             const isBeingComposted = !plant.archivedAt;
+            const remindersToDeactivate = isBeingComposted
+                ? (Array.isArray(plant.logs) ? plant.logs : [])
+                    .filter(log => log.type === 'Feed' && log.feedReminderDate)
+                : [];
             if (isBeingComposted) {
                 plant.archivedAt = new Date().toISOString();
+                // A composted plant must not keep scheduled feed notifications active.
+                // Retain the journal entries and repeat settings, but clear each active
+                // schedule so it cannot reappear in the app or be recreated by sync.
+                remindersToDeactivate.forEach(log => {
+                    log.feedReminderDate = '';
+                    log.feedReminderMode = 'once';
+                });
             } else {
                 delete plant.archivedAt;
             }
             saveLocalPlantsForCurrentUser(plants);
             markFloraSyncPending('plant-update', id);
-            if (typeof syncPendingFloraChanges === 'function' && navigator.onLine) syncPendingFloraChanges();
+            // Update both the journal record and the email-reminder queue. Offline
+            // changes remain in the account-scoped sync queue and are replayed later.
+            if (isBeingComposted && navigator.onLine && supabaseClient && currentUser) {
+                const requestedUserId = currentUser.id;
+                const requestedClient = supabaseClient;
+                const results = await Promise.all(remindersToDeactivate.map(async log => {
+                    const logSaved = await syncLogToCloud(plant.id, log);
+                    if (currentUser?.id !== requestedUserId || supabaseClient !== requestedClient) return false;
+                    const reminderRemoved = await saveFeedReminder(plant, log, requestedUserId, requestedClient);
+                    return logSaved && reminderRemoved;
+                }));
+                if (currentUser?.id === requestedUserId && supabaseClient === requestedClient) {
+                    if (results.some(result => !result)) {
+                        updateSyncBadge('local', 'Feed Reminder Changes Pending Sync');
+                    } else {
+                        void syncPendingFloraChanges();
+                    }
+                }
+            } else if (typeof syncPendingFloraChanges === 'function' && navigator.onLine) {
+                void syncPendingFloraChanges();
+            }
             // Take the user straight to the matching list so the move is visible.
             window.groPlantArchiveView = isBeingComposted ? 'archived' : 'active';
             renderPlants();
