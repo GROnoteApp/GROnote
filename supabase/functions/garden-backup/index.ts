@@ -183,7 +183,7 @@ async function verifyObject(storage: any, path: string, expectedHash: string, ex
   }
 }
 
-async function createUserBackup(admin: any, user: any): Promise<"completed" | "skipped" | "failed"> {
+async function createUserBackup(admin: any, user: any, preserveRunId?: string): Promise<"completed" | "skipped" | "failed"> {
   const userId = user.id;
   const cutoff = new Date(Date.now() - STALE_RUN_MS).toISOString();
   const { data: staleRuns, error: staleError } = await admin.from("garden_backup_runs")
