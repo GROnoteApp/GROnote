@@ -4983,3 +4983,46 @@ body:has(#view-plants:not(.hidden)) #settings-account-session button[data-auth-a
     }
 }
 </style>
+
+
+<style id="gronote-mobile-add-plant-modal-centred-fix">
+/* Centre the Add Plant panel in the mobile viewport while keeping its form
+   independently scrollable and clear of the close-control/header area. */
+@media screen and (max-width: 640px) {
+    #plant-modal {
+        align-items: center !important;
+        justify-content: center !important;
+        overflow: hidden !important;
+        padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px)) !important;
+    }
+    #plant-modal > div {
+        width: 100% !important;
+        max-width: 32rem !important;
+        max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+        min-height: 0 !important;
+        height: auto !important;
+        margin: 0 auto !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+    #plant-modal > div > #plant-form {
+        min-height: 0 !important;
+        max-height: none !important;
+        flex: 1 1 auto !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        padding: 28px 16px 16px !important;
+        padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior: contain !important;
+    }
+}
+@supports (height: 100dvh) {
+    @media screen and (max-width: 640px) {
+        #plant-modal > div {
+            max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+        }
+    }
+}
+</style>
