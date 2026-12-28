@@ -9017,6 +9017,9 @@
         function getJournalUsageTotals(plant) {
             let waterMl = 0;
             const nutrientTotals = {};
+            const rainfallEligible = !!(plant && plant.location && locationTypes[plant.location] !== 'indoor');
+            const rainfallWeeklyTotals = rainfallEligible ? new Map() : null;
+            const addedAt = rainfallEligible ? String(plant.addedAt || plant.createdAt || plant.date || '').slice(0, 10) : '';
             // Usage summaries belong to the currently viewed plant journal only.
             const journalPlants = plant ? [plant] : [];
             const toMl = (amount, unit) => {
@@ -9037,6 +9040,14 @@
                 const plantCount = Math.max(1, Number(plant.quantity) || 1);
                 (Array.isArray(plant.logs) ? plant.logs : []).forEach(log => {
                     const content = String(log.text || '');
+                    if (rainfallWeeklyTotals && JOURNAL_RAINFALL_LOG_TYPES.has(log.type)) {
+                        const rainfallMatch = content.match(JOURNAL_RAINFALL_SUMMARY_PATTERN);
+                        if (rainfallMatch && Number.isFinite(Number(rainfallMatch[3])) && (!addedAt || rainfallMatch[2] >= addedAt)) {
+                            rainfallWeeklyTotals.set(rainfallMatch[1] + '|' + rainfallMatch[2], {
+                                start: rainfallMatch[1], end: rainfallMatch[2], amount: Number(rainfallMatch[3])
+                            });
+                        }
+                    }
                     const perPlantMatch = content.match(/(?:Watered this plant with|Each plant fed with:)\s*([\d.]+)\s*(Liters|Litres|Gallons|Milliliters|Millilitres|L|gal|ml)\b/i);
                     const perPlantMl = perPlantMatch ? toMl(perPlantMatch[1], perPlantMatch[2]) : 0;
                     // Read the water volume recorded for this log's tank/watering can.
@@ -9105,7 +9116,19 @@
                     });
                 });
             });
-            return { waterMl, nutrientTotals };
+            let rainfall = null;
+            if (rainfallWeeklyTotals?.size) {
+                let totalMm = 0;
+                let earliestStart = '';
+                let addedAtCovered = false;
+                for (const week of rainfallWeeklyTotals.values()) {
+                    totalMm += week.amount;
+                    if (!earliestStart || week.start < earliestStart) earliestStart = week.start;
+                    if (addedAt && week.start <= addedAt && week.end >= addedAt) addedAtCovered = true;
+                }
+                rainfall = { mm: totalMm, since: addedAt && addedAtCovered ? addedAt : earliestStart };
+            }
+            return { waterMl, nutrientTotals, rainfall };
         }
         function formatJournalVolume(ml) {
             if (ml >= 1000) return (ml / 1000).toFixed(2).replace(/\.?0+$/, '') + ' L';
@@ -9120,40 +9143,7 @@
         const JOURNAL_RAINFALL_LOG_TYPES = new Set(['Weather', 'Rainfall']);
         const JOURNAL_RAINFALL_SUMMARY_PATTERN = /Rainfall for (\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2}): ([\d.]+) mm total/;
 
-        function getJournalCumulativeRainfall(plant) {
-            // A saved rainfall log is definitive evidence that this plant is in a rainfall-tracked outdoor location.
-            // Do not hide its total just because a custom location (for example, "Garden") has no type entry.
-            if (!plant || !plant.location || locationTypes[plant.location] === 'indoor') return null;
-            const weeklyTotals = new Map();
-            const addedAt = String(plant.addedAt || plant.createdAt || plant.date || '').slice(0, 10);
-            (Array.isArray(plant.logs) ? plant.logs : []).forEach(log => {
-                if (!JOURNAL_RAINFALL_LOG_TYPES.has(log.type)) return;
-                const match = String(log.text || '').match(JOURNAL_RAINFALL_SUMMARY_PATTERN);
-                // Include rainfall periods that overlap the plant's journal dates.
-                // Logs are rolling weekly windows, so compare the period end with the
-                // plant's added date rather than excluding a week that started earlier.
-                if (match && Number.isFinite(Number(match[3])) && (!addedAt || match[2] >= addedAt)) {
-                    weeklyTotals.set(match[1] + '|' + match[2], { start: match[1], end: match[2], amount: Number(match[3]) });
-                }
-            });
-            if (!weeklyTotals.size) return null;
-            // Summarize the deduplicated weekly windows in one pass without
-            // allocating an intermediate array or traversing the weeks repeatedly.
-            let totalMm = 0;
-            let earliestStart = '';
-            let addedAtCovered = false;
-            for (const week of weeklyTotals.values()) {
-                totalMm += week.amount;
-                if (!earliestStart || week.start < earliestStart) earliestStart = week.start;
-                if (addedAt && week.start <= addedAt && week.end >= addedAt) addedAtCovered = true;
-            }
-            return {
-                mm: totalMm,
-                since: addedAt && addedAtCovered ? addedAt : earliestStart
-            };
-        }
-
-                const JOURNAL_GROWTH_STAGE_ORDER = Object.freeze(['Cutting', 'Seedling', 'Vegetative', 'Flowering']);
+        const JOURNAL_GROWTH_STAGE_ORDER = Object.freeze(['Cutting', 'Seedling', 'Vegetative', 'Flowering']);
 
         // Parse supported journal date formats once through a shared helper,
         // rather than recreating this parser every time the journal is rendered.
@@ -9184,7 +9174,7 @@
 function renderJournalLogs(p) {
             const container = document.getElementById('journal-logs-container');
             const usage = getJournalUsageTotals(p);
-            const rainfall = getJournalCumulativeRainfall(p);
+            const rainfall = usage.rainfall;
             const usageSummary = `
                 <div class="grid grid-cols-2 gap-2 mb-3">
                     <div class="rounded-xl border border-[#d1d5db] bg-[#f4f5ee] p-3">
