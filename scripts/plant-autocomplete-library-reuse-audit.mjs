@@ -19,6 +19,6 @@ assert.ok(setup.includes('const exactLibraryPlant = library.some(item =>') &&
 assert.ok(setup.includes('const library = getPlantSuggestionLibrary();') &&
   setup.includes('renderVarietySuggestions(true, library);'),
   'The plant-name input handler must reuse its snapshot when refreshing varieties.');
-assert.equal((setup.match(/getPlantSuggestionLibrary\(\)/g) || []).length, 2,
-  'Only the default variety-render path and the plant-name input handler should build snapshots.');
+assert.equal((setup.match(/getPlantSuggestionLibrary\(\)/g) || []).length, 3,
+  'The library builder declaration and the two snapshot-building call sites must remain explicit.');
 console.log('Plant autocomplete reuses one personal-library snapshot per input update.');
