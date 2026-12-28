@@ -3281,48 +3281,60 @@
                     const localPlants = readOwnedCache();
                     const localPlantsById = new Map(localPlants.map(plant => [String(plant.id), plant]));
                     const deletedPlantIds = new Set((pending.userId === requestedUserId && Array.isArray(pending.deletedPlantIds) ? pending.deletedPlantIds : []).map(String));
-                    const loadedPlants = (dbPlants || []).map(p => ({
-                        id: p.id,
-                        name: p.name,
-                        variety: p.variety,
-                        quantity: Math.max(1, Number(p.quantity) || 1),
-                        quantityType: ['plants', 'seeds', 'cuttings'].includes(p.quantity_type) ? p.quantity_type : 'plants',
-                        multisow: !!p.multisow,
-                        multisowPots: Math.max(0, Number(p.multisow_pots) || 0),
-                        multisowContainerType: p.multisow_container_type === 'plugs' ? 'plugs' : (p.multisow_container_type === 'pots' ? 'pots' : ''),
-                        seedsPerPot: Math.max(0, Number(p.seeds_per_pot) || 0),
-                        remainingSeeds: Math.max(0, Number(p.remaining_seeds) || 0),
-                        remainingCuttings: Math.max(0, Number(p.remaining_cuttings) || 0),
-                        iconKey: p.icon_key,
-                        customIconPath: p.custom_icon_path || '',
-                        customIconUrl: '',
-                        hex: p.hex,
-                        date: p.date,
-                        medium: p.medium,
-                        setup: Array.isArray(p.setup) ? p.setup : (p.setup ? [p.setup] : []),
-                        heatedPropagatorTemperatureC: p.heated_propagator_temperature_c ?? null,
-                        archivedAt: p.archived_at || (hasPendingPlantChanges ? (localPlantsById.get(String(p.id)) || {}).archivedAt : '') || '',
-                        location: p.location || (localPlantsById.get(String(p.id)) || {}).location || '',
-                        notes: p.notes,
-                        nfcTagLinked: !!p.nfc_tag_linked,
-                        qrCodeValue: p.qr_code_value || '',
-                        logs: []
-                    }));
+                    const loadedPlants = [];
+                    const cloudPlantIds = new Set();
+                    for (const p of dbPlants || []) {
+                        const loadedPlant = {
+                            id: p.id,
+                            name: p.name,
+                            variety: p.variety,
+                            quantity: Math.max(1, Number(p.quantity) || 1),
+                            quantityType: ['plants', 'seeds', 'cuttings'].includes(p.quantity_type) ? p.quantity_type : 'plants',
+                            multisow: !!p.multisow,
+                            multisowPots: Math.max(0, Number(p.multisow_pots) || 0),
+                            multisowContainerType: p.multisow_container_type === 'plugs' ? 'plugs' : (p.multisow_container_type === 'pots' ? 'pots' : ''),
+                            seedsPerPot: Math.max(0, Number(p.seeds_per_pot) || 0),
+                            remainingSeeds: Math.max(0, Number(p.remaining_seeds) || 0),
+                            remainingCuttings: Math.max(0, Number(p.remaining_cuttings) || 0),
+                            iconKey: p.icon_key,
+                            customIconPath: p.custom_icon_path || '',
+                            customIconUrl: '',
+                            hex: p.hex,
+                            date: p.date,
+                            medium: p.medium,
+                            setup: Array.isArray(p.setup) ? p.setup : (p.setup ? [p.setup] : []),
+                            heatedPropagatorTemperatureC: p.heated_propagator_temperature_c ?? null,
+                            archivedAt: p.archived_at || (hasPendingPlantChanges ? (localPlantsById.get(String(p.id)) || {}).archivedAt : '') || '',
+                            location: p.location || (localPlantsById.get(String(p.id)) || {}).location || '',
+                            notes: p.notes,
+                            nfcTagLinked: !!p.nfc_tag_linked,
+                            qrCodeValue: p.qr_code_value || '',
+                            logs: []
+                        };
+                        loadedPlants.push(loadedPlant);
+                        cloudPlantIds.add(String(loadedPlant.id));
+                    }
                     if (!currentUser || currentUser.id !== requestedUserId) return;
                     // Preserve unsynced local plant/journal edits without hiding cloud-only
                     // records. Deleted plant tombstones remain excluded from the merged list.
-                    const cloudPlantIds = new Set(loadedPlants.map(plant => String(plant.id)));
-                    const mergedPlants = loadedPlants.map(cloudPlant => {
-                        if (!hasPendingPlantChanges || !localPlantsById.has(String(cloudPlant.id))) return cloudPlant;
-                        return { ...cloudPlant, ...localPlantsById.get(String(cloudPlant.id)) };
-                    });
-                    if (hasPendingPlantChanges) {
-                        localPlants.forEach(localPlant => {
-                            const id = String(localPlant.id);
-                            if (!cloudPlantIds.has(id) && !deletedPlantIds.has(id)) mergedPlants.push(localPlant);
-                        });
+                    const mergedPlants = [];
+                    for (const cloudPlant of loadedPlants) {
+                        const id = String(cloudPlant.id);
+                        if (deletedPlantIds.has(id)) continue;
+                        if (hasPendingPlantChanges && localPlantsById.has(id)) {
+                            mergedPlants.push({ ...cloudPlant, ...localPlantsById.get(id) });
+                        } else {
+                            mergedPlants.push(cloudPlant);
+                        }
                     }
-                    plants = mergedPlants.filter(plant => !deletedPlantIds.has(String(plant.id)));
+                    if (hasPendingPlantChanges) {
+                        for (const localPlant of localPlants) {
+                            const id = String(localPlant.id);
+                            if (cloudPlantIds.has(id) || deletedPlantIds.has(id)) continue;
+                            mergedPlants.push(localPlant);
+                        }
+                    }
+                    plants = mergedPlants;
                     saveLocalPlantsForCurrentUser(plants);
 
                     // If an earlier app version saved the compost status locally only,
