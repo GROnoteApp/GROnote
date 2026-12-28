@@ -26,5 +26,8 @@ assert.ok(!renderer.includes("cards.map("),
 assert.ok(renderer.includes("const activeGrid = getLocationPlantView(location) === 'grid';") &&
   renderer.includes("const showOutdoorWeather = locationHeaderWeatherVisible && isOutdoor && showLocationDetails;"),
   "Per-location view and weather visibility must still be resolved once per group.");
+assert.ok(renderer.includes("let plantCount = 0;") && renderer.includes("plantCount += Math.max(0, Number(plant.quantity) || 0);") &&
+  !renderer.includes("cards.reduce("),
+  "Plant quantities must be counted directly without a reduction callback.");
 
 console.log("Active Growing Location groups, equipment pills and plant cards render through direct loops.");
