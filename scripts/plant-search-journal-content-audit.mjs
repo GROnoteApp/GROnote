@@ -3,15 +3,17 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync("app.js", "utf8");
 const html = readFileSync("index.html", "utf8");
-const start = app.indexOf("function renderPlants()");
+const helperStart = app.indexOf("function normalizePlantSearchText(value) {");
+const start = app.indexOf("function renderPlants() {");
 const end = app.indexOf("const cardMarkup =", start);
-assert.ok(start >= 0 && end > start, "Plant collection renderer must exist.");
+assert.ok(helperStart >= 0 && start > helperStart && end > start, "Shared normalizer and plant collection renderer must exist.");
+const helper = app.slice(helperStart, start);
 const renderer = app.slice(start, end);
 
 assert.ok(renderer.includes("normalizePlantSearchText"), "Plant search must normalize text.");
-assert.ok(renderer.includes(".normalize('NFD')"), "Plant search must normalize accented characters.");
+assert.ok(helper.includes(".normalize('NFD')"), "Plant search must normalize accented characters.");
 const combiningMarkRange = String.raw`[\u0300-\u036f]`;
-assert.ok(renderer.includes(".replace(/" + combiningMarkRange + "/g, '')"), "Plant search must strip combining accent marks.");
+assert.ok(helper.includes(".replace(/" + combiningMarkRange + "/g, '')"), "Plant search must strip combining accent marks.");
 assert.ok(renderer.includes("const searchableValues = [p.name, p.variety, p.notes, p.location]"), "Search must include plant names, varieties, notes and locations.");
 assert.ok(renderer.includes("p.logs.forEach(log => searchableValues.push("), "Search must include journal entries without repeatedly normalizing each field.");
 for (const field of ["log?.date", "log?.type", "log?.text", "log?.growthStage", "log?.growth_stage"]) {
