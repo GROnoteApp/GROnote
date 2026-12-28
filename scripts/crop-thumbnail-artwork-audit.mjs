@@ -7,10 +7,14 @@ const start = app.indexOf("function renderIconPickerGrid(");
 const end = app.indexOf("function selectCropIcon(", start);
 assert.ok(start >= 0 && end > start, "Crop icon picker renderer must exist.");
 const renderer = app.slice(start, end);
-assert.ok(renderer.includes('<div class="w-full h-full min-w-0 min-h-0">${svgMarkup}</div>'),
+assert.ok(renderer.includes("imageContainer.className = 'w-full h-full min-w-0 min-h-0'"),
   "Crop illustrations must use the full available square picker area.");
-assert.ok(renderer.includes('aria-pressed="${isSelected ? \'true\' : \'false\'}"'),
-  "Selected crop state must remain accessible.");
+assert.ok(renderer.includes("image.className = imageConfig.className"),
+  "Crop artwork must retain its contain-fit image styling.");
+assert.ok(renderer.includes("image.src = imageConfig.src") && renderer.includes("image.alt = ''"),
+  "Crop artwork must use the configured local image path and remain decorative.");
+assert.ok(renderer.includes("grid.replaceChildren(iconButtons)"),
+  "Crop icon buttons must be committed as one fragment update.");
 const marker = "Crop illustrations use the full square thumbnail area without changing photo crops.";
 const styleStart = css.lastIndexOf(marker);
 assert.ok(styleStart >= 0, "Crop illustration sizing rules must be present.");
