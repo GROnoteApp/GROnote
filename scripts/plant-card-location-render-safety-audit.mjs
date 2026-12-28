@@ -28,7 +28,7 @@ assert.ok(card.includes('Number(p.quantity || 1)'), 'Plant quantity must remain 
 assert.ok(card.includes('Number(p.remainingSeeds)'), 'Remaining seed counts must remain numeric before rendering.');
 assert.ok(card.includes('Number(p.multisowPots || 0)'), 'Multisow counts must remain numeric before rendering.');
 
-const locationStart = app.indexOf('container.innerHTML = orderedLocations.map((location, locationIndex) => {');
+const locationStart = app.indexOf("let locationMarkup = '';");
 const locationEnd = app.indexOf("if (orderedLocations.some(location => locationTypes[location] === 'outdoor')) loadOutdoorWeather();", locationStart);
 assert.ok(locationStart >= 0 && locationEnd > locationStart, 'Growing Location renderer boundaries must remain valid.');
 const locations = app.slice(locationStart, locationEnd);
@@ -42,7 +42,7 @@ for (const [label, requirement] of [
   ['equipment summary label', 'escapeHtml(item)'],
   ['equipment edit data attribute', "data-location=\"' + escapeHtml(location)"],
   ['saved location description', 'escapeHtml(String(locationDetailText)'],
-  ['plant cards', 'cards.map(plant => cardMarkup(plant, location, !activeGrid))']
+  ['plant cards', 'cardsMarkup += cardMarkup(plant, location, !activeGrid)']
 ]) {
   assert.ok(locations.includes(requirement), 'Growing Location rendering must safely handle ' + label + '.');
 }
