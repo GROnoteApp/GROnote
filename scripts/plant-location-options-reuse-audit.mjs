@@ -29,10 +29,13 @@ const filterIndex = renderer.indexOf("if (filterSelect)");
 const tabsIndex = renderer.indexOf("if (locationTabs)");
 assert.ok(collectionStart < filterIndex && filterIndex < tabsIndex,
   "The shared location list must be available to both the select and tab controls.");
-assert.ok(renderer.slice(filterIndex, tabsIndex).includes("availableLocations.map(location =>"),
-  "The location select must use the shared location list.");
-assert.ok(renderer.slice(tabsIndex).includes("...availableLocations.map(location => ({ value: location, label: location }))"),
-  "The location tabs must use the same shared location list.");
+assert.ok(renderer.slice(0, filterIndex).includes("for (const location of plantLocations) {"),
+  "The plant selector must append options directly from the configured locations.");
+assert.ok(renderer.slice(filterIndex, tabsIndex).includes("for (const location of availableLocations) {"),
+  "The location select must append options directly from the shared location list.");
+assert.ok(renderer.slice(tabsIndex).includes("for (const location of availableLocations) {") &&
+  renderer.slice(tabsIndex).includes("buttons.append(button);"),
+  "The location tabs must append buttons directly from the same shared location list.");
 assert.ok(renderer.includes("filterSelect.value = availableLocations.includes(currentFilter) ? currentFilter : '';"),
   "The selected location filter must still be preserved when available.");
 console.log("Plant location options are normalized, deduplicated once and reused by the filter select and location tabs.");
