@@ -37,6 +37,7 @@ const audits = [
   "scripts/journal-quick-entry-order-audit.mjs",
   "scripts/plant-search-journal-content-audit.mjs",
   "scripts/plant-search-normalize-once-audit.mjs",
+  "scripts/plant-search-no-value-array-audit.mjs",
   "scripts/plant-search-normalizer-reuse-audit.mjs",
   "scripts/plant-search-empty-query-fast-path-audit.mjs",
   "scripts/plant-location-options-reuse-audit.mjs",
