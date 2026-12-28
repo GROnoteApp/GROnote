@@ -6011,9 +6011,11 @@
                     // repeatedly normalizing each field and journal entry for every keystroke.
                     const searchableValues = [p.name, p.variety, p.notes, p.location];
                     if (Array.isArray(p.logs)) {
-                        p.logs.forEach(log => searchableValues.push(
-                            log?.date, log?.type, log?.text, log?.growthStage, log?.growth_stage
-                        ));
+                        for (const log of p.logs) {
+                            searchableValues.push(
+                                log?.date, log?.type, log?.text, log?.growthStage, log?.growth_stage
+                            );
+                        }
                     }
                     const searchableText = normalizePlantSearchText(
                         searchableValues.filter(value => value !== null && value !== undefined).join(' ')
