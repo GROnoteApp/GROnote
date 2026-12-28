@@ -483,7 +483,11 @@ if (!journalPhotoPreview || journalPhotoPreview.includes('onclick=') ||
     /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/.test(journalPhotoPreview) ||
     !journalPhotoPreview.includes('document.createElement(\'img\')') ||
     !journalPhotoPreview.includes('image.src = url') ||
-    !journalPhotoPreview.includes('preview.replaceChildren(...previewItems)') ||
+    !journalPhotoPreview.includes('document.createDocumentFragment()') ||
+    !journalPhotoPreview.includes('for (let index = 0; index < journalSelectedFiles.length; index++) {') ||
+    !journalPhotoPreview.includes('previewItems.append(item);') ||
+    !journalPhotoPreview.includes('preview.replaceChildren(previewItems)') ||
+    journalPhotoPreview.includes('journalSelectedFiles.map(') ||
     !journalPhotoPreview.includes('data-journal-photo-remove') ||
     !journalPhotoPreview.includes("preview.addEventListener('click'") ||
     !journalPhotoPreview.includes('Number.isSafeInteger(index)')) {
