@@ -6024,9 +6024,15 @@
                             );
                         }
                     }
-                    const searchableText = normalizePlantSearchText(
-                        searchableValues.filter(value => value !== null && value !== undefined).join(' ')
-                    );
+                    let searchableDocument = '';
+                    let hasSearchableValue = false;
+                    for (const value of searchableValues) {
+                        if (value === null || value === undefined) continue;
+                        if (hasSearchableValue) searchableDocument += ' ';
+                        searchableDocument += String(value);
+                        hasSearchableValue = true;
+                    }
+                    const searchableText = normalizePlantSearchText(searchableDocument);
                     if (!searchableText.includes(query)) return;
                 }
 
