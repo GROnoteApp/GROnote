@@ -10,15 +10,21 @@ const source = app.slice(start, end);
 assert.ok(!['.innerHTML =', '.outerHTML =', 'insertAdjacentHTML', 'document.write('].some(sink => source.includes(sink)),
   'Compost year filters must not parse HTML strings.');
 for (const requirement of [
-  "const yearOptions = [{ value: '', label: 'All years' }",
-  "document.createElement('button')",
-  "button.dataset.archiveYear = item.value",
-  "button.textContent = item.label",
+  "document.createDocumentFragment()",
+  "const allYearsActive = selectedYear === '';",
+  "allYearsButton.dataset.archiveYear = '';",
+  "allYearsButton.textContent = 'All years';",
+  "for (const year of compostYears) {",
+  "button.dataset.archiveYear = year",
+  "button.textContent = year",
   "button.setAttribute('aria-pressed', active ? 'true' : 'false')",
-  "locationTabs.replaceChildren(...yearButtons)"
+  "yearButtons.append(button);",
+  "locationTabs.replaceChildren(yearButtons)"
 ]) {
   assert.ok(source.includes(requirement), 'Missing safe Compost year filter requirement: ' + requirement);
 }
+assert.ok(!source.includes('compostYears.map(') && !source.includes('yearOptions.map('),
+  'Compost year filters must not create intermediate mapped arrays.');
 assert.ok(app.includes("filterButton.dataset.archiveYear"));
 assert.ok(app.includes("setPlantArchiveYear(filterButton.dataset.archiveYear)"));
 console.log('Compost year-filter DOM rendering audit passed.');
