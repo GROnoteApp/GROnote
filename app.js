@@ -6039,11 +6039,29 @@
                     }
                     if (Array.isArray(p.logs)) {
                         for (const log of p.logs) {
-                            const logValues = [log?.date, log?.type, log?.text, log?.growthStage, log?.growth_stage];
-                            for (const value of logValues) {
-                                if (value === null || value === undefined) continue;
+                            if (log?.date !== null && log?.date !== undefined) {
                                 if (hasSearchableValue) searchableDocument += ' ';
-                                searchableDocument += String(value);
+                                searchableDocument += String(log.date);
+                                hasSearchableValue = true;
+                            }
+                            if (log?.type !== null && log?.type !== undefined) {
+                                if (hasSearchableValue) searchableDocument += ' ';
+                                searchableDocument += String(log.type);
+                                hasSearchableValue = true;
+                            }
+                            if (log?.text !== null && log?.text !== undefined) {
+                                if (hasSearchableValue) searchableDocument += ' ';
+                                searchableDocument += String(log.text);
+                                hasSearchableValue = true;
+                            }
+                            if (log?.growthStage !== null && log?.growthStage !== undefined) {
+                                if (hasSearchableValue) searchableDocument += ' ';
+                                searchableDocument += String(log.growthStage);
+                                hasSearchableValue = true;
+                            }
+                            if (log?.growth_stage !== null && log?.growth_stage !== undefined) {
+                                if (hasSearchableValue) searchableDocument += ' ';
+                                searchableDocument += String(log.growth_stage);
                                 hasSearchableValue = true;
                             }
                         }
