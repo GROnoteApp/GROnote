@@ -4681,10 +4681,20 @@
                 plantSelect.replaceChildren(...options);
                 plantSelect.value = plantLocations.includes(selected) ? selected : '';
             }
-            const availableLocations = [...new Set([
-                ...(Array.isArray(plantLocations) ? plantLocations : []),
-                ...plants.map(plant => plant.location).filter(Boolean)
-            ])].map(location => String(location || '').trim()).filter(Boolean);
+            const availableLocations = [];
+            const seenAvailableLocations = new Set();
+            const addAvailableLocation = value => {
+                const location = String(value || '').trim();
+                if (!location || seenAvailableLocations.has(location)) return;
+                seenAvailableLocations.add(location);
+                availableLocations.push(location);
+            };
+            for (const location of (Array.isArray(plantLocations) ? plantLocations : [])) {
+                addAvailableLocation(location);
+            }
+            for (const plant of plants) {
+                addAvailableLocation(plant.location);
+            }
             if (filterSelect) {
                 const options = [document.createElement('option'), ...availableLocations.map(location => {
                     const option = document.createElement('option');
