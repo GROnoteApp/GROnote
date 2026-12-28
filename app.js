@@ -6248,31 +6248,37 @@
             // The Compost bin is grouped by each plant's sowing year, newest year first.
             if (archiveView === 'archived') {
                 const yearGroups = new Map();
-                filtered.forEach(plant => {
+                for (const plant of filtered) {
                     // Compost sections must use the date the plant entered Compost,
                     // matching the year tabs and the filter predicate above.
                     const year = compostYearByPlant.get(plant) || 'Unknown year';
                     if (!yearGroups.has(year)) yearGroups.set(year, []);
                     yearGroups.get(year).push(plant);
-                });
+                }
                 const orderedYears = [...yearGroups.keys()].sort((a, b) => {
                     if (a === 'Unknown year') return 1;
                     if (b === 'Unknown year') return -1;
                     return Number(b) - Number(a);
                 });
-                container.innerHTML = orderedYears.map(year => {
+                let archiveMarkup = '';
+                for (const year of orderedYears) {
                     const cards = yearGroups.get(year).sort((a, b) =>
                         (compostArchivedAtSortKeyByPlant.get(b) || '').localeCompare(compostArchivedAtSortKeyByPlant.get(a) || '')
                     );
-                    return `
+                    let cardsMarkup = '';
+                    for (const plant of cards) {
+                        cardsMarkup += cardMarkup(plant, (plant.location || '').trim(), true);
+                    }
+                    archiveMarkup += `
                         <section class="col-span-full min-w-0 mb-3 p-3 sm:p-4" style="background:transparent;border:0;box-shadow:none;">
                             <div class="flex items-center gap-2 mb-3">
                                 <h3 class="text-base sm:text-lg font-bold text-[#294b34]">${escapeHtml(year)}</h3>
                                 <span class="text-xs text-slate-500">(${cards.length} ${cards.length === 1 ? 'plant' : 'plants'})</span>
                             </div>
-                            <div class="location-group-plants is-list-view grid grid-cols-1 gap-2">${cards.map(plant => cardMarkup(plant, (plant.location || '').trim(), true)).join('')}</div>
+                            <div class="location-group-plants is-list-view grid grid-cols-1 gap-2">${cardsMarkup}</div>
                         </section>`;
-                }).join('');
+                }
+                container.innerHTML = archiveMarkup;
                 return;
             }
 
