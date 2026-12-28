@@ -29,7 +29,7 @@ assert.ok(card.includes('Number(p.remainingSeeds)'), 'Remaining seed counts must
 assert.ok(card.includes('Number(p.multisowPots || 0)'), 'Multisow counts must remain numeric before rendering.');
 
 const locationStart = app.indexOf("let locationMarkup = '';");
-const locationEnd = app.indexOf("if (orderedLocations.some(location => locationTypes[location] === 'outdoor')) loadOutdoorWeather();", locationStart);
+const locationEnd = app.indexOf("container.innerHTML = locationMarkup;", locationStart);
 assert.ok(locationStart >= 0 && locationEnd > locationStart, 'Growing Location renderer boundaries must remain valid.');
 const locations = app.slice(locationStart, locationEnd);
 
