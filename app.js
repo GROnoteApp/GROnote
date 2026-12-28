@@ -2876,18 +2876,31 @@
                 const signedUrl = data.signedUrl;
                 try {
                     const cache = getJournalPhotoUrlCache();
-                    // Drop expired entries and cap the cache so it remains small on long-lived devices.
-                    Object.keys(cache).forEach(key => {
-                        if (!cache[key] || Number(cache[key].expiresAt) <= now) delete cache[key];
-                    });
+                    // Reuse one key snapshot to expire old entries and enforce the cache cap.
+                    const keys = Object.keys(cache);
+                    let activeKeyCount = 0;
+                    let cacheIdRetained = false;
+                    for (let index = 0; index < keys.length; index++) {
+                        const key = keys[index];
+                        if (!cache[key] || Number(cache[key].expiresAt) <= now) {
+                            delete cache[key];
+                            continue;
+                        }
+                        keys[activeKeyCount++] = key;
+                        if (key === cacheId) cacheIdRetained = true;
+                    }
+                    keys.length = activeKeyCount;
                     cache[cacheId] = {
                         url: signedUrl,
                         expiresAt: now + JOURNAL_PHOTO_SIGNED_URL_TTL * 1000
                     };
-                    const keys = Object.keys(cache);
+                    if (!cacheIdRetained) keys.push(cacheId);
                     if (keys.length > 500) {
                         keys.sort((a, b) => Number(cache[a]?.expiresAt || 0) - Number(cache[b]?.expiresAt || 0));
-                        keys.slice(0, keys.length - 500).forEach(key => delete cache[key]);
+                        const excessKeyCount = keys.length - 500;
+                        for (let index = 0; index < excessKeyCount; index++) {
+                            delete cache[keys[index]];
+                        }
                     }
                     localStorage.setItem(JOURNAL_PHOTO_URL_CACHE_KEY, JSON.stringify(cache));
                 } catch (_) {
