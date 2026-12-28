@@ -26,6 +26,7 @@ const audits = [
   "scripts/journal-usage-plant-count-reuse-audit.mjs",
   "scripts/journal-rainfall-single-pass-audit.mjs",
   "scripts/journal-rainfall-direct-iteration-audit.mjs",
+  "scripts/tag-colour-lookup-cache-audit.mjs",
   "scripts/journal-nutrient-brand-format-cache-audit.mjs",
   "scripts/plant-card-setup-label-single-pass-audit.mjs",
   "scripts/journal-sort-helper-reuse-audit.mjs",
