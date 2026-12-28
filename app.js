@@ -3,18 +3,18 @@
         // Clean, consistent Garden Fresh line-art icons.
         // Real crop photographs served from Wikimedia Commons. Individual file licences and attribution are available on each linked Commons file page.
         const CROP_ICON_IMAGE_CONFIG = {
-            cucumber: { src: "./assets/assets%3Aplants%3Acucumber.svg", className: "w-full h-full object-contain" }
-            tomato: { src: "./assets/assets%3Aplants%3Atomato.svg", className: "w-full h-full object-contain" }
-            pepper: { src: "./assets/assets%3Aplants%3Apepper.svg", className: "w-full h-full object-contain" }
-            carrot: { src: "./assets/assets%3Aplants%3Acarrot.svg", className: "w-full h-full object-contain" }
-            greens: { src: "./assets/assets%3Aplants%3Agreens.svg", className: "w-full h-full object-contain" }
-            onion: { src: "./assets/assets%3Aplants%3Aonion.svg", className: "w-full h-full object-contain" }
-            fig: { src: "./assets/assets%3Aplants%3Afruit.svg", className: "w-full h-full object-contain" }
-            berries: { src: "./assets/assets%3Aplants%3Aberries.svg", className: "w-full h-full object-contain" }
-            eggplant: { src: "./assets/assets%3Aplants%3Aeggplant.svg", className: "w-full h-full object-contain" }
-            corn: { src: "./assets/assets%3Aplants%3Acorn.svg", className: "w-full h-full object-contain" }
-            beans: { src: "./assets/assets%3Aplants%3Abeans.svg", className: "w-full h-full object-contain" }
-            sprouts: { src: "./assets/assets%3Aplants%3Asprouts.svg", className: "w-full h-full object-contain" }
+            cucumber: { src: "./assets/assets%3Aplants%3Acucumber.svg", className: "w-full h-full object-contain" },
+            tomato: { src: "./assets/assets%3Aplants%3Atomato.svg", className: "w-full h-full object-contain" },
+            pepper: { src: "./assets/assets%3Aplants%3Apepper.svg", className: "w-full h-full object-contain" },
+            carrot: { src: "./assets/assets%3Aplants%3Acarrot.svg", className: "w-full h-full object-contain" },
+            greens: { src: "./assets/assets%3Aplants%3Agreens.svg", className: "w-full h-full object-contain" },
+            onion: { src: "./assets/assets%3Aplants%3Aonion.svg", className: "w-full h-full object-contain" },
+            fig: { src: "./assets/assets%3Aplants%3Afruit.svg", className: "w-full h-full object-contain" },
+            berries: { src: "./assets/assets%3Aplants%3Aberries.svg", className: "w-full h-full object-contain" },
+            eggplant: { src: "./assets/assets%3Aplants%3Aeggplant.svg", className: "w-full h-full object-contain" },
+            corn: { src: "./assets/assets%3Aplants%3Acorn.svg", className: "w-full h-full object-contain" },
+            beans: { src: "./assets/assets%3Aplants%3Abeans.svg", className: "w-full h-full object-contain" },
+            sprouts: { src: "./assets/assets%3Aplants%3Asprouts.svg", className: "w-full h-full object-contain" },
         };;
 
         const CROP_ICON_LIBRARY = [
