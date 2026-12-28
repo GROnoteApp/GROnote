@@ -9718,10 +9718,20 @@ function renderJournalLogs(p) {
 
         function moveWateringCanLineBeforeNutrients(text) {
             const lines = String(text || '').split(/\r?\n/);
-            const wateringCanLines = lines.filter(line => /^\s*Watering Can:\s*/i.test(line));
+            const wateringCanLines = [];
+            const remaining = [];
+            let nutrientIndex = -1;
+            for (const line of lines) {
+                if (/^\s*Watering Can:\s*/i.test(line)) {
+                    wateringCanLines.push(line);
+                    continue;
+                }
+                if (nutrientIndex < 0 && /^\s*(?:Mixed with:|Fed with:)\s*$/i.test(line)) {
+                    nutrientIndex = remaining.length;
+                }
+                remaining.push(line);
+            }
             if (!wateringCanLines.length) return lines.join('\n').trim();
-            const remaining = lines.filter(line => !/^\s*Watering Can:\s*/i.test(line));
-            const nutrientIndex = remaining.findIndex(line => /^\s*(?:Mixed with:|Fed with:)\s*$/i.test(line));
             remaining.splice(nutrientIndex < 0 ? 0 : nutrientIndex, 0, ...wateringCanLines);
             return remaining.join('\n').trim();
         }
