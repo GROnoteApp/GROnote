@@ -2002,6 +2002,24 @@ if (!nutrientProductRender.includes('const productRows = document.createDocument
 }
 report('Nutrient picker safe DOM rendering checks', 2);
 
+const nutrientRestoreStart = app.indexOf('function restoreNutrientsForSelectedBrand');
+const nutrientRestoreEnd = app.indexOf('function resizeJournalLogTextarea', nutrientRestoreStart);
+const nutrientRestore = nutrientRestoreStart >= 0 && nutrientRestoreEnd > nutrientRestoreStart
+  ? app.slice(nutrientRestoreStart, nutrientRestoreEnd)
+  : '';
+if (!nutrientRestore.includes('const productCheckboxes = new Map();') ||
+    !nutrientRestore.includes('const productIndexes = new Map();') ||
+    !nutrientRestore.includes('productCheckboxes.set(productKey, checkbox)') ||
+    !nutrientRestore.includes('productIndexes.set(productKey, index)') ||
+    !nutrientRestore.includes('productCheckboxes.get(productKey)') ||
+    !nutrientRestore.includes('productIndexes.get(productKey)') ||
+    !nutrientRestore.includes('for (const saved of savedProducts)') ||
+    nutrientRestore.includes('Array.from(productList.querySelectorAll') ||
+    nutrientRestore.includes('brandObj.products.findIndex(')) {
+  failures.push('Nutrient restoration must reuse one-time product and checkbox indexes instead of repeated DOM and catalogue scans.');
+}
+report('Nutrient restoration lookup reuse checks', 1);
+
 
 const localResourceRefs = [
   ...html.matchAll(/<link\b([^>]*)>/gi)
@@ -4551,3 +4569,5 @@ if (failures.length) {
 }
 
 // Crop icon picker uses structured local artwork and safe DOM rendering.
+
+// Nutrient restoration now uses normalized indexes for product and checkbox lookup.
