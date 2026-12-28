@@ -7,11 +7,10 @@ const end = app.indexOf('function formatJournalVolume(ml)', start);
 assert.ok(start >= 0 && end > start, 'Journal usage totals helper must exist.');
 const helper = app.slice(start, end);
 
-const plantLoop = helper.indexOf('journalPlants.forEach(plant => {');
 const quantity = helper.indexOf('const plantCount = Math.max(1, Number(plant.quantity) || 1);');
-const logLoop = helper.indexOf('(Array.isArray(plant.logs) ? plant.logs : []).forEach(log => {');
-assert.ok(plantLoop >= 0 && quantity > plantLoop && logLoop > quantity,
-  'Plant quantity must be resolved once inside the plant loop and before iterating journal entries.');
+const logLoop = helper.indexOf('for (const log of (Array.isArray(plant.logs) ? plant.logs : [])) {');
+assert.ok(quantity >= 0 && logLoop > quantity,
+  'Plant quantity must be resolved once before direct journal-entry iteration.');
 assert.equal((helper.match(/const plantCount =/g) || []).length, 1,
   'Plant quantity must not be recalculated for every journal entry.');
 assert.ok(helper.includes('perPlantMl * plantCount'),

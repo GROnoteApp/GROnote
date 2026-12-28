@@ -54,6 +54,7 @@ const audits = [
   "scripts/journal-pdf-equipment-grouping-audit.mjs",
   "scripts/compost-render-shared-preparation-audit.mjs",
   "scripts/journal-watering-can-line-single-pass-audit.mjs",
+  "scripts/journal-usage-direct-iteration-audit.mjs",
   "scripts/plant-location-filter-membership-audit.mjs",
   "scripts/plant-location-membership-reuse-audit.mjs",
   "scripts/plant-location-order-single-pass-audit.mjs",
