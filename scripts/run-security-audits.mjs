@@ -44,6 +44,7 @@ const audits = [
   "scripts/plant-location-plant-count-reuse-audit.mjs",
   "scripts/plant-location-view-reuse-audit.mjs",
   "scripts/plant-location-membership-reuse-audit.mjs",
+  "scripts/plant-location-order-single-pass-audit.mjs",
   "scripts/compost-year-reuse-audit.mjs",
   "scripts/plant-card-unused-location-details-audit.mjs",
   "scripts/plant-card-quantity-summary-reuse-audit.mjs",
