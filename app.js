@@ -6016,21 +6016,37 @@
                 if (query) {
                     // Normalize one combined search document per candidate plant rather than
                     // repeatedly normalizing each field and journal entry for every keystroke.
-                    const searchableValues = [p.name, p.variety, p.notes, p.location];
-                    if (Array.isArray(p.logs)) {
-                        for (const log of p.logs) {
-                            searchableValues.push(
-                                log?.date, log?.type, log?.text, log?.growthStage, log?.growth_stage
-                            );
-                        }
-                    }
                     let searchableDocument = '';
                     let hasSearchableValue = false;
-                    for (const value of searchableValues) {
-                        if (value === null || value === undefined) continue;
-                        if (hasSearchableValue) searchableDocument += ' ';
-                        searchableDocument += String(value);
+                    if (p.name !== null && p.name !== undefined) {
+                        searchableDocument += String(p.name);
                         hasSearchableValue = true;
+                    }
+                    if (p.variety !== null && p.variety !== undefined) {
+                        if (hasSearchableValue) searchableDocument += ' ';
+                        searchableDocument += String(p.variety);
+                        hasSearchableValue = true;
+                    }
+                    if (p.notes !== null && p.notes !== undefined) {
+                        if (hasSearchableValue) searchableDocument += ' ';
+                        searchableDocument += String(p.notes);
+                        hasSearchableValue = true;
+                    }
+                    if (p.location !== null && p.location !== undefined) {
+                        if (hasSearchableValue) searchableDocument += ' ';
+                        searchableDocument += String(p.location);
+                        hasSearchableValue = true;
+                    }
+                    if (Array.isArray(p.logs)) {
+                        for (const log of p.logs) {
+                            const logValues = [log?.date, log?.type, log?.text, log?.growthStage, log?.growth_stage];
+                            for (const value of logValues) {
+                                if (value === null || value === undefined) continue;
+                                if (hasSearchableValue) searchableDocument += ' ';
+                                searchableDocument += String(value);
+                                hasSearchableValue = true;
+                            }
+                        }
                     }
                     const searchableText = normalizePlantSearchText(searchableDocument);
                     if (!searchableText.includes(query)) return;
