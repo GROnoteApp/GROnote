@@ -17,7 +17,7 @@ assert.ok(!htmlParsingSink.test(source),
 
 for (const requirement of [
   'function getPlantSuggestionLibrary()',
-  'String(plant.name).trim()',
+  "const name = String(plant.name || '').trim()",
   'String(value || \'\').trim()',
   'function getSuggestedVarieties(plantName, library)',
   'varietyDropdown.replaceChildren()',
@@ -33,8 +33,55 @@ for (const requirement of [
 ]) {
   assert.ok(source.includes(requirement), 'Missing autocomplete DOM boundary requirement: ' + requirement);
 }
-assert.ok(source.includes('varieties: [...new Map('),
-  'Saved variety values must be normalized and de-duplicated before rendering.');
+assert.ok(source.includes('const library = [];') &&
+  source.includes('for (const plant of getPersonalPlantLibrary()) {') &&
+  source.includes('const varietyByKey = new Map();') &&
+  source.includes('for (const value of (Array.isArray(plant.varieties) ? plant.varieties : [])) {') &&
+  source.includes('varietyByKey.set(variety.toLocaleLowerCase(), variety);') &&
+  source.includes('for (const variety of varietyByKey.values()) varieties.push(variety);') &&
+  source.includes('library.push({ name, varieties });'),
+  'Saved plant names and case-insensitive varieties must be normalized and de-duplicated in direct passes.');
+assert.ok(!source.includes('.filter(plant => String(plant.name') &&
+  !source.includes('.map(plant => ({') &&
+  !source.includes('varieties: [...new Map('),
+  'Autocomplete library construction must not allocate chained filter/map/Map arrays.');
+function optimizedLibrary(plants) {
+  const library = [];
+  for (const plant of plants) {
+    const name = String(plant.name || '').trim();
+    if (!name) continue;
+    const varieties = [];
+    const byKey = new Map();
+    for (const value of (Array.isArray(plant.varieties) ? plant.varieties : [])) {
+      const variety = String(value || '').trim();
+      if (!variety) continue;
+      byKey.set(variety.toLocaleLowerCase(), variety);
+    }
+    for (const variety of byKey.values()) varieties.push(variety);
+    library.push({ name, varieties });
+  }
+  return library;
+}
+function legacyLibrary(plants) {
+  return plants
+    .filter(plant => String(plant.name || '').trim())
+    .map(plant => ({
+      name: String(plant.name).trim(),
+      varieties: [...new Map((plant.varieties || [])
+        .map(value => String(value || '').trim())
+        .filter(Boolean)
+        .map(value => [value.toLocaleLowerCase(), value])).values()]
+    }));
+}
+for (const fixture of [
+  [
+    { name: 'Tomato', varieties: ['Cherry', ' Beefsteak ', 'cherry', '', null, 'BEEFSTEAK'] },
+    { name: '  ', varieties: ['Ignored'] },
+    { name: 'Cucumber', varieties: ['Quick Snack', 'quick snack', 'Mini'] }
+  ],
+  [{ name: 'Pepper', varieties: [] }],
+  []
+]) assert.deepEqual(optimizedLibrary(fixture), legacyLibrary(fixture));
 assert.ok(source.includes('if (isMobileView && (!selectedName || !exactLibraryPlant))'),
   'Mobile variety suggestions must remain gated to an exact saved plant name.');
 console.log('Plant autocomplete DOM boundary audit passed.');
