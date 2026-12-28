@@ -16,7 +16,7 @@ assert.ok(block.includes("if (!cacheIdRetained) keys.push(cacheId);") &&
   block.includes("const excessKeyCount = keys.length - 500;") &&
   block.includes("delete cache[keys[index]];"),
   "The refreshed key must be retained and the earliest-expiring entries evicted directly.");
-assert.equal((block.match(/Object\\.keys\\(cache\\)/g) || []).length, 1,
+assert.equal((block.match(/Object\.keys\(cache\)/g) || []).length, 1,
   "Cache refresh must enumerate cache keys exactly once.");
 assert.ok(!block.includes(".slice(") && !block.includes(".forEach("),
   "Cache refresh must not allocate a slice array or use callback iteration.");
