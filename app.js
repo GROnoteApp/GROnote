@@ -6503,8 +6503,14 @@
 
         let weeklyOutdoorSummaryRequest = null;
         async function createWeeklyOutdoorWeatherLogs() {
-            const outdoorLocations = [...new Set(plantLocations.filter(location => locationTypes[location] === 'outdoor'))];
-            const outdoorPlants = plants.filter(plant => outdoorLocations.includes((plant.location || '').trim()));
+            const outdoorLocationSet = new Set();
+            for (const location of plantLocations) {
+                if (locationTypes[location] === 'outdoor') outdoorLocationSet.add(location);
+            }
+            const outdoorPlants = [];
+            for (const plant of plants) {
+                if (outdoorLocationSet.has((plant.location || '').trim())) outdoorPlants.push(plant);
+            }
             if (!outdoorPlants.length) return;
             const weekKey = getFloraISOWeekKey();
             const accountKey = currentUser?.id || 'local';
