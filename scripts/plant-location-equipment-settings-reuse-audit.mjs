@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const app = readFileSync("app.js", "utf8");
 const start = app.indexOf("function renderPlants()");
 const groupStart = app.indexOf("const orderedLocations = [", start);
-const groupEnd = app.indexOf("if (orderedLocations.some(location => locationTypes[location] === 'outdoor'))", groupStart);
+const groupEnd = app.indexOf("// Delegate Growing Locations controls", groupStart);
 assert.ok(start >= 0 && groupStart > start && groupEnd > groupStart, "Active location groups must be rendered.");
 const groupRenderer = app.slice(groupStart, groupEnd);
 assert.equal((groupRenderer.match(/getFloraAccountItem\('flora_location_inside_options'/g) || []).length, 1,

@@ -14,11 +14,15 @@ assert.equal((ordering.match(/plantLocations\.includes\(/g) || []).length, 0,
 assert.ok(ordering.includes("const configuredLocationSet = new Set(plantLocations);"),
   "Configured locations must be indexed once for membership checks.");
 assert.ok(ordering.includes("for (const location of plantLocations) {") &&
-  ordering.includes("if (groups.has(location)) orderedLocations.push(location);"),
+  ordering.includes("if (!groups.has(location)) continue;") && ordering.includes("orderedLocations.push(location);"),
   "Configured location ordering must remain unchanged without an intermediate filter array.");
 assert.ok(ordering.includes("for (const location of groups.keys()) {") &&
-  ordering.includes("if (!configuredLocationSet.has(location)) orderedLocations.push(location);"),
+  ordering.includes("if (configuredLocationSet.has(location)) continue;") && ordering.includes("orderedLocations.push(location);"),
   "Unconfigured location groups must retain their existing order after configured locations.");
+assert.ok(ordering.includes("let hasOutdoorLocation = false;") &&
+  (ordering.match(/if \(locationTypes\[location\] === 'outdoor'\) hasOutdoorLocation = true;/g) || []).length === 2,
+  "Outdoor-location presence must be tracked during ordering.");
+assert.ok(!ordering.includes("orderedLocations.some("), "Outdoor locations must not require a second membership scan.");
 assert.ok(!ordering.includes(".filter(") && !ordering.includes("...groups.keys()"),
   "Location ordering must not allocate temporary filter or spread arrays.");
 

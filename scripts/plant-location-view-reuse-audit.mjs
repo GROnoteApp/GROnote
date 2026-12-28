@@ -6,7 +6,7 @@ const start = app.indexOf("function renderPlants()");
 const cardStart = app.indexOf("const cardMarkup =", start);
 const cardEnd = app.indexOf("// The Compost bin is grouped", cardStart);
 const groupStart = app.indexOf("const orderedLocations = [", cardEnd);
-const groupEnd = app.indexOf("if (orderedLocations.some(location => locationTypes[location] === 'outdoor'))", groupStart);
+const groupEnd = app.indexOf("if (insideOptionsNeedSave)", groupStart);
 
 assert.ok(start >= 0 && cardStart > start && cardEnd > cardStart && groupStart > cardEnd && groupEnd > groupStart,
   "Plant card and active location group renderers must be present.");

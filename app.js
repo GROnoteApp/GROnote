@@ -6295,11 +6295,16 @@
             // does not repeatedly scan the full saved location list.
             const configuredLocationSet = new Set(plantLocations);
             const orderedLocations = [];
+            let hasOutdoorLocation = false;
             for (const location of plantLocations) {
-                if (groups.has(location)) orderedLocations.push(location);
+                if (!groups.has(location)) continue;
+                orderedLocations.push(location);
+                if (locationTypes[location] === 'outdoor') hasOutdoorLocation = true;
             }
             for (const location of groups.keys()) {
-                if (!configuredLocationSet.has(location)) orderedLocations.push(location);
+                if (configuredLocationSet.has(location)) continue;
+                orderedLocations.push(location);
+                if (locationTypes[location] === 'outdoor') hasOutdoorLocation = true;
             }
 
             // Read the account-scoped equipment settings once, not once per location group.
@@ -6347,8 +6352,12 @@
                     insideOptionsNeedSave = true;
                 }
                 // Calculate the displayed plant quantity once per location group.
-                const plantCount = cards.reduce((total, plant) =>
-                    total + (plant.quantityType === 'plants' ? Math.max(0, Number(plant.quantity) || 0) : 0), 0);
+                let plantCount = 0;
+                for (const plant of cards) {
+                    if (plant.quantityType === 'plants') {
+                        plantCount += Math.max(0, Number(plant.quantity) || 0);
+                    }
+                }
                 // Put shorter labels first so more pills can share each mobile row.
                 selectedEquipmentLabels.sort((a, b) => String(a).trim().length - String(b).trim().length);
                 let equipmentPillsMarkup = '<span class="text-xs" style="color:#718071;">None selected</span>';
@@ -6390,7 +6399,7 @@
             if (insideOptionsNeedSave) {
                 setFloraAccountItem('flora_location_inside_options', JSON.stringify(savedInsideOptions));
             }
-            if (orderedLocations.some(location => locationTypes[location] === 'outdoor')) loadOutdoorWeather();
+            if (hasOutdoorLocation) loadOutdoorWeather();
         }
 
         // Delegate Growing Locations controls and accept only currently configured locations.
