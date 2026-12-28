@@ -4569,3 +4569,5 @@ if (failures.length) {
 }
 
 // Crop icon picker uses structured local artwork and safe DOM rendering.
+
+// Nutrient restoration now uses normalized indexes for product and checkbox lookup.
