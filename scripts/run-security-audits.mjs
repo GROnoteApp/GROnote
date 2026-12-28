@@ -66,6 +66,7 @@ const audits = [
   "scripts/cloud-journal-log-index-by-plant-audit.mjs",
   "scripts/cloud-plant-local-cache-index-reuse-audit.mjs",
   "scripts/plant-form-edit-record-reuse-audit.mjs",
+  "scripts/plant-autocomplete-library-reuse-audit.mjs",
   "scripts/optional-advanced-tools-discovery-audit.mjs",
   "scripts/qr-nfc-payload-boundary-audit.mjs",
   "scripts/auth-overlay-dom-boundary-audit.mjs",
