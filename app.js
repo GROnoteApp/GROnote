@@ -9078,13 +9078,19 @@
                 }
             });
             if (!weeklyTotals.size) return null;
-            const weeks = Array.from(weeklyTotals.values());
-            const firstCoveredDate = addedAt && weeks.some(week => week.start <= addedAt && week.end >= addedAt)
-                ? addedAt
-                : weeks.reduce((earliest, week) => week.start < earliest ? week.start : earliest, weeks[0].start);
+            // Summarize the deduplicated weekly windows in one pass without
+            // allocating an intermediate array or traversing the weeks repeatedly.
+            let totalMm = 0;
+            let earliestStart = '';
+            let addedAtCovered = false;
+            for (const week of weeklyTotals.values()) {
+                totalMm += week.amount;
+                if (!earliestStart || week.start < earliestStart) earliestStart = week.start;
+                if (addedAt && week.start <= addedAt && week.end >= addedAt) addedAtCovered = true;
+            }
             return {
-                mm: weeks.reduce((sum, week) => sum + week.amount, 0),
-                since: firstCoveredDate
+                mm: totalMm,
+                since: addedAt && addedAtCovered ? addedAt : earliestStart
             };
         }
 
