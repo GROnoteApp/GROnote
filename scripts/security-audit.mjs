@@ -442,7 +442,7 @@ if (!multisowRenderer ||
     !multisowRenderer.includes('heading.textContent = data.label + \' \' + state.index') ||
     !multisowRenderer.includes("germinationInput.setAttribute('data-ms-germ', String(state.index))") ||
     !multisowRenderer.includes("removedInput.setAttribute('data-ms-thin', String(state.index))") ||
-    !multisowRenderer.includes('host.replaceChildren(...rows)')) {
+    (!multisowRenderer.includes('const fragment = document.createDocumentFragment()') || !multisowRenderer.includes('fragment.append(row)') || !multisowRenderer.includes('host.replaceChildren(fragment)'))) {
   failures.push('Multi-sow tracking rows must use safe DOM construction and preserve validated numeric controls.');
 }
 
