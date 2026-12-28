@@ -4466,6 +4466,18 @@
             }[char]));
         }
 
+        // Nutrient brand labels are static; escape and compose their formatting
+        // rules once instead of rebuilding them for every journal entry.
+        const NUTRIENT_BRAND_FORMAT_RULES = Object.freeze(
+            NUTRIENT_BRANDS_LIBRARY.map(item => {
+                const escapedBrand = escapeHtml(item.brand);
+                return Object.freeze({
+                    searchText: escapedBrand + ':',
+                    replacement: '<strong>' + escapedBrand + ':</strong>'
+                });
+            })
+        );
+
         function safeJournalPhotoUrl(value) {
             try {
                 const url = new URL(String(value || ''), FLORA_SUPABASE_CONFIG.url);
@@ -8951,9 +8963,8 @@
                 sourceText = sourceText.split(/\r?\n/).filter(line => !/^\s*Tank fill volume:\s*[\d.]+\s+.+?\.?\s*$/i.test(line)).join('\n');
             }
             let formatted = escapeHtml(sourceText);
-            NUTRIENT_BRANDS_LIBRARY.forEach(item => {
-                const escapedBrand = escapeHtml(item.brand);
-                formatted = formatted.split(escapedBrand + ':').join('<strong>' + escapedBrand + ':</strong>');
+            NUTRIENT_BRAND_FORMAT_RULES.forEach(rule => {
+                formatted = formatted.split(rule.searchText).join(rule.replacement);
             });
             return formatted;
         }
