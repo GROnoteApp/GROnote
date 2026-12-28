@@ -549,16 +549,22 @@ if (!plantRenderSetup.includes("container.addEventListener('error'") ||
   failures.push('Plant card photo fallback must use a delegated, validated error listener.');
 }
 
-const libraryAlphabetRendererStart = app.indexOf("alphabet.replaceChildren(...['ALL', ...sortedLetters].map(letter => {");
+const libraryAlphabetRendererStart = app.indexOf("const alphabetButtons = document.createDocumentFragment();");
 const libraryAlphabetRendererEnd = app.indexOf("alphabet.classList.toggle('hidden'", libraryAlphabetRendererStart);
 const libraryAlphabetRenderer = libraryAlphabetRendererStart >= 0 && libraryAlphabetRendererEnd > libraryAlphabetRendererStart
   ? app.slice(libraryAlphabetRendererStart, libraryAlphabetRendererEnd)
   : '';
 if (!libraryAlphabetRenderer ||
+    !libraryAlphabetRenderer.includes("document.createDocumentFragment()") ||
+    !libraryAlphabetRenderer.includes("const createAlphabetButton = letter => {") ||
+    !libraryAlphabetRenderer.includes("alphabetButtons.append(createAlphabetButton('ALL'));") ||
+    !libraryAlphabetRenderer.includes('for (const letter of sortedLetters) {') ||
+    !libraryAlphabetRenderer.includes('alphabetButtons.append(createAlphabetButton(letter));') ||
     !libraryAlphabetRenderer.includes("document.createElement('button')") ||
     !libraryAlphabetRenderer.includes('button.dataset.myPlantLibraryLetter = letter;') ||
     !libraryAlphabetRenderer.includes('button.textContent = letter === \'ALL\' ? \'All\' : letter;') ||
     !libraryAlphabetRenderer.includes("button.setAttribute('aria-pressed', String(myPlantLibraryLetterFilter === letter));") ||
+    libraryAlphabetRenderer.includes('sortedLetters.map(') ||
     libraryAlphabetRenderer.includes('innerHTML')) {
   failures.push('Plant library alphabet controls must use DOM APIs, data properties and textContent instead of HTML string interpolation.');
 }
