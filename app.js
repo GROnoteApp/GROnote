@@ -225,6 +225,13 @@
             }
         ];
 
+        // Index the static nutrient catalogue once so journal editing and nutrient
+        // selection can resolve brand names without rebuilding maps or rescanning it.
+        const NUTRIENT_BRAND_BY_NORMALIZED_NAME = new Map();
+        for (const brand of NUTRIENT_BRANDS_LIBRARY) {
+            NUTRIENT_BRAND_BY_NORMALIZED_NAME.set(brand.brand.toLowerCase(), brand);
+        }
+
         // Reuse the same UK short-date formatter for reminder labels throughout the app.
         const GRO_SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
             day: 'numeric', month: 'short', year: 'numeric'
@@ -8043,7 +8050,7 @@
                 return;
             }
 
-            const brandObj = NUTRIENT_BRANDS_LIBRARY.find(brand => brand.brand === brandName);
+            const brandObj = NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(String(brandName || '').toLowerCase());
             if (!brandObj) return;
 
             const productRows = document.createDocumentFragment();
@@ -8111,12 +8118,11 @@
             const feedHeaderIndex = lines.findIndex(line => /^(?:Mixed with:|Fed with:)$/i.test(line));
             if (feedHeaderIndex < 0) return;
 
-            const knownBrands = new Map(NUTRIENT_BRANDS_LIBRARY.map(brand => [brand.brand.toLowerCase(), brand]));
             let activeBrand = null;
             let savedProducts = [];
             lines.slice(feedHeaderIndex + 1).forEach(line => {
                 const headerMatch = line.match(/^(.*?):\s*$/);
-                const matchedBrand = headerMatch ? knownBrands.get(headerMatch[1].toLowerCase()) : null;
+                const matchedBrand = headerMatch ? NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(headerMatch[1].toLowerCase()) : null;
                 if (matchedBrand) {
                     activeBrand = matchedBrand;
                     return;
@@ -8178,7 +8184,7 @@
         }
 
         function syncNutrientBrandToLog(brandName) {
-            const brand = NUTRIENT_BRANDS_LIBRARY.find(item => item.brand === brandName);
+            const brand = NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(String(brandName || '').toLowerCase());
             const textarea = document.getElementById('log-text');
             const list = document.getElementById('nutrient-product-list');
             if (!brand || !textarea || !list) return;
@@ -8196,7 +8202,6 @@
 
             const lines = String(textarea.value || '').replace(/\\n/g, '\n')
                 .split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-            const brandLookup = new Map(NUTRIENT_BRANDS_LIBRARY.map(item => [item.brand.toLowerCase(), item.brand]));
             const saved = new Map();
             const otherLines = [];
             let currentBrand = null;
@@ -8204,7 +8209,7 @@
             lines.forEach(line => {
                 if (/^(?:Mixed with:|Fed with:)$/i.test(line)) return;
                 const header = line.match(/^(.*?):\s*$/);
-                const matched = header ? brandLookup.get(header[1].toLowerCase()) : null;
+                const matched = header ? NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(header[1].toLowerCase())?.brand : null;
                 if (matched) {
                     currentBrand = matched;
                     if (!saved.has(currentBrand)) saved.set(currentBrand, []);
@@ -8232,13 +8237,13 @@
         function applyNutrientSelection() {
             const brandName = document.getElementById('nutrient-brand-select').value;
             if (!brandName) return;
-            const brandObj = NUTRIENT_BRANDS_LIBRARY.find(b => b.brand === brandName);
+            const brandObj = NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(String(brandName || '').toLowerCase());
             if (!brandObj) return;
             const checkedBoxes = Array.from(document.querySelectorAll('input[name="nutrient-product-check"]:checked'));
             if (!checkedBoxes.length) return;
             const selectedProducts = checkedBoxes.map(cb => {
                 const selectedBrandName = cb.dataset.brandName || brandName;
-                const selectedBrand = NUTRIENT_BRANDS_LIBRARY.find(b => b.brand === selectedBrandName);
+                const selectedBrand = NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(String(selectedBrandName || '').toLowerCase());
                 if (!selectedBrand) return null;
                 const idx = Number.isInteger(Number(cb.dataset.productIndex))
                     ? Number(cb.dataset.productIndex)
@@ -8256,7 +8261,6 @@
             const logTextarea = document.getElementById('log-text');
             const currentText = logTextarea.value.split(String.fromCharCode(92) + 'n').join('\n').trim();
             const lines = currentText.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-            const brandNames = new Set(NUTRIENT_BRANDS_LIBRARY.map(brand => brand.brand.toLowerCase()));
             const savedBrands = new Map();
             const otherLines = [];
             let activeBrand = null;
@@ -8265,8 +8269,8 @@
             lines.forEach(line => {
                 if (/^Watering Can:\s*/i.test(line) || /^(?:Mixed with:|Fed with:)$/i.test(line)) return;
                 const brandHeader = line.match(/^(.*?):\s*$/);
-                if (brandHeader && brandNames.has(brandHeader[1].toLowerCase())) {
-                    activeBrand = NUTRIENT_BRANDS_LIBRARY.find(brand => brand.brand.toLowerCase() === brandHeader[1].toLowerCase()).brand;
+                if (brandHeader && NUTRIENT_BRAND_BY_NORMALIZED_NAME.has(brandHeader[1].toLowerCase())) {
+                    activeBrand = NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(brandHeader[1].toLowerCase()).brand;
                     if (!savedBrands.has(activeBrand)) savedBrands.set(activeBrand, []);
                     return;
                 }
@@ -10042,12 +10046,11 @@ function renderJournalLogs(p) {
                 const librarySection = document.getElementById('nutrient-library-section');
                 if (librarySection) librarySection.classList.remove('hidden');
                 populateNutrientBrandOptions();
-                const knownBrands = new Map(NUTRIENT_BRANDS_LIBRARY.map(brand => [brand.brand.toLowerCase(), brand]));
-                const recordedBlocks = [];
+                    const recordedBlocks = [];
                 let activeBlock = null;
                 feedLines.slice(feedHeaderIndex + 1).forEach(line => {
                     const headerMatch = line.match(/^(.*?):\s*$/);
-                    const brand = headerMatch ? knownBrands.get(headerMatch[1].toLowerCase()) : null;
+                    const brand = headerMatch ? NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(headerMatch[1].toLowerCase()) : null;
                     if (brand) {
                         activeBlock = { brand, products: [] };
                         recordedBlocks.push(activeBlock);
