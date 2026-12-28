@@ -3826,10 +3826,9 @@
                     }));
             }
 
-            function getSuggestedVarieties(plantName) {
+            function getSuggestedVarieties(plantName, library) {
                 const normalized = String(plantName || '').trim().toLocaleLowerCase();
                 if (!normalized) return [];
-                const library = getPlantSuggestionLibrary();
                 // Prefer an exact plant-name match; while the user is still typing,
                 // use matching library names so suggestions appear immediately.
                 const exact = library.find(item => item.name.toLocaleLowerCase() === normalized);
@@ -3841,12 +3840,12 @@
                     .map(value => [value.toLocaleLowerCase(), value])).values()];
             }
 
-            function renderVarietySuggestions(showAll = false) {
+            function renderVarietySuggestions(showAll = false, library = getPlantSuggestionLibrary()) {
                 const query = varietyInput.value.trim().toLocaleLowerCase();
                 const selectedName = nameInput.value.trim();
                 const isMobileView = window.matchMedia('(max-width: 639px)').matches;
                 const normalizedName = selectedName.toLocaleLowerCase();
-                const exactLibraryPlant = getPlantSuggestionLibrary().some(item =>
+                const exactLibraryPlant = library.some(item =>
                     item.name.toLocaleLowerCase() === normalizedName
                 );
                 // On mobile, wait until a complete plant name from the library
@@ -3855,7 +3854,7 @@
                     varietyDropdown.classList.add('hidden');
                     return;
                 }
-                const savedVarieties = getSuggestedVarieties(selectedName);
+                const savedVarieties = getSuggestedVarieties(selectedName, library);
                 const matches = savedVarieties
                     .filter(value => showAll || !query || value.toLocaleLowerCase().includes(query)).slice(0, 10);
                 varietyDropdown.replaceChildren();
@@ -3876,7 +3875,8 @@
                 const query = nameInput.value.trim().toLocaleLowerCase();
                 if (!query) { nameDropdown.classList.add('hidden'); varietyDropdown.classList.add('hidden'); return; }
 
-                const matches = getPlantSuggestionLibrary().filter(item =>
+                const library = getPlantSuggestionLibrary();
+                const matches = library.filter(item =>
                     item.name.toLocaleLowerCase().includes(query) ||
                     item.varieties.some(value => value.toLocaleLowerCase().includes(query))
                 ).slice(0, 10);
@@ -3902,7 +3902,7 @@
                 // Show saved varieties as choices, but leave the field empty
                 // until the user explicitly selects one.
                 varietyInput.value = '';
-                renderVarietySuggestions(true);
+                renderVarietySuggestions(true, library);
             });
 
             // Show all saved varieties as soon as the plant name is entered
