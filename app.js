@@ -4800,7 +4800,9 @@
                 });
             }
             if (settingsList) {
-                const locationRows = plantLocations.map((location, locationIndex) => {
+                const locationRows = document.createDocumentFragment();
+                for (let locationIndex = 0; locationIndex < plantLocations.length; locationIndex++) {
+                    const location = plantLocations[locationIndex];
                     const row = document.createElement('div');
                     row.className = 'flex flex-col gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-3';
 
@@ -4893,9 +4895,9 @@
                             : 'Enter a UK postcode to set the weather location.';
                         row.append(postcodeStatus);
                     }
-                    return row;
-                });
-                settingsList.replaceChildren(...locationRows);
+                    locationRows.append(row);
+                }
+                settingsList.replaceChildren(locationRows);
             }
         }
 
@@ -4930,7 +4932,15 @@
                     // Accept the original string-array format and the newer format that includes per-location details.
                     const cloudNames = Array.isArray(data.locations) ? data.locations : data.locations.names;
                     if (Array.isArray(cloudNames)) {
-                        plantLocations = [...new Set(cloudNames.map(v => String(v).trim()).filter(Boolean))];
+                        const nextLocations = [];
+                        const seenLocations = new Set();
+                        for (const value of cloudNames) {
+                            const location = String(value).trim();
+                            if (!location || seenLocations.has(location)) continue;
+                            seenLocations.add(location);
+                            nextLocations.push(location);
+                        }
+                        plantLocations = nextLocations;
                         setFloraAccountItem('flora_plant_locations', JSON.stringify(plantLocations));
                     }
                     if (!Array.isArray(data.locations) && data.locations.types && typeof data.locations.types === 'object') {

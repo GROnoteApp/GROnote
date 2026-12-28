@@ -113,6 +113,7 @@ const audits = [
   "scripts/dom-location-selects-and-tabs-audit.mjs",
   "scripts/admin-user-list-dom-render-audit.mjs",
   "scripts/growing-location-settings-dom-audit.mjs",
+  "scripts/growing-location-cloud-name-single-pass-audit.mjs",
   "scripts/compost-year-filter-dom-audit.mjs",
   "scripts/compost-feed-reminder-deactivation-audit.mjs",
   "scripts/personal-plant-library-dom-render-audit.mjs",
