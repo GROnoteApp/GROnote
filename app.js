@@ -6016,21 +6016,55 @@
                 if (query) {
                     // Normalize one combined search document per candidate plant rather than
                     // repeatedly normalizing each field and journal entry for every keystroke.
-                    const searchableValues = [p.name, p.variety, p.notes, p.location];
-                    if (Array.isArray(p.logs)) {
-                        for (const log of p.logs) {
-                            searchableValues.push(
-                                log?.date, log?.type, log?.text, log?.growthStage, log?.growth_stage
-                            );
-                        }
-                    }
                     let searchableDocument = '';
                     let hasSearchableValue = false;
-                    for (const value of searchableValues) {
-                        if (value === null || value === undefined) continue;
-                        if (hasSearchableValue) searchableDocument += ' ';
-                        searchableDocument += String(value);
+                    if (p.name !== null && p.name !== undefined) {
+                        searchableDocument += String(p.name);
                         hasSearchableValue = true;
+                    }
+                    if (p.variety !== null && p.variety !== undefined) {
+                        if (hasSearchableValue) searchableDocument += ' ';
+                        searchableDocument += String(p.variety);
+                        hasSearchableValue = true;
+                    }
+                    if (p.notes !== null && p.notes !== undefined) {
+                        if (hasSearchableValue) searchableDocument += ' ';
+                        searchableDocument += String(p.notes);
+                        hasSearchableValue = true;
+                    }
+                    if (p.location !== null && p.location !== undefined) {
+                        if (hasSearchableValue) searchableDocument += ' ';
+                        searchableDocument += String(p.location);
+                        hasSearchableValue = true;
+                    }
+                    if (Array.isArray(p.logs)) {
+                        for (const log of p.logs) {
+                            if (log?.date !== null && log?.date !== undefined) {
+                                if (hasSearchableValue) searchableDocument += ' ';
+                                searchableDocument += String(log.date);
+                                hasSearchableValue = true;
+                            }
+                            if (log?.type !== null && log?.type !== undefined) {
+                                if (hasSearchableValue) searchableDocument += ' ';
+                                searchableDocument += String(log.type);
+                                hasSearchableValue = true;
+                            }
+                            if (log?.text !== null && log?.text !== undefined) {
+                                if (hasSearchableValue) searchableDocument += ' ';
+                                searchableDocument += String(log.text);
+                                hasSearchableValue = true;
+                            }
+                            if (log?.growthStage !== null && log?.growthStage !== undefined) {
+                                if (hasSearchableValue) searchableDocument += ' ';
+                                searchableDocument += String(log.growthStage);
+                                hasSearchableValue = true;
+                            }
+                            if (log?.growth_stage !== null && log?.growth_stage !== undefined) {
+                                if (hasSearchableValue) searchableDocument += ' ';
+                                searchableDocument += String(log.growth_stage);
+                                hasSearchableValue = true;
+                            }
+                        }
                     }
                     const searchableText = normalizePlantSearchText(searchableDocument);
                     if (!searchableText.includes(query)) return;
