@@ -85,6 +85,7 @@ const audits = [
   "scripts/plant-filter-feed-reminder-single-pass-audit.mjs",
   "scripts/cloud-journal-log-index-by-plant-audit.mjs",
   "scripts/cloud-plant-local-cache-index-reuse-audit.mjs",
+  "scripts/cloud-plant-merge-single-pass-audit.mjs",
   "scripts/plant-form-edit-record-reuse-audit.mjs",
   "scripts/plant-autocomplete-library-reuse-audit.mjs",
   "scripts/optional-advanced-tools-discovery-audit.mjs",
