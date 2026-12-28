@@ -9,8 +9,11 @@ const renderer = app.slice(rendererStart, rendererEnd);
 
 assert.ok(renderer.includes('formattedText: formatGrowthLogText(log.text, log.type)'),
   'Each visible timeline entry must have its formatted text prepared once.');
-assert.ok(!renderer.includes('formatGrowthLogText(log.text, log.type)'),
-  'The HTML template must not repeat the expensive growth-log formatter.');
+const timelineTemplateStart = renderer.indexOf('container.innerHTML = usageSummary + timelineLogs.map');
+assert.ok(timelineTemplateStart >= 0, 'The journal timeline template must exist.');
+const timelineTemplate = renderer.slice(timelineTemplateStart);
+assert.ok(!timelineTemplate.includes('formatGrowthLogText('),
+  'The HTML template must consume preformatted text without repeating the growth-log formatter.');
 assert.ok(renderer.includes('stageLabel, formattedText }, timelineIndex'),
   'The timeline template must consume the precomputed formatted text.');
 assert.ok(renderer.includes('formattedText ? \'<p class="text-slate-600 dark:text-slate-400 whitespace-pre-line">\' + formattedText + \'</p>\' : \'\''),
