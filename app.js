@@ -9108,7 +9108,35 @@
             };
         }
 
-        function renderJournalLogs(p) {
+                const JOURNAL_GROWTH_STAGE_ORDER = Object.freeze(['Cutting', 'Seedling', 'Vegetative', 'Flowering']);
+
+        // Parse supported journal date formats once through a shared helper,
+        // rather than recreating this parser every time the journal is rendered.
+        function getGrowthLogSortDate(rawDate) {
+                if (rawDate === null || rawDate === undefined || rawDate === '') return null;
+                if (typeof rawDate === 'number') return Number.isFinite(rawDate) ? rawDate : null;
+                const value = String(rawDate).trim();
+                let parts = value.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+                if (parts) {
+                    const timestamp = Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+                    const check = new Date(timestamp);
+                    return check.getUTCFullYear() === Number(parts[1]) &&
+                        check.getUTCMonth() === Number(parts[2]) - 1 &&
+                        check.getUTCDate() === Number(parts[3]) ? timestamp : null;
+                }
+                parts = value.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+                if (parts) {
+                    const day = Number(parts[1]), month = Number(parts[2]), year = Number(parts[3]);
+                    const timestamp = Date.UTC(year, month - 1, day);
+                    const check = new Date(timestamp);
+                    return check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 &&
+                        check.getUTCDate() === day ? timestamp : null;
+                }
+                const parsed = Date.parse(value);
+                return Number.isNaN(parsed) ? null : parsed;
+            }
+
+function renderJournalLogs(p) {
             const container = document.getElementById('journal-logs-container');
             const usage = getJournalUsageTotals(p);
             const rainfall = getJournalCumulativeRainfall(p);
@@ -9134,45 +9162,22 @@
             // Sort using the actual calendar date, not the order entries were saved.
             // Accept ISO dates (YYYY-MM-DD), UK dates (DD/MM/YYYY or DD-MM-YYYY),
             // and date-time strings from older/cloud-synced records.
-            const getGrowthLogSortDate = (rawDate) => {
-                if (rawDate === null || rawDate === undefined || rawDate === '') return null;
-                if (typeof rawDate === 'number') return Number.isFinite(rawDate) ? rawDate : null;
-                const value = String(rawDate).trim();
-                let parts = value.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-                if (parts) {
-                    const timestamp = Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
-                    const check = new Date(timestamp);
-                    return check.getUTCFullYear() === Number(parts[1]) &&
-                        check.getUTCMonth() === Number(parts[2]) - 1 &&
-                        check.getUTCDate() === Number(parts[3]) ? timestamp : null;
-                }
-                parts = value.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-                if (parts) {
-                    const day = Number(parts[1]), month = Number(parts[2]), year = Number(parts[3]);
-                    const timestamp = Date.UTC(year, month - 1, day);
-                    const check = new Date(timestamp);
-                    return check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 &&
-                        check.getUTCDate() === day ? timestamp : null;
-                }
-                const parsed = Date.parse(value);
-                return Number.isNaN(parsed) ? null : parsed;
-            };
+            
             // Keep each original array index for legacy logs that do not yet have an ID.
             const addedAtSortDate = getGrowthLogSortDate(p.addedAt || p.createdAt || p.date);
             // Precompute stage labels, stage ranks and dates once per entry. The
             // comparator then performs only primitive comparisons instead of
             // rebuilding the stage order and reparsing labels for every comparison.
-            const stageOrder = ['Cutting', 'Seedling', 'Vegetative', 'Flowering'];
             const timelineLogs = p.logs
                 .map((log, originalIndex) => {
                     const stageLabel = String(log.growthStage || '').trim();
-                    const knownStageIndex = stageOrder.indexOf(stageLabel);
+                    const knownStageIndex = JOURNAL_GROWTH_STAGE_ORDER.indexOf(stageLabel);
                     return {
                         log,
                         originalIndex,
                         sortDate: getGrowthLogSortDate(log.date),
                         stageLabel,
-                        stageRank: knownStageIndex === -1 ? stageOrder.length : knownStageIndex
+                        stageRank: knownStageIndex === -1 ? JOURNAL_GROWTH_STAGE_ORDER.length : knownStageIndex
                     };
                 })
                 // Hide journal entries dated before this plant was added to GROnote.
