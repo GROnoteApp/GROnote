@@ -4657,11 +4657,11 @@
 
         function setPlantLocationFilter(location) {
             const selected = String(location || '');
-            const availableLocations = [...new Set([
-                ...(Array.isArray(plantLocations) ? plantLocations : []),
-                ...plants.map(plant => plant.location).filter(Boolean)
-            ])];
-            window.groSelectedPlantLocation = selected && availableLocations.includes(selected) ? selected : '';
+            const isAvailable = selected && (
+                plantLocations.includes(selected) ||
+                plants.some(plant => plant.location === selected)
+            );
+            window.groSelectedPlantLocation = isAvailable ? selected : '';
             const filterSelect = document.getElementById('plant-location-filter');
             if (filterSelect) filterSelect.value = window.groSelectedPlantLocation;
             renderPlantLocationControls();
