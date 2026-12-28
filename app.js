@@ -8345,10 +8345,13 @@
                 const parsed = Date.parse(raw);
                 return Number.isNaN(parsed) ? 0 : parsed;
             };
-            const mediumEntries = logs.map((log, index) => ({ log, index, timestamp: parseDate(log.date) }))
-                .filter(item => String(item.log.type || '').toLowerCase() === 'medium')
-                .sort((a, b) => b.timestamp - a.timestamp || b.index - a.index);
-            for (const { log } of mediumEntries) {
+            let latest = null;
+            let latestTimestamp = -Infinity;
+            let latestIndex = -1;
+            for (let index = 0; index < logs.length; index++) {
+                const log = logs[index];
+                if (String(log.type || '').toLowerCase() !== 'medium') continue;
+                const timestamp = parseDate(log.date);
                 const text = String(log.text || '');
                 const match = text.match(/\(Growing medium changed from [\s\S]*? to ([\s\S]*?); setup changed from [\s\S]*? to ([\s\S]*?)\.\)/i);
                 const initialMediumMatch = text.match(/Initial growing medium:\s*([\s\S]*?)(?=\s*[·;]\s*Growing setup:|$)/i);
@@ -8361,14 +8364,17 @@
                     setup = setup.replace(/Heated propagator(?:\s*\([^)]*\))?/i, 'Heated propagator (' + temperature + ' °C)');
                     setup = setup.replace(/\s*[·;,]\s*(?:Heated propagator )?set temperature:\s*-?\d+(?:\.\d+)?\s*°?C/ig, '');
                 }
-                if (medium || setup) {
-                    return {
+                if (!medium && !setup) continue;
+                if (timestamp > latestTimestamp || (timestamp === latestTimestamp && index > latestIndex)) {
+                    latestTimestamp = timestamp;
+                    latestIndex = index;
+                    latest = {
                         medium: medium || (plant.medium || 'Not specified'),
                         setup: setup || (Array.isArray(plant.setup) ? plant.setup.join(', ') : (plant.setup || 'Not specified'))
                     };
                 }
             }
-            return {
+            return latest || {
                 medium: plant.medium || 'Not specified',
                 setup: Array.isArray(plant.setup) ? plant.setup.join(', ') : (plant.setup || 'Not specified')
             };
