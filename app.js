@@ -9250,8 +9250,8 @@
             if (!plant || !plant.location || locationTypes[plant.location] === 'indoor') return null;
             const weeklyTotals = new Map();
             const addedAt = String(plant.addedAt || plant.createdAt || plant.date || '').slice(0, 10);
-            (Array.isArray(plant.logs) ? plant.logs : []).forEach(log => {
-                if (!JOURNAL_RAINFALL_LOG_TYPES.has(log.type)) return;
+            for (const log of (Array.isArray(plant.logs) ? plant.logs : [])) {
+                if (!JOURNAL_RAINFALL_LOG_TYPES.has(log.type)) continue;
                 const match = String(log.text || '').match(JOURNAL_RAINFALL_SUMMARY_PATTERN);
                 // Include rainfall periods that overlap the plant's journal dates.
                 // Logs are rolling weekly windows, so compare the period end with the
@@ -9259,7 +9259,7 @@
                 if (match && Number.isFinite(Number(match[3])) && (!addedAt || match[2] >= addedAt)) {
                     weeklyTotals.set(match[1] + '|' + match[2], { start: match[1], end: match[2], amount: Number(match[3]) });
                 }
-            });
+            }
             if (!weeklyTotals.size) return null;
             // Summarize the deduplicated weekly windows in one pass without
             // allocating an intermediate array or traversing the weeks repeatedly.
