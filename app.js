@@ -8130,25 +8130,31 @@
                 if (line && !/^(?:Watering Can:|Mixed with:|Fed with:)/i.test(line)) activeBrand = null;
             });
 
-            // Rebuilds happen when the brand dropdown changes, so reset the controls
-            // first and then restore only the products recorded for this brand.
-            brandObj.products.forEach((product, index) => {
-                const checkbox = Array.from(productList.querySelectorAll('input[name="nutrient-product-check"]'))
-                    .find(input => input.value.trim().toLowerCase() === product.name.trim().toLowerCase());
+            // Index the rendered controls and catalogue names once so restoring
+            // selections does not rescan the DOM or product list for every saved row.
+            const productCheckboxes = new Map();
+            for (const checkbox of productList.querySelectorAll('input[name="nutrient-product-check"]')) {
+                const productKey = checkbox.value.trim().toLowerCase();
+                if (!productCheckboxes.has(productKey)) productCheckboxes.set(productKey, checkbox);
+            }
+            const productIndexes = new Map();
+            for (let index = 0; index < brandObj.products.length; index++) {
+                const product = brandObj.products[index];
+                const productKey = product.name.trim().toLowerCase();
+                if (!productIndexes.has(productKey)) productIndexes.set(productKey, index);
+                const checkbox = productCheckboxes.get(productKey);
                 if (checkbox) checkbox.checked = false;
                 const amountInput = document.getElementById('dose-val-' + index);
                 if (amountInput) amountInput.value = '';
                 const unit = document.getElementById('dose-unit-' + index);
                 if (unit) unit.value = 'ml';
-            });
+            }
 
-            savedProducts.forEach(saved => {
-                const productIndex = brandObj.products.findIndex(product =>
-                    product.name.trim().toLowerCase() === saved.name.toLowerCase()
-                );
-                if (productIndex < 0) return;
-                const checkbox = Array.from(productList.querySelectorAll('input[name="nutrient-product-check"]'))
-                    .find(input => input.value.trim().toLowerCase() === saved.name.toLowerCase());
+            for (const saved of savedProducts) {
+                const productKey = saved.name.toLowerCase();
+                const productIndex = productIndexes.get(productKey);
+                if (productIndex === undefined) continue;
+                const checkbox = productCheckboxes.get(productKey);
                 if (checkbox) checkbox.checked = true;
                 const dosage = saved.dosage.match(/^([0-9]*\.?[0-9]+)\s*(ml\s*\/\s*L|ml|tsp)$/i);
                 if (dosage) {
@@ -8160,7 +8166,7 @@
                         unit.value = unitValue === 'ml/l' ? 'ml/L' : unitValue;
                     }
                 }
-            });
+            }
         }
 
         function resizeJournalLogTextarea() {
