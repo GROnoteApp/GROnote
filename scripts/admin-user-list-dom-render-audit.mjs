@@ -12,6 +12,8 @@ const end = app.indexOf('async function inviteFloraAdminUser(event) {', start);
 assert.ok(start >= 0 && end > start, 'Administrator user-list renderer must exist.');
 const renderer = app.slice(start, end);
 
+assert.ok(!renderer.includes('users.map('),
+  'Administrator user rows must be appended directly without an intermediate mapped array.');
 assert.ok(!htmlParsingSink.test(renderer),
   'Administrator user-list rendering must not parse HTML strings.');
 for (const requirement of [
@@ -22,7 +24,10 @@ for (const requirement of [
   'username.textContent = user.username || \'Not set\'',
   'statusButton.dataset.userId = String(user.id || \'\')',
   'deleteButton.dataset.userEmail = String(user.email || \'\')',
-  'list.replaceChildren(...rows)',
+  'document.createDocumentFragment()',
+  'for (const user of users) {',
+  'accountRows.append(row)',
+  'list.replaceChildren(accountRows)',
   'list.replaceChildren()',
   'statusButton.dataset.floraAdminAction = \'status\'',
   'deleteButton.dataset.floraAdminAction = \'delete\''
