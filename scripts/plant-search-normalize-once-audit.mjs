@@ -10,7 +10,7 @@ const filterStart = renderer.indexOf("const filtered = [];");
 const filterEnd = renderer.indexOf("if (filtered.length === 0)", filterStart);
 assert.ok(filterStart >= 0 && filterEnd > filterStart, "Plant collection filter pass must exist.");
 const filter = renderer.slice(filterStart, filterEnd);
-assert.equal((filter.match(/normalizePlantSearchText\\(/g) || []).length, 1, "Each candidate plant must be normalized once, not once per field or journal entry.");
+assert.equal(filter.split('normalizePlantSearchText(').length - 1, 1, "Each candidate plant must be normalized once, not once per field or journal entry.");
 assert.ok(filter.includes("searchableValues.filter(value => value !== null && value !== undefined).join(' ')"), "Search must safely combine available values.");
 assert.ok(filter.includes("if (!searchableText.includes(query)) return;"), "The combined searchable text must match the normalized query before a plant is added.");
 assert.ok(filter.includes("if ((archiveView === 'archived') !== Boolean(p.archivedAt)) return;"), "Active and composted plants must remain separated.");
