@@ -9,8 +9,10 @@ const render = app.slice(start, end);
 
 assert.ok(render.includes("const compostYearByPlant = new Map();"),
   "Compost archive years must be cached by plant for the current render.");
-assert.ok(render.includes("...compostYearByPlant.values()"),
-  "Compost year tabs must reuse cached archive years.");
+assert.ok(render.includes("const compostYearSet = new Set();") &&
+  render.includes("for (const year of compostYearByPlant.values()) compostYearSet.add(year);") &&
+  render.includes("const compostYears = [...compostYearSet].sort("),
+  "Compost year tabs must reuse cached archive years without an intermediate spread array.");
 assert.ok(render.includes("const compostedYear = compostYearByPlant.get(p) || 'Unknown year';"),
   "The selected-year filter must reuse each plant's cached archive year.");
 assert.ok(render.includes("const year = compostYearByPlant.get(plant) || 'Unknown year';"),
