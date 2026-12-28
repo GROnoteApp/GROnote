@@ -10,6 +10,10 @@ assert.ok(start >= 0, 'Growth-log HTML formatters must remain present.');
 assert.ok(end > start, 'Growth-log formatter extraction boundary must remain valid.');
 
 const formatterSource = app.slice(start, end);
+const cacheStart = app.indexOf('const NUTRIENT_BRAND_FORMAT_RULES = Object.freeze(');
+const cacheEnd = app.indexOf('\n        function safeJournalPhotoUrl', cacheStart);
+assert.ok(cacheStart >= 0 && cacheEnd > cacheStart, 'Cached nutrient brand formatting rules must remain extractable.');
+const cacheSource = app.slice(cacheStart, cacheEnd);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&': '&amp;',
   '<': '&lt;',
@@ -24,7 +28,7 @@ const context = {
 };
 
 vm.runInNewContext(
-  formatterSource + '\n;globalThis.formatters = { getJournalTankFillDisplay, formatGrowthLogText };',
+  cacheSource + '\n' + formatterSource + '\n;globalThis.formatters = { getJournalTankFillDisplay, formatGrowthLogText };',
   context
 );
 
