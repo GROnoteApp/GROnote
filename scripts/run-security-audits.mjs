@@ -34,6 +34,7 @@ const audits = [
   "scripts/plant-library-single-pass-index-audit.mjs",
   "scripts/plant-location-options-single-pass-audit.mjs",
   "scripts/journal-timeline-single-pass-preparation-audit.mjs",
+  "scripts/journal-timeline-direct-iteration-audit.mjs",
   "scripts/journal-rainfall-static-lookups-audit.mjs",
   "scripts/journal-quick-entry-order-audit.mjs",
   "scripts/plant-search-journal-content-audit.mjs",
