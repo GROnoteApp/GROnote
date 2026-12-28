@@ -4373,7 +4373,8 @@
                 return;
             }
 
-            const groupElements = visibleGroups.map(group => {
+            const groupElements = document.createDocumentFragment();
+            for (const group of visibleGroups) {
                 const groupElement = document.createElement('div');
                 groupElement.className = 'py-2 border-b border-slate-100 dark:border-slate-700 last:border-0';
 
@@ -4383,7 +4384,8 @@
 
                 const entries = document.createElement('div');
                 entries.className = 'space-y-0';
-                const entryElements = group.entries.map(row => {
+                const entryElements = document.createDocumentFragment();
+                for (const row of group.entries) {
                     const rowElement = document.createElement('div');
                     rowElement.className = 'plant-library-row flex items-center justify-between gap-1 py-0 rounded-lg ' +
                         (selectedMyPlantLibraryRow === row.rowIndex ? 'bg-emerald-50 dark:bg-emerald-900/20' : '');
@@ -4436,13 +4438,13 @@
                         actions.append(editButton, deleteButton);
                         rowElement.append(actions);
                     }
-                    return rowElement;
-                });
-                entries.replaceChildren(...entryElements);
+                    entryElements.append(rowElement);
+                }
+                entries.replaceChildren(entryElements);
                 groupElement.append(heading, entries);
-                return groupElement;
-            });
-            list.replaceChildren(...groupElements);
+                groupElements.append(groupElement);
+            }
+            list.replaceChildren(groupElements);
         }
 
         function getDesktopStartupTab() {

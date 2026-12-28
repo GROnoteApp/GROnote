@@ -582,7 +582,14 @@ if (!libraryRenderer ||
     /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/.test(libraryRenderer) ||
     !['select', 'edit', 'delete'].every(action =>
       libraryRenderer.includes("setAttribute('data-my-plant-library-action', '" + action + "')")) ||
-    !libraryRenderer.includes('list.replaceChildren(...groupElements)') ||
+    !libraryRenderer.includes('list.replaceChildren(groupElements)') ||
+    !libraryRenderer.includes('const groupElements = document.createDocumentFragment()') ||
+    !libraryRenderer.includes('for (const group of visibleGroups) {') ||
+    !libraryRenderer.includes('const entryElements = document.createDocumentFragment()') ||
+    !libraryRenderer.includes('for (const row of group.entries) {') ||
+    !libraryRenderer.includes('entryElements.append(rowElement)') ||
+    !libraryRenderer.includes('entries.replaceChildren(entryElements)') ||
+    !libraryRenderer.includes('groupElements.append(groupElement)') ||
     !libraryRenderer.includes('heading.textContent = group.name') ||
     !libraryRenderer.includes('selectButton.textContent = row.variety')) {
   failures.push('Plant library rows must use safe DOM construction, textContent and validated data actions.');
