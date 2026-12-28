@@ -34,7 +34,7 @@ assert.ok(manager.includes('getEarliestFeedReminderLog(plant)'), 'The feed remin
 assert.ok(!manager.includes('.filter(') && !manager.includes('.sort('), 'The feed reminder manager must not allocate and sort a filtered reminder array.');
 
 
-assert.ok(cache.includes("toLocaleDateString('en-GB'"), 'Reminder dates must retain the existing UK display format.');
+assert.ok(cache.includes('GRO_SHORT_DATE_FORMATTER.format(reminderDate)'), 'Reminder dates must use the shared UK display formatter.');
 assert.ok(cache.includes("'Feed overdue'") && cache.includes("'Feed due today'"), 'Overdue and due-today labels must remain distinct.');
 assert.ok(cache.includes('reminderDay.getTime() > feedReminderToday.getTime()'), 'Future reminders must remain hidden from plant cards.');
 assert.ok(cache.includes('Number.isNaN(reminderDate.getTime())'), 'Invalid reminder dates must be ignored safely.');

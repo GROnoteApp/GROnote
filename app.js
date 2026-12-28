@@ -225,6 +225,11 @@
             }
         ];
 
+        // Reuse the same UK short-date formatter for reminder labels throughout the app.
+        const GRO_SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+            day: 'numeric', month: 'short', year: 'numeric'
+        });
+
         // --- Application State & Supabase Integration ---
         // Public app-wide Supabase configuration. Publishable keys are designed
         // for browser use; never place a Supabase secret/service_role key here.
@@ -5780,7 +5785,7 @@
                 if (Number.isNaN(reminderDate.getTime())) return [];
                 reminderDate.setHours(0, 0, 0, 0);
                 if (reminderDate.getTime() >= today.getTime()) return [];
-                return [{ id: plant.id, name: plant.name, date: reminderDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) }];
+                return [{ id: plant.id, name: plant.name, date: GRO_SHORT_DATE_FORMATTER.format(reminderDate) }];
             });
             if (!overduePlants.length || document.getElementById('overdue-feed-reminder-modal')) return;
 
@@ -6099,7 +6104,7 @@
                 reminderDay.setHours(0, 0, 0, 0);
                 // Keep upcoming feed reminders off the plant cards; show the bell only when due today or overdue.
                 if (reminderDay.getTime() > feedReminderToday.getTime()) return;
-                const reminderLabel = reminderDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                const reminderLabel = GRO_SHORT_DATE_FORMATTER.format(reminderDate);
                 const isOverdue = reminderDay.getTime() < feedReminderToday.getTime();
                 const dueLabel = isOverdue ? 'Feed overdue' : 'Feed due today';
                 const bellColor = '#c6537b';
@@ -8498,7 +8503,7 @@
                     const reminderDate = reminderParts.length === 3 && reminderParts.every(Number.isFinite)
                         ? new Date(reminderParts[0], reminderParts[1] - 1, reminderParts[2])
                         : new Date(journalFeedReminder.feedReminderDate);
-                    const reminderLabel = Number.isNaN(reminderDate.getTime()) ? journalFeedReminder.feedReminderDate : reminderDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                    const reminderLabel = Number.isNaN(reminderDate.getTime()) ? journalFeedReminder.feedReminderDate : GRO_SHORT_DATE_FORMATTER.format(reminderDate);
                     const today = new Date();
                     today.setHours(0, 0, 0, 0);
                     const reminderDay = new Date(reminderDate);
@@ -9218,7 +9223,7 @@ function renderJournalLogs(p) {
                             const reminderDate = reminderParts.length === 3 && reminderParts.every(Number.isFinite)
                                 ? new Date(reminderParts[0], reminderParts[1] - 1, reminderParts[2])
                                 : new Date(log.feedReminderDate);
-                            const reminderLabel = Number.isNaN(reminderDate.getTime()) ? log.feedReminderDate : reminderDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                            const reminderLabel = Number.isNaN(reminderDate.getTime()) ? log.feedReminderDate : GRO_SHORT_DATE_FORMATTER.format(reminderDate);
                             return '<span class="inline-flex items-center space-x-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-[#c6537b]/15 text-[#c6537b] dark:bg-[#c6537b]/25 dark:text-[#f2a6c1] border border-[#c6537b]/40 whitespace-nowrap"><i class="fa-regular fa-bell"></i><span>Repeat feed · ' + escapeHtml(reminderLabel) + '</span></span>';
                         })() : ''}
                         ${p.archivedAt ? '' : `
