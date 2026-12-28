@@ -30,8 +30,20 @@ assert.ok(storage.includes("expiresAt: now + JOURNAL_PHOTO_SIGNED_URL_TTL * 1000
   "The local cache expiry must not exceed the requested signed URL lifetime.");
 assert.ok(storage.includes("if (keys.length > 500)"),
   "The local signed URL cache must have a finite entry cap.");
-assert.ok(storage.includes("keys.slice(0, keys.length - 500).forEach(key => delete cache[key])"),
-  "The cache must evict the earliest-expiring entries when over capacity.");
+assert.ok(storage.includes("const keys = Object.keys(cache);") &&
+  storage.includes("for (let index = 0; index < keys.length; index++) {") &&
+  storage.includes("keys[activeKeyCount++] = key;") &&
+  storage.includes("keys.length = activeKeyCount;"),
+  "Cache expiry pruning must compact one key snapshot in place.");
+assert.ok(storage.includes("if (!cacheIdRetained) keys.push(cacheId);") &&
+  storage.includes("const excessKeyCount = keys.length - 500;") &&
+  storage.includes("for (let index = 0; index < excessKeyCount; index++) {") &&
+  storage.includes("delete cache[keys[index]];"),
+  "The refreshed key must be included and earliest-expiring entries must be evicted without a slice array.");
+assert.equal((storage.match(/Object\.keys\(cache\)/g) || []).length, 2,
+  "The signed URL cache should use one key snapshot for expiry and capacity pruning, plus the separate account-clear helper.");
+assert.ok(!storage.includes("keys.slice(0, keys.length - 500)"),
+  "Cache capacity pruning must not allocate a slice array.");
 assert.ok(storage.includes("if (!cache[key] || Number(cache[key].expiresAt) <= now) delete cache[key]"),
   "Expired entries must be removed during cache refresh.");
 assert.ok(storage.includes("if (journalPhotoUrlRequests.get(cacheId) === request) journalPhotoUrlRequests.delete(cacheId)"),
