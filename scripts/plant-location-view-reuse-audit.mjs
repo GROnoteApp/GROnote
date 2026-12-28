@@ -22,8 +22,9 @@ assert.equal((cardRenderer.match(/getLocationPlantView\(plantLocation\)/g) || []
   "The fallback saved-view lookup must occur only once in the card renderer.");
 assert.ok(groupRenderer.includes("const activeGrid = getLocationPlantView(location) === 'grid'"),
   "Each location group must resolve its saved view once.");
-assert.ok(groupRenderer.includes("cards.map(plant => cardMarkup(plant, location, !activeGrid)).join('')"),
-  "Every card in an active location group must reuse the group's precomputed view.");
+assert.ok(groupRenderer.includes("for (const plant of cards) {") &&
+  groupRenderer.includes("cardsMarkup += cardMarkup(plant, location, !activeGrid);"),
+  "Every card in an active location group must reuse the group's precomputed view in direct iteration.");
 assert.ok(cardRenderer.includes("listViewOverride === null ?") && cardRenderer.includes(": listViewOverride"),
   "The precomputed view must control the existing list-only card styling.");
 

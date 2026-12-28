@@ -6317,7 +6317,9 @@
                 savedEquipmentNames = {};
             }
 
-            container.innerHTML = orderedLocations.map((location, locationIndex) => {
+            let locationMarkup = '';
+            for (let locationIndex = 0; locationIndex < orderedLocations.length; locationIndex++) {
+                const location = orderedLocations[locationIndex];
                 const cards = groups.get(location);
                 const activeGrid = getLocationPlantView(location) === 'grid';
                 const isOutdoor = locationTypes[location] === 'outdoor';
@@ -6349,7 +6351,18 @@
                     total + (plant.quantityType === 'plants' ? Math.max(0, Number(plant.quantity) || 0) : 0), 0);
                 // Put shorter labels first so more pills can share each mobile row.
                 selectedEquipmentLabels.sort((a, b) => String(a).trim().length - String(b).trim().length);
-                return `
+                let equipmentPillsMarkup = '<span class="text-xs" style="color:#718071;">None selected</span>';
+                if (selectedEquipmentLabels.length) {
+                    equipmentPillsMarkup = '';
+                    for (const item of selectedEquipmentLabels) {
+                        equipmentPillsMarkup += '<span class="rounded-full px-2.5 py-1" style="background:#e4eadf;color:#31583b;border:1px solid #cbd8c4;">' + escapeHtml(item) + '</span>';
+                    }
+                }
+                let cardsMarkup = '';
+                for (const plant of cards) {
+                    cardsMarkup += cardMarkup(plant, location, !activeGrid);
+                }
+                locationMarkup += `
                     <section class="location-group col-span-full min-w-0 mb-3 p-3 sm:p-4" style="background-color: transparent !important; background-image: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;">
                         <div class="location-group-toolbar flex items-center justify-between gap-2 mb-3">
                             <div class="location-group-heading min-w-0 flex flex-1 items-center gap-2">
@@ -6366,13 +6379,14 @@
                                 </div>
 </div>
                         </div>
-                        ${showLocationDetails ? '<div class="location-equipment-summary mb-3 flex flex-wrap items-center gap-2 text-xs" aria-label="Saved equipment for ' + escapeHtml(location) + '"><div class="flex flex-wrap items-center gap-1.5">' + (selectedEquipmentLabels.length ? selectedEquipmentLabels.map(item => '<span class="rounded-full px-2.5 py-1" style="background:#e4eadf;color:#31583b;border:1px solid #cbd8c4;">' + escapeHtml(item) + '</span>').join('') : '<span class="text-xs" style="color:#718071;">None selected</span>') + '<button type="button" data-location-details-edit data-location="' + escapeHtml(location) + '" class="inline-flex flex-shrink-0 items-center justify-center w-7 h-7 rounded-md p-1 transition hover:bg-[#fbeaf0]" style="background:transparent;color:#a63d65;border:0" aria-label="Edit location details" title="Edit details"><i class="fa-solid fa-pen-to-square" style="color:#294b34;" aria-hidden="true"></i></button></div></div>' : ''}
+                        ${showLocationDetails ? '<div class="location-equipment-summary mb-3 flex flex-wrap items-center gap-2 text-xs" aria-label="Saved equipment for ' + escapeHtml(location) + '"><div class="flex flex-wrap items-center gap-1.5">' + equipmentPillsMarkup + '<button type="button" data-location-details-edit data-location="' + escapeHtml(location) + '" class="inline-flex flex-shrink-0 items-center justify-center w-7 h-7 rounded-md p-1 transition hover:bg-[#fbeaf0]" style="background:transparent;color:#a63d65;border:0" aria-label="Edit location details" title="Edit details"><i class="fa-solid fa-pen-to-square" style="color:#294b34;" aria-hidden="true"></i></button></div></div>' : ''}
 
                         ${locationDetailText && showLocationDetails ? `<div class="location-group-details mb-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 px-3 py-2.5 text-sm text-slate-600 dark:text-slate-300"><div class="whitespace-pre-line">${escapeHtml(String(locationDetailText).replace(/\\n/g, '\n'))}</div></div>` : (!locationDetailText ? `` : '')}
                         
-                        <div class="location-group-plants grid grid-cols-1 ${activeGrid ? 'md:grid-cols-2' : 'is-list-view'} gap-3 sm:gap-4">${cards.map(plant => cardMarkup(plant, location, !activeGrid)).join('')}</div>
+                        <div class="location-group-plants grid grid-cols-1 ${activeGrid ? 'md:grid-cols-2' : 'is-list-view'} gap-3 sm:gap-4">${cardsMarkup}</div>
                     </section>`;
-            }).join('');
+            }
+            container.innerHTML = locationMarkup;
             if (insideOptionsNeedSave) {
                 setFloraAccountItem('flora_location_inside_options', JSON.stringify(savedInsideOptions));
             }
