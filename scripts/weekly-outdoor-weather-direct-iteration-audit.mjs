@@ -8,7 +8,7 @@ assert.ok(weatherStart >= 0 && weatherEnd > weatherStart, "Weekly outdoor weathe
 const weather = app.slice(weatherStart, weatherEnd);
 
 const sampleStart = weather.indexOf("const weatherSampleNow = Date.now();");
-const sampleEnd = weather.indexOf("if (!samples.length)", sampleStart);
+const sampleEnd = weather.indexOf("if (!sampleCount)", sampleStart);
 assert.ok(sampleStart >= 0 && sampleEnd > sampleStart, "Hourly weather sample processing must exist.");
 const sampling = weather.slice(sampleStart, sampleEnd);
 assert.ok(sampling.includes("for (let index = 0; index < times.length; index++)") && !sampling.includes("times.forEach("),
