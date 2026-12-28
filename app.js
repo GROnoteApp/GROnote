@@ -6117,12 +6117,15 @@
                 const plantLocation = (groupLocation || p.location || '').trim();
                 const isListView = listViewOverride === null ? getLocationPlantView(plantLocation) === 'list' : listViewOverride;
                 const listOnlyStyle = isListView ? ' style="display:none !important;"' : '';
-                const setupItems = (Array.isArray(p.setup) ? p.setup : (p.setup ? [p.setup] : []))
-                    .map(value => String(value).trim())
-                    .filter(Boolean)
-                    .map(value => value === 'Heated propagator' && p.heatedPropagatorTemperatureC !== null && p.heatedPropagatorTemperatureC !== undefined && p.heatedPropagatorTemperatureC !== ''
-                        ? value + ' (' + p.heatedPropagatorTemperatureC + ' °C)'
-                        : value);
+                const setupValues = Array.isArray(p.setup) ? p.setup : (p.setup ? [p.setup] : []);
+                const setupItems = [];
+                for (const value of setupValues) {
+                    const label = String(value).trim();
+                    if (!label) continue;
+                    setupItems.push(label === 'Heated propagator' && p.heatedPropagatorTemperatureC !== null && p.heatedPropagatorTemperatureC !== undefined && p.heatedPropagatorTemperatureC !== ''
+                        ? label + ' (' + p.heatedPropagatorTemperatureC + ' °C)'
+                        : label);
+                }
                 const setupLabel = setupItems.length ? setupItems.join(', ') : 'Not specified';
                 const feedReminderMarkup = feedReminderByPlantId.get(plantId) || '';
                 // Resolve quantity values and wording once before composing the card markup.
