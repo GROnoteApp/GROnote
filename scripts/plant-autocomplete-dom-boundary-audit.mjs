@@ -19,7 +19,7 @@ for (const requirement of [
   'function getPlantSuggestionLibrary()',
   'String(plant.name).trim()',
   'String(value || \'\').trim()',
-  'function getSuggestedVarieties(plantName)',
+  'function getSuggestedVarieties(plantName, library)',
   'varietyDropdown.replaceChildren()',
   'nameDropdown.replaceChildren()',
   'const option = document.createElement(\'button\')',
