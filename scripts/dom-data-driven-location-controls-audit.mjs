@@ -17,10 +17,17 @@ assert.ok(journal.includes('option.dataset.journalLocation = location;'));
 assert.ok(journal.includes('option.textContent = location;'));
 assert.ok(!journal.includes('innerHTML') && !journal.includes('escapeHtml(location)'));
 
-const alphabetStart = source.indexOf("alphabet.replaceChildren(...['ALL', ...sortedLetters].map(letter => {");
+const alphabetStart = source.indexOf("const alphabetButtons = document.createDocumentFragment();");
 const alphabetEnd = source.indexOf("alphabet.classList.toggle('hidden'", alphabetStart);
 assert.ok(alphabetStart >= 0 && alphabetEnd > alphabetStart, 'Plant library alphabet uses replaceChildren.');
 const alphabet = source.slice(alphabetStart, alphabetEnd);
+assert.ok(alphabet.includes("const createAlphabetButton = letter => {"));
+assert.ok(alphabet.includes("alphabetButtons.append(createAlphabetButton('ALL'));"));
+assert.ok(alphabet.includes("for (const letter of sortedLetters) {"));
+assert.ok(alphabet.includes("alphabetButtons.append(createAlphabetButton(letter));"));
+assert.ok(alphabet.includes("alphabet.replaceChildren(alphabetButtons);"));
+assert.ok(!alphabet.includes("sortedLetters.map("));
+assert.ok(alphabet.includes("document.createDocumentFragment()"));
 assert.ok(alphabet.includes("document.createElement('button')"));
 assert.ok(alphabet.includes('button.dataset.myPlantLibraryLetter = letter;'));
 assert.ok(alphabet.includes("button.setAttribute('aria-pressed', String(myPlantLibraryLetterFilter === letter));"));
