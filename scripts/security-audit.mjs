@@ -4549,3 +4549,5 @@ if (failures.length) {
 } else {
   console.log('Security audit passed.');
 }
+
+// Crop icon picker uses structured local artwork and safe DOM rendering.
