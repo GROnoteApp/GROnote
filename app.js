@@ -6184,16 +6184,21 @@
                 const plantLocation = (groupLocation || p.location || '').trim();
                 const isListView = listViewOverride === null ? getLocationPlantView(plantLocation) === 'list' : listViewOverride;
                 const listOnlyStyle = isListView ? ' style="display:none !important;"' : '';
-                const setupValues = Array.isArray(p.setup) ? p.setup : (p.setup ? [p.setup] : []);
-                const setupItems = [];
-                for (const value of setupValues) {
+                const setupIsArray = Array.isArray(p.setup);
+                const setupCount = setupIsArray ? p.setup.length : (p.setup ? 1 : 0);
+                let setupLabel = '';
+                let hasSetupLabel = false;
+                for (let setupIndex = 0; setupIndex < setupCount; setupIndex++) {
+                    const value = setupIsArray ? p.setup[setupIndex] : p.setup;
                     const label = String(value).trim();
                     if (!label) continue;
-                    setupItems.push(label === 'Heated propagator' && p.heatedPropagatorTemperatureC !== null && p.heatedPropagatorTemperatureC !== undefined && p.heatedPropagatorTemperatureC !== ''
+                    if (hasSetupLabel) setupLabel += ', ';
+                    setupLabel += label === 'Heated propagator' && p.heatedPropagatorTemperatureC !== null && p.heatedPropagatorTemperatureC !== undefined && p.heatedPropagatorTemperatureC !== ''
                         ? label + ' (' + p.heatedPropagatorTemperatureC + ' °C)'
-                        : label);
+                        : label;
+                    hasSetupLabel = true;
                 }
-                const setupLabel = setupItems.length ? setupItems.join(', ') : 'Not specified';
+                if (!hasSetupLabel) setupLabel = 'Not specified';
                 const feedReminderMarkup = feedReminderByPlantId.get(plantId) || '';
                 // Resolve quantity values and wording once before composing the card markup.
                 const quantityCount = Number(p.quantity || 1);
