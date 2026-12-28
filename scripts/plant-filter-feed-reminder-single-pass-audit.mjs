@@ -12,8 +12,8 @@ assert.ok(collectionPass.includes('filtered.push(p);'), 'Matching plants must re
 const selectedIndex = collectionPass.indexOf('filtered.push(p);');
 const reminderIndex = collectionPass.indexOf('const reminderLog = getEarliestFeedReminderLog(p);');
 assert.ok(reminderIndex > selectedIndex, 'Only plants that pass the view and search filters may have reminder metadata prepared.');
-assert.ok(collectionPass.includes("if ((archiveView === 'archived') !== Boolean(p.archivedAt)) return;") &&
-  collectionPass.includes("if (archiveView === 'active' && selectedLocation && (p.location || '') !== selectedLocation) return;") &&
+assert.ok(collectionPass.includes("if ((archiveView === 'archived') !== Boolean(p.archivedAt)) continue;") &&
+  collectionPass.includes("if (archiveView === 'active' && selectedLocation && (p.location || '') !== selectedLocation) continue;") &&
   collectionPass.includes('if (!searchableText.includes(query)) continue;'),
   'Archive, location and search filtering must remain before reminder preparation.');
 assert.ok(collectionPass.includes('GRO_SHORT_DATE_FORMATTER.format(reminderDate)') &&
