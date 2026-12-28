@@ -41,5 +41,5 @@ assert.ok(cache.includes('Number.isNaN(reminderDate.getTime())'), 'Invalid remin
 assert.ok(!card.includes('.filter(log => log.type === \'Feed\''), 'Plant cards must not repeatedly filter journal entries for reminders.');
 assert.ok(!card.includes('.sort((a, b) => String(a.feedReminderDate)'), 'Plant cards must not repeatedly sort reminder entries.');
 assert.ok(!card.includes('new Date()'), 'Plant cards must not recalculate the current date individually.');
-assert.ok(card.includes("feedReminderByPlantId.get(String(p.id)) || ''"), 'Cards must render the cached reminder markup for their plant.');
+assert.ok(card.includes('feedReminderByPlantId.get(plantId) || \'\''), 'Cards must render the cached reminder markup for their plant.');
 console.log('Plant-card feed reminder metadata is prepared once per collection render.');

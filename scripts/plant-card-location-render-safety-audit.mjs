@@ -9,7 +9,7 @@ assert.ok(cardStart >= 0 && cardEnd > cardStart, 'Plant-card renderer boundaries
 const card = app.slice(cardStart, cardEnd);
 
 for (const [label, requirement] of [
-  ['plant identifier', 'data-gronote-journal-plant-id="\${escapeHtml(String(p.id))}"'],
+  ['plant identifier', 'data-gronote-journal-plant-id="\${escapeHtml(plantId)}"'],
   ['accessible plant name', 'aria-label="Open growth journal for \${escapeHtml(p.name)}"'],
   ['plant name', '\${escapeHtml(p.name)}'],
   ['variety', "\${escapeHtml(p.variety || 'Standard Variety')}"],
@@ -19,7 +19,7 @@ for (const [label, requirement] of [
   ['sowing date', "\${escapeHtml(p.date || 'Not set')}"],
   ['plant photo URL', 'safePlantPhotoUrl(p.customIconUrl)'],
   ['photo URL attribute', 'escapeHtml(plantPhotoUrl)'],
-  ['cached feed reminder markup', "feedReminderByPlantId.get(String(p.id)) || ''"]
+  ['cached feed reminder markup', "feedReminderByPlantId.get(plantId) || ''"]
 ]) {
   assert.ok(card.includes(requirement), 'Plant-card rendering must safely handle ' + label + '.');
 }

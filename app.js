@@ -6094,9 +6094,10 @@
 
             // Read account-scoped location details once per collection render, not once per card.
             const cardMarkup = (p, groupLocation, listViewOverride = null) => {
+                const plantId = String(p.id);
                 const plantPhotoUrl = safePlantPhotoUrl(p.customIconUrl);
                 const svgMarkup = plantPhotoUrl
-                    ? '<img src="' + escapeHtml(plantPhotoUrl) + '" data-plant-id="' + escapeHtml(p.id) + '" data-plant-photo-fallback="true" loading="lazy" decoding="async" width="64" height="64" alt="' + escapeHtml(p.name) + ' plant photo" style="display:block;width:100%;height:100%;object-fit:cover;border:0;box-shadow:none;" class="rounded-xl">'
+                    ? '<img src="' + escapeHtml(plantPhotoUrl) + '" data-plant-id="' + escapeHtml(plantId) + '" data-plant-photo-fallback="true" loading="lazy" decoding="async" width="64" height="64" alt="' + escapeHtml(p.name) + ' plant photo" style="display:block;width:100%;height:100%;object-fit:cover;border:0;box-shadow:none;" class="rounded-xl">'
                     : '<div class="w-full h-full flex items-center justify-center text-slate-300"><img src="./Leaf-Stamp-Logo-Dark-Green.png" alt="" aria-hidden="true" class="w-full h-full object-contain" /></div>';
                 // Use the actual rendered group heading as the key, so every card in a group gets the same details.
                 const plantLocation = (groupLocation || p.location || '').trim();
@@ -6109,7 +6110,7 @@
                         ? value + ' (' + p.heatedPropagatorTemperatureC + ' °C)'
                         : value);
                 const setupLabel = setupItems.length ? setupItems.join(', ') : 'Not specified';
-                const feedReminderMarkup = feedReminderByPlantId.get(String(p.id)) || '';
+                const feedReminderMarkup = feedReminderByPlantId.get(plantId) || '';
                 // Resolve quantity values and wording once before composing the card markup.
                 const quantityCount = Number(p.quantity || 1);
                 const quantityLabel = p.quantityType === 'seeds'
@@ -6123,7 +6124,7 @@
                     (remainingSeedCount > 0 ? ' · ' + remainingSeedCount + ' seeds left' : '') +
                     (remainingCuttingCount > 0 && p.quantityType !== 'cuttings' ? ' · ' + remainingCuttingCount + ' cuttings left' : '');
                 return `
-                    <div data-gronote-journal-plant-id="${escapeHtml(String(p.id))}" role="button" tabindex="0" aria-label="Open growth journal for ${escapeHtml(p.name)}" class="plant-card relative bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm   dark: focus:outline-none focus:ring-2 focus:ring-emerald-500 transition flex flex-col cursor-pointer" style="background-color: rgb(248, 248, 242) !important; background-image: none !important;">
+                    <div data-gronote-journal-plant-id="${escapeHtml(plantId)}" role="button" tabindex="0" aria-label="Open growth journal for ${escapeHtml(p.name)}" class="plant-card relative bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm   dark: focus:outline-none focus:ring-2 focus:ring-emerald-500 transition flex flex-col cursor-pointer" style="background-color: rgb(248, 248, 242) !important; background-image: none !important;">
                         <div class="flex items-center justify-between p-3.5 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-900/30" style="background-color: rgb(248, 248, 242) !important; background-image: none !important;">
                             <div class="min-w-0 pr-2">
                                 <div class="flex items-center gap-2 min-w-0">
