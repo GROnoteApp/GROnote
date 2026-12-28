@@ -15,7 +15,7 @@ for (const requirement of [
   'productCheckboxes.get(productKey)',
   'productIndexes.get(productKey)',
   'for (const saved of savedProducts)',
-  "for (const checkbox of productList.querySelectorAll('input[name="nutrient-product-check"]'))",
+  `for (const checkbox of productList.querySelectorAll('input[name="nutrient-product-check"]'))`,
   "for (let index = 0; index < brandObj.products.length; index++)",
   "if (productIndex === undefined) continue;",
   "unit.value = unitValue === 'ml/l' ? 'ml/L' : unitValue"
