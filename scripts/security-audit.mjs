@@ -3997,7 +3997,11 @@ const userContentHtmlRequirements = [
       adminUserRenderer.includes("statusButton.dataset.userId = String(user.id || '')") &&
       adminUserRenderer.includes("deleteButton.dataset.userId = String(user.id || '')") &&
       adminUserRenderer.includes("deleteButton.dataset.userEmail = String(user.email || '')") &&
-      adminUserRenderer.includes('list.replaceChildren(...rows)') &&
+      adminUserRenderer.includes('document.createDocumentFragment()') &&
+      adminUserRenderer.includes('for (const user of users) {') &&
+      adminUserRenderer.includes('accountRows.append(row)') &&
+      adminUserRenderer.includes('list.replaceChildren(accountRows)') &&
+      !adminUserRenderer.includes('users.map(') &&
       !/\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|document\\.write/.test(adminUserRenderer)
   },
   {
