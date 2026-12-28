@@ -7979,15 +7979,18 @@
             const brandSelect = document.getElementById('nutrient-brand-select');
             if (!brandSelect) return;
 
-            const brandOptions = [document.createElement('option'), ...NUTRIENT_BRANDS_LIBRARY.map(brand => {
+            const brandOptions = document.createDocumentFragment();
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = '-- Choose Brand --';
+            brandOptions.append(placeholder);
+            for (const brand of NUTRIENT_BRANDS_LIBRARY) {
                 const option = document.createElement('option');
                 option.value = brand.brand;
                 option.textContent = brand.brand;
-                return option;
-            })];
-            brandOptions[0].value = '';
-            brandOptions[0].textContent = '-- Choose Brand --';
-            brandSelect.replaceChildren(...brandOptions);
+                brandOptions.append(option);
+            }
+            brandSelect.replaceChildren(brandOptions);
 
             handleNutrientBrandChange();
         }
@@ -8015,7 +8018,9 @@
             const brandObj = NUTRIENT_BRANDS_LIBRARY.find(brand => brand.brand === brandName);
             if (!brandObj) return;
 
-            const productRows = brandObj.products.map((product, index) => {
+            const productRows = document.createDocumentFragment();
+            for (let index = 0; index < brandObj.products.length; index++) {
+                const product = brandObj.products[index];
                 const row = document.createElement('div');
                 row.className = 'p-1.5  dark: rounded flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 dark:border-slate-700/50 last:border-0';
 
@@ -8053,18 +8058,18 @@
                 const unit = document.createElement('select');
                 unit.id = 'dose-unit-' + index;
                 unit.className = 'text-[10px] py-0.5 px-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-slate-600 dark:text-slate-300';
-                ['ml', 'ml/L', 'tsp'].forEach(value => {
+                for (const value of ['ml', 'ml/L', 'tsp']) {
                     const option = document.createElement('option');
                     option.value = value;
                     option.textContent = value;
                     unit.append(option);
-                });
+                }
 
                 controls.append(amount, unit);
                 row.append(label, controls);
-                return row;
-            });
-            productList.replaceChildren(...productRows);
+                productRows.append(row);
+            }
+            productList.replaceChildren(productRows);
             restoreNutrientsForSelectedBrand(brandObj);
         }
 

@@ -1967,15 +1967,24 @@ const nutrientProductRender = app.slice(
   app.indexOf('function handleNutrientBrandChange'),
   app.indexOf('function restoreNutrientsForSelectedBrand')
 );
-if (!nutrientBrandRender.includes('brandSelect.replaceChildren(...brandOptions)') ||
+if (!nutrientBrandRender.includes('document.createDocumentFragment()') ||
+    !nutrientBrandRender.includes("placeholder.textContent = '-- Choose Brand --'") ||
+    !nutrientBrandRender.includes('for (const brand of NUTRIENT_BRANDS_LIBRARY) {') ||
     !nutrientBrandRender.includes('option.textContent = brand.brand') ||
+    !nutrientBrandRender.includes('brandSelect.replaceChildren(brandOptions)') ||
+    nutrientBrandRender.includes('NUTRIENT_BRANDS_LIBRARY.map(') ||
     /\.innerHTML\s*=|insertAdjacentHTML/.test(nutrientBrandRender)) {
   failures.push('Nutrient brand options must use DOM elements and textContent rather than HTML strings.');
 }
-if (!nutrientProductRender.includes('productList.replaceChildren(...productRows)') ||
+if (!nutrientProductRender.includes('const productRows = document.createDocumentFragment()') ||
+    !nutrientProductRender.includes('for (let index = 0; index < brandObj.products.length; index++)') ||
+    !nutrientProductRender.includes('const product = brandObj.products[index]') ||
+    !nutrientProductRender.includes('productRows.append(row)') ||
+    !nutrientProductRender.includes('productList.replaceChildren(productRows)') ||
     !nutrientProductRender.includes('productName.textContent = product.name') ||
     !nutrientProductRender.includes("dosage.textContent = 'Rec: ' + product.dosage") ||
     !nutrientProductRender.includes('checkbox.value = product.name') ||
+    nutrientProductRender.includes('brandObj.products.map(') ||
     /\.innerHTML\s*=|insertAdjacentHTML/.test(nutrientProductRender)) {
   failures.push('Nutrient product rows must use DOM elements, control properties and textContent rather than HTML strings.');
 }
