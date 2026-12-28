@@ -123,6 +123,7 @@ const audits = [
   "scripts/multisow-container-fragment-render-audit.mjs",
   "scripts/multisow-container-state-restore-audit.mjs",
   "scripts/nutrient-catalog-dom-render-audit.mjs",
+  "scripts/nutrient-restoration-index-reuse-audit.mjs",
   "scripts/location-added-confirmation-dom-audit.mjs",
   "scripts/pdf-popup-opener-isolation-audit.mjs",
   "scripts/auth-log-redaction-audit.mjs",
