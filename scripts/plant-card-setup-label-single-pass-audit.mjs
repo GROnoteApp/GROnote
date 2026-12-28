@@ -25,9 +25,9 @@ assert.ok(card.includes("label === 'Heated propagator' && p.heatedPropagatorTemp
   'Heated propagator temperature must still be included only when configured.');
 assert.ok(card.includes("label + ' (' + p.heatedPropagatorTemperatureC + ' °C)'"),
   'Heated propagator temperature must retain the existing Celsius label.');
-assert.ok(card.includes("const setupLabel = setupItems.length ? setupItems.join(', ') : 'Not specified';") &&
+assert.ok(card.includes("if (!hasSetupLabel) setupLabel = 'Not specified';") &&
   card.includes('escapeHtml(setupLabel)'),
-  'The joined setup label must preserve the fallback and HTML escaping.');
+  'The directly assembled setup label must preserve the fallback and HTML escaping.');
 assert.ok(!card.includes('.map(value => String(value).trim())') &&
   !card.includes('.filter(Boolean)') &&
   !card.includes('.map(value => value === \'Heated propagator\''),
