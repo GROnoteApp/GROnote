@@ -3841,15 +3841,23 @@
             const varietyDropdown = document.getElementById('variety-suggestions');
 
             function getPlantSuggestionLibrary() {
-                return getPersonalPlantLibrary()
-                    .filter(plant => String(plant.name || '').trim())
-                    .map(plant => ({
-                        name: String(plant.name).trim(),
-                        varieties: [...new Map((plant.varieties || [])
-                            .map(value => String(value || '').trim())
-                            .filter(Boolean)
-                            .map(value => [value.toLocaleLowerCase(), value])).values()]
-                    }));
+                const library = [];
+                for (const plant of getPersonalPlantLibrary()) {
+                    const name = String(plant.name || '').trim();
+                    if (!name) continue;
+                    const varieties = [];
+                    const seenVarieties = new Set();
+                    for (const value of (Array.isArray(plant.varieties) ? plant.varieties : [])) {
+                        const variety = String(value || '').trim();
+                        if (!variety) continue;
+                        const key = variety.toLocaleLowerCase();
+                        if (seenVarieties.has(key)) continue;
+                        seenVarieties.add(key);
+                        varieties.push(variety);
+                    }
+                    library.push({ name, varieties });
+                }
+                return library;
             }
 
             function getSuggestedVarieties(plantName, library) {
