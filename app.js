@@ -3302,7 +3302,7 @@
                         setup: Array.isArray(p.setup) ? p.setup : (p.setup ? [p.setup] : []),
                         heatedPropagatorTemperatureC: p.heated_propagator_temperature_c ?? null,
                         archivedAt: p.archived_at || (hasPendingPlantChanges ? (localPlantsById.get(String(p.id)) || {}).archivedAt : '') || '',
-                        location: p.location || (localPlants.find(localPlant => localPlant.id === p.id) || {}).location || '',
+                        location: p.location || (localPlantsById.get(String(p.id)) || {}).location || '',
                         notes: p.notes,
                         nfcTagLinked: !!p.nfc_tag_linked,
                         qrCodeValue: p.qr_code_value || '',
