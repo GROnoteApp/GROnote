@@ -8120,22 +8120,23 @@
 
             let activeBrand = null;
             let savedProducts = [];
-            lines.slice(feedHeaderIndex + 1).forEach(line => {
+            for (let index = feedHeaderIndex + 1; index < lines.length; index++) {
+                const line = lines[index];
                 const headerMatch = line.match(/^(.*?):\s*$/);
                 const matchedBrand = headerMatch ? NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(headerMatch[1].toLowerCase()) : null;
                 if (matchedBrand) {
                     activeBrand = matchedBrand;
-                    return;
+                    continue;
                 }
                 if (activeBrand && /^[•*-]\s*/.test(line)) {
                     if (activeBrand.brand === brandObj.brand) {
                         const item = line.replace(/^[•*-]\s*/, '').match(/^(.*?)\s*\((.*?)\)\s*$/);
                         if (item) savedProducts.push({ name: item[1].trim(), dosage: item[2].trim() });
                     }
-                    return;
+                    continue;
                 }
                 if (line && !/^(?:Watering Can:|Mixed with:|Fed with:)/i.test(line)) activeBrand = null;
-            });
+            }
 
             // Index the rendered controls and catalogue names once so restoring
             // selections does not rescan the DOM or product list for every saved row.
@@ -8206,8 +8207,8 @@
             const otherLines = [];
             let currentBrand = null;
 
-            lines.forEach(line => {
-                if (/^(?:Mixed with:|Fed with:)$/i.test(line)) return;
+            for (const line of lines) {
+                if (/^(?:Mixed with:|Fed with:)$/i.test(line)) continue;
                 const header = line.match(/^(.*?):\s*$/);
                 const matched = header ? NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(header[1].toLowerCase())?.brand : null;
                 if (matched) {
@@ -8219,7 +8220,7 @@
                     currentBrand = null;
                     otherLines.push(line);
                 }
-            });
+            }
 
             // The currently selected brand is authoritative: unchecked products are removed.
             if (products.length) saved.set(brandName, products);
@@ -8266,13 +8267,16 @@
             let activeBrand = null;
 
             // Read and retain every existing brand/product block instead of replacing it.
-            lines.forEach(line => {
-                if (/^Watering Can:\s*/i.test(line) || /^(?:Mixed with:|Fed with:)$/i.test(line)) return;
+            for (const line of lines) {
+                if (/^Watering Can:\s*/i.test(line) || /^(?:Mixed with:|Fed with:)$/i.test(line)) continue;
                 const brandHeader = line.match(/^(.*?):\s*$/);
-                if (brandHeader && NUTRIENT_BRAND_BY_NORMALIZED_NAME.has(brandHeader[1].toLowerCase())) {
-                    activeBrand = NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(brandHeader[1].toLowerCase()).brand;
+                const matchedBrand = brandHeader
+                    ? NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(brandHeader[1].toLowerCase())
+                    : null;
+                if (matchedBrand) {
+                    activeBrand = matchedBrand.brand;
                     if (!savedBrands.has(activeBrand)) savedBrands.set(activeBrand, []);
-                    return;
+                    continue;
                 }
                 if (activeBrand && /^[•*-]\s*/.test(line)) {
                     savedBrands.get(activeBrand).push(line.replace(/^[•*-]\s*/, ''));
@@ -8280,7 +8284,7 @@
                     activeBrand = null;
                     otherLines.push(line);
                 }
-            });
+            }
 
             // Merge selected products into this brand. Existing products from other brands
             // and unselected products from this brand remain intact; matching products update.
@@ -10048,13 +10052,14 @@ function renderJournalLogs(p) {
                 populateNutrientBrandOptions();
                     const recordedBlocks = [];
                 let activeBlock = null;
-                feedLines.slice(feedHeaderIndex + 1).forEach(line => {
+                for (let index = feedHeaderIndex + 1; index < feedLines.length; index++) {
+                    const line = feedLines[index];
                     const headerMatch = line.match(/^(.*?):\s*$/);
                     const brand = headerMatch ? NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(headerMatch[1].toLowerCase()) : null;
                     if (brand) {
                         activeBlock = { brand, products: [] };
                         recordedBlocks.push(activeBlock);
-                        return;
+                        continue;
                     }
                     if (activeBlock && /^[•*-]\s*/.test(line)) {
                         const item = line.replace(/^[•*-]\s*/, '').match(/^(.*?)\s*\((.*?)\)\s*$/);
@@ -10062,7 +10067,7 @@ function renderJournalLogs(p) {
                     } else if (line && !/^(?:Watering Can:|Mixed with:|Fed with:)/i.test(line)) {
                         activeBlock = null;
                     }
-                });
+                }
                 const productList = document.getElementById('nutrient-product-list');
                 const brandSelect = document.getElementById('nutrient-brand-select');
                 if (productList && brandSelect) {
