@@ -16,7 +16,7 @@ assert.ok(filter.includes("String(p.name)") && filter.includes("String(p.variety
 assert.ok(filter.includes("String(log.date)") && filter.includes("String(log.type)") && filter.includes("String(log.text)") && filter.includes("String(log.growthStage)") && filter.includes("String(log.growth_stage)"), "Search must preserve journal-field string conversion.");
 assert.ok(filter.includes("normalizePlantSearchText(searchableDocument)"), "Search must normalize the combined document once.");
 assert.ok(filter.includes("for (const log of p.logs) {") && !filter.includes("p.logs.forEach("), "Journal fields must be collected without a per-entry callback.");
-assert.ok(filter.includes("if (!searchableText.includes(query)) return;"), "The combined searchable text must match the normalized query before a plant is added.");
-assert.ok(filter.includes("if ((archiveView === 'archived') !== Boolean(p.archivedAt)) return;"), "Active and composted plants must remain separated.");
-assert.ok(filter.includes("if (archiveView === 'active' && selectedLocation && (p.location || '') !== selectedLocation) return;"), "Location filtering must remain in place.");
+assert.ok(filter.includes("if (!searchableText.includes(query)) continue;"), "The combined searchable text must match the normalized query before a plant is added.");
+assert.ok(filter.includes("if ((archiveView === 'archived') !== Boolean(p.archivedAt)) continue;"), "Active and composted plants must remain separated.");
+assert.ok(filter.includes("if (archiveView === 'active' && selectedLocation && (p.location || '') !== selectedLocation) continue;"), "Location filtering must remain in place.");
 console.log("Plant collection search normalizes once per plant while preserving archive and location filters.");
