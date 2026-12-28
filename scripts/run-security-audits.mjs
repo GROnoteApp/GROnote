@@ -64,6 +64,7 @@ const audits = [
   "scripts/plant-card-feed-reminder-render-audit.mjs",
   "scripts/plant-filter-feed-reminder-single-pass-audit.mjs",
   "scripts/cloud-journal-log-index-by-plant-audit.mjs",
+  "scripts/cloud-plant-local-cache-index-reuse-audit.mjs",
   "scripts/optional-advanced-tools-discovery-audit.mjs",
   "scripts/qr-nfc-payload-boundary-audit.mjs",
   "scripts/auth-overlay-dom-boundary-audit.mjs",
