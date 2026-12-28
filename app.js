@@ -6005,13 +6005,13 @@
             const feedReminderByPlantId = new Map();
             const feedReminderToday = new Date();
             feedReminderToday.setHours(0, 0, 0, 0);
-            plants.forEach(p => {
-                if ((archiveView === 'archived') !== Boolean(p.archivedAt)) return;
+            for (const p of plants) {
+                if ((archiveView === 'archived') !== Boolean(p.archivedAt)) continue;
                 if (archiveView === 'archived' && window.groSelectedCompostYear) {
                     const compostedYear = compostYearByPlant.get(p) || 'Unknown year';
-                    if (compostedYear !== window.groSelectedCompostYear) return;
+                    if (compostedYear !== window.groSelectedCompostYear) continue;
                 }
-                if (archiveView === 'active' && selectedLocation && (p.location || '') !== selectedLocation) return;
+                if (archiveView === 'active' && selectedLocation && (p.location || '') !== selectedLocation) continue;
 
                 // An empty query matches every plant. Skip building and normalizing
                 // the search document so the normal collection view does not scan journals.
@@ -6069,27 +6069,27 @@
                         }
                     }
                     const searchableText = normalizePlantSearchText(searchableDocument);
-                    if (!searchableText.includes(query)) return;
+                    if (!searchableText.includes(query)) continue;
                 }
 
                 filtered.push(p);
                 const reminderLog = getEarliestFeedReminderLog(p);
-                if (!reminderLog) return;
+                if (!reminderLog) continue;
                 const reminderParts = String(reminderLog.feedReminderDate).split('-').map(Number);
                 const reminderDate = reminderParts.length === 3 && reminderParts.every(Number.isFinite)
                     ? new Date(reminderParts[0], reminderParts[1] - 1, reminderParts[2])
                     : new Date(reminderLog.feedReminderDate);
-                if (Number.isNaN(reminderDate.getTime())) return;
+                if (Number.isNaN(reminderDate.getTime())) continue;
                 const reminderDay = new Date(reminderDate);
                 reminderDay.setHours(0, 0, 0, 0);
                 // Keep upcoming reminders off plant cards; show the bell only when due today or overdue.
-                if (reminderDay.getTime() > feedReminderToday.getTime()) return;
+                if (reminderDay.getTime() > feedReminderToday.getTime()) continue;
                 const reminderLabel = GRO_SHORT_DATE_FORMATTER.format(reminderDate);
                 const isOverdue = reminderDay.getTime() < feedReminderToday.getTime();
                 const dueLabel = isOverdue ? 'Feed overdue' : 'Feed due today';
                 const bellColor = '#c6537b';
                 feedReminderByPlantId.set(String(p.id), '<span class="inline-flex items-center justify-center mt-1 text-lg" style="color:' + bellColor + ';" title="' + dueLabel + ' · ' + escapeHtml(reminderLabel) + '" aria-label="' + dueLabel + ' · ' + escapeHtml(reminderLabel) + '"><i class="fa-solid fa-bell"></i></span>');
-            });
+            }
 
             if (filtered.length === 0) {
                 container.innerHTML = '';
