@@ -2,19 +2,19 @@
         // High-contrast, Monochrome / Black & White Vegetable Vector SVG Artwork
         // Clean, consistent Garden Fresh line-art icons.
         // Real crop photographs served from Wikimedia Commons. Individual file licences and attribution are available on each linked Commons file page.
-        const MONOCHROME_VEG_SVGS = {
-            cucumber: `<img src="./assets/assets%3Aplants%3Acucumber.svg" alt="" class="w-full h-full object-contain" aria-hidden="true" />`,
-            tomato: `<img src="./assets/assets%3Aplants%3Atomato.svg" alt="" class="w-full h-full object-contain" aria-hidden="true" />`,
-            pepper: `<img src="./assets/assets%3Aplants%3Apepper.svg" alt="" class="w-full h-full object-contain" aria-hidden="true" />`,
-            carrot: `<img src="./assets/assets%3Aplants%3Acarrot.svg" alt="" class="w-full h-full object-contain" aria-hidden="true" />`,
-            greens: `<img src="./assets/assets%3Aplants%3Agreens.svg" alt="" class="w-full h-full object-contain" aria-hidden="true" />`,
-            onion: `<img src="./assets/assets%3Aplants%3Aonion.svg" alt="" class="w-full h-full object-contain" aria-hidden="true" />`,
-            fig: `<img src="./assets/assets%3Aplants%3Afruit.svg" alt="" class="w-full h-full object-contain" aria-hidden="true" />`,
-            berries: `<img src="./assets/assets%3Aplants%3Aberries.svg" alt="" class="w-full h-full object-contain" aria-hidden="true" />`,
-            eggplant: `<img src="./assets/assets%3Aplants%3Aeggplant.svg" alt="" class="w-full h-full object-contain" aria-hidden="true" />`,
-            corn: `<img src="./assets/assets%3Aplants%3Acorn.svg" alt="" class="w-full h-full object-contain" aria-hidden="true" />`,
-            beans: `<img src="./assets/assets%3Aplants%3Abeans.svg" alt="" class="w-full h-full object-contain" aria-hidden="true" />`,
-            sprouts: `<img src="./assets/assets%3Aplants%3Asprouts.svg" alt="" class="w-full h-full object-contain" aria-hidden="true" />`
+        const CROP_ICON_IMAGE_CONFIG = {
+            cucumber: { src: "./assets/assets%3Aplants%3Acucumber.svg", className: "w-full h-full object-contain" },
+            tomato: { src: "./assets/assets%3Aplants%3Atomato.svg", className: "w-full h-full object-contain" },
+            pepper: { src: "./assets/assets%3Aplants%3Apepper.svg", className: "w-full h-full object-contain" },
+            carrot: { src: "./assets/assets%3Aplants%3Acarrot.svg", className: "w-full h-full object-contain" },
+            greens: { src: "./assets/assets%3Aplants%3Agreens.svg", className: "w-full h-full object-contain" },
+            onion: { src: "./assets/assets%3Aplants%3Aonion.svg", className: "w-full h-full object-contain" },
+            fig: { src: "./assets/assets%3Aplants%3Afruit.svg", className: "w-full h-full object-contain" },
+            berries: { src: "./assets/assets%3Aplants%3Aberries.svg", className: "w-full h-full object-contain" },
+            eggplant: { src: "./assets/assets%3Aplants%3Aeggplant.svg", className: "w-full h-full object-contain" },
+            corn: { src: "./assets/assets%3Aplants%3Acorn.svg", className: "w-full h-full object-contain" },
+            beans: { src: "./assets/assets%3Aplants%3Abeans.svg", className: "w-full h-full object-contain" },
+            sprouts: { src: "./assets/assets%3Aplants%3Asprouts.svg", className: "w-full h-full object-contain" },
         };;
 
         const CROP_ICON_LIBRARY = [
@@ -3808,19 +3808,30 @@
                     selectCropIcon(item.key, item.label);
                 });
             }
-            grid.innerHTML = CROP_ICON_LIBRARY.map(item => {
+            const iconButtons = document.createDocumentFragment();
+            for (const item of CROP_ICON_LIBRARY) {
                 const isSelected = item.key === selectedKey;
-                const svgMarkup = MONOCHROME_VEG_SVGS[item.key] || MONOCHROME_VEG_SVGS.cucumber;
-                return `
-                    <button type="button" data-crop-icon-key="${escapeHtml(item.key)}"
-                        aria-label="${escapeHtml(item.label)}"
-                        aria-pressed="${isSelected ? 'true' : 'false'}"
-                        title="${escapeHtml(item.label)}"
-                        class="p-1.5 rounded-xl flex items-center justify-center aspect-square transition crop-badge-container ${isSelected ? 'ring-2 ring-emerald-500' : ''}">
-                        <div class="w-full h-full min-w-0 min-h-0">${svgMarkup}</div>
-                    </button>
-                `;
-            }).join('');
+                const imageConfig = CROP_ICON_IMAGE_CONFIG[item.key] || CROP_ICON_IMAGE_CONFIG.cucumber;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.cropIconKey = item.key;
+                button.setAttribute('aria-label', item.label);
+                button.setAttribute('aria-pressed', String(isSelected));
+                button.title = item.label;
+                button.className = 'p-1.5 rounded-xl flex items-center justify-center aspect-square transition crop-badge-container ' + (isSelected ? 'ring-2 ring-emerald-500' : '');
+
+                const imageContainer = document.createElement('div');
+                imageContainer.className = 'w-full h-full min-w-0 min-h-0';
+                const image = document.createElement('img');
+                image.src = imageConfig.src;
+                image.alt = '';
+                image.className = imageConfig.className;
+                image.setAttribute('aria-hidden', 'true');
+                imageContainer.append(image);
+                button.append(imageContainer);
+                iconButtons.append(button);
+            }
+            grid.replaceChildren(iconButtons);
 
             document.getElementById('plant-icon-key').value = selectedKey;
             const currentItem = CROP_ICON_LIBRARY.find(i => i.key === selectedKey);

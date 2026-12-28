@@ -382,10 +382,22 @@ const cropIconRendererEnd = app.indexOf('function selectCropIcon', cropIconRende
 const cropIconRenderer = cropIconRendererStart >= 0 && cropIconRendererEnd > cropIconRendererStart
   ? app.slice(cropIconRendererStart, cropIconRendererEnd)
   : '';
+const cropIconImageConfigStart = app.indexOf('const CROP_ICON_IMAGE_CONFIG = {');
+const cropIconImageConfigEnd = app.indexOf('const CROP_ICON_LIBRARY = [', cropIconImageConfigStart);
+const cropIconImageConfig = cropIconImageConfigStart >= 0 && cropIconImageConfigEnd > cropIconImageConfigStart
+  ? app.slice(cropIconImageConfigStart, cropIconImageConfigEnd)
+  : '';
 if (!cropIconRenderer || cropIconRenderer.includes('onclick=') ||
-    !cropIconRenderer.includes('data-crop-icon-key=') ||
-    !cropIconRenderer.includes('escapeHtml(item.key)')) {
-  failures.push('Crop icon options must use escaped data attributes instead of inline click handlers.');
+    !cropIconRenderer.includes('button.dataset.cropIconKey = item.key;') ||
+    !cropIconRenderer.includes('button.setAttribute(\'aria-label\', item.label);') ||
+    !cropIconRenderer.includes('button.title = item.label;') ||
+    !cropIconRenderer.includes('grid.replaceChildren(iconButtons)') ||
+    cropIconRenderer.includes('grid.innerHTML') ||
+    cropIconRenderer.includes('CROP_ICON_LIBRARY.map(') ||
+    !cropIconImageConfig.includes('src: "./assets/') ||
+    !cropIconImageConfig.includes('className: "w-full h-full object-contain"') ||
+    cropIconImageConfig.includes('<img')) {
+  failures.push('Crop icon options must use validated DOM construction and structured local image configuration.');
 }
 if (!cropIconRenderer.includes("grid.addEventListener('click'") ||
     !cropIconRenderer.includes("button[data-crop-icon-key]") ||
@@ -4537,3 +4549,5 @@ if (failures.length) {
 } else {
   console.log('Security audit passed.');
 }
+
+// Crop icon picker uses structured local artwork and safe DOM rendering.
