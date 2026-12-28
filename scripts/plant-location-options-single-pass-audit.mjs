@@ -23,6 +23,8 @@ for (const expected of [
 ]) assert.ok(aggregation.includes(expected), 'Location aggregation must preserve: ' + expected);
 assert.ok(!aggregation.includes('plantLocations.map(') && !aggregation.includes('plants.map(') && !aggregation.includes('.filter(') && !aggregation.includes('...new Set(['),
   'Available locations must not be assembled through intermediate spread, map or filter arrays.');
-assert.ok(renderer.indexOf('const availableLocations = [];') < renderer.indexOf('availableLocations.map(location =>'),
-  'The same prepared list must feed both location selectors.');
+assert.ok(renderer.indexOf('const availableLocations = [];') < renderer.indexOf('for (const location of availableLocations) {'),
+  'The same prepared list must feed both location selectors through direct iteration.');
+assert.ok(renderer.includes('for (const location of plantLocations) {'),
+  'The plant selector must append options without a mapped array.');
 console.log('Plant location options are normalized and deduplicated without intermediate arrays.');

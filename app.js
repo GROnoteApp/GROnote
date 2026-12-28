@@ -4710,15 +4710,18 @@
                 : (filterSelect ? filterSelect.value : '');
             if (plantSelect) {
                 const selected = selectedLocation || plantSelect.value || '';
-                const options = [document.createElement('option'), ...plantLocations.map(location => {
+                const options = document.createDocumentFragment();
+                const placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.textContent = 'Choose a location';
+                options.append(placeholder);
+                for (const location of plantLocations) {
                     const option = document.createElement('option');
                     option.value = location;
                     option.textContent = location;
-                    return option;
-                })];
-                options[0].value = '';
-                options[0].textContent = 'Choose a location';
-                plantSelect.replaceChildren(...options);
+                    options.append(option);
+                }
+                plantSelect.replaceChildren(options);
                 plantSelect.value = plantLocations.includes(selected) ? selected : '';
             }
             const availableLocations = [];
@@ -4736,15 +4739,18 @@
                 addAvailableLocation(plant.location);
             }
             if (filterSelect) {
-                const options = [document.createElement('option'), ...availableLocations.map(location => {
+                const options = document.createDocumentFragment();
+                const placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.textContent = 'All locations';
+                options.append(placeholder);
+                for (const location of availableLocations) {
                     const option = document.createElement('option');
                     option.value = location;
                     option.textContent = location;
-                    return option;
-                })];
-                options[0].value = '';
-                options[0].textContent = 'All locations';
-                filterSelect.replaceChildren(...options);
+                    options.append(option);
+                }
+                filterSelect.replaceChildren(options);
                 filterSelect.value = availableLocations.includes(currentFilter) ? currentFilter : '';
                 window.groSelectedPlantLocation = filterSelect.value;
             }
@@ -4752,20 +4758,26 @@
             if (locationTabs) {
                 const activeLocation = window.groSelectedPlantLocation || (filterSelect ? filterSelect.value : '');
                 const tabClass = 'location-filter-tab inline-flex flex-shrink-0 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors';
-                const locationItems = [
-                    { value: '', label: 'All' },
-                    ...availableLocations.map(location => ({ value: location, label: location }))
-                ];
-                locationTabs.replaceChildren(...locationItems.map(item => {
-                    const active = item.value === activeLocation;
+                const buttons = document.createDocumentFragment();
+                const allActive = activeLocation === '';
+                const allButton = document.createElement('button');
+                allButton.type = 'button';
+                allButton.className = tabClass + (allActive ? ' is-active' : '');
+                allButton.setAttribute('aria-pressed', String(allActive));
+                allButton.dataset.locationFilter = '';
+                allButton.textContent = 'All';
+                buttons.append(allButton);
+                for (const location of availableLocations) {
+                    const active = location === activeLocation;
                     const button = document.createElement('button');
                     button.type = 'button';
                     button.className = tabClass + (active ? ' is-active' : '');
                     button.setAttribute('aria-pressed', String(active));
-                    button.dataset.locationFilter = item.value;
-                    button.textContent = item.label;
-                    return button;
-                }));
+                    button.dataset.locationFilter = location;
+                    button.textContent = location;
+                    buttons.append(button);
+                }
+                locationTabs.replaceChildren(buttons);
             }
             if (settingsList && settingsList.dataset.locationSettingsActionsBound !== 'true') {
                 settingsList.dataset.locationSettingsActionsBound = 'true';
