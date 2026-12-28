@@ -9140,9 +9140,9 @@
                 sourceText = sourceText.split(/\r?\n/).filter(line => !/^\s*Tank fill volume:\s*[\d.]+\s+.+?\.?\s*$/i.test(line)).join('\n');
             }
             let formatted = escapeHtml(sourceText);
-            NUTRIENT_BRAND_FORMAT_RULES.forEach(rule => {
-                formatted = formatted.split(rule.searchText).join(rule.replacement);
-            });
+            for (const rule of NUTRIENT_BRAND_FORMAT_RULES) {
+                formatted = formatted.replaceAll(rule.searchText, () => rule.replacement);
+            }
             return formatted;
         }
         function getJournalUsageTotals(plant) {
