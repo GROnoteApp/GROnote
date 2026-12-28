@@ -19,9 +19,9 @@ assert.ok(renderer.includes('stageLabel, formattedText }, timelineIndex'),
 assert.ok(renderer.includes('formattedText ? \'<p class="text-slate-600 dark:text-slate-400 whitespace-pre-line">\' + formattedText + \'</p>\' : \'\''),
   'The template must render the preformatted text without changing its markup.');
 assert.ok(renderer.includes('const timelineLogs = [];') &&
-  renderer.includes('p.logs.forEach((log, originalIndex) => {'),
+  (renderer.includes('p.logs.forEach((log, originalIndex) => {') || renderer.includes('for (let originalIndex = 0; originalIndex < p.logs.length; originalIndex++) {')),
   'Timeline records must be prepared in one pass over the original journal entries.');
-assert.ok(renderer.includes('if (addedAtSortDate !== null && sortDate !== null && sortDate < addedAtSortDate) return;'),
+assert.ok((renderer.includes('if (addedAtSortDate !== null && sortDate !== null && sortDate < addedAtSortDate) return;') || renderer.includes('if (addedAtSortDate !== null && sortDate !== null && sortDate < addedAtSortDate) continue;')),
   'Entries dated before the plant was added must still be excluded.');
 assert.ok(renderer.indexOf('sortDate < addedAtSortDate') < renderer.indexOf('formattedText: formatGrowthLogText'),
   'Entries excluded from the timeline must not incur text-formatting work.');
