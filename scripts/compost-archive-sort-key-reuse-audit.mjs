@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync("app.js", "utf8");
 const cacheStart = app.indexOf("const compostYearByPlant = new Map();");
-const filterStart = app.indexOf("const journalTip = document.getElementById('plants-journal-tip');", cacheStart);
+const filterStart = app.indexOf("const tipDismissed =", cacheStart);
 assert.ok(cacheStart >= 0 && filterStart > cacheStart, "Compost preparation cache boundaries must be present.");
 const preparation = app.slice(cacheStart, filterStart);
 assert.ok(preparation.includes("const compostArchivedAtSortKeyByPlant = new Map();"), "Compost archive sort keys must have a render-scoped cache.");

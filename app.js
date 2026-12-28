@@ -5885,23 +5885,35 @@
             // The year tabs, filter and grouped sections all reuse this value.
             const compostYearByPlant = new Map();
             const compostArchivedAtSortKeyByPlant = new Map();
+            // The active-plant tip and Compost date caches share the same pass
+            // whenever the Compost view needs archive metadata.
+            const journalTip = document.getElementById('plants-journal-tip');
+            let hasActivePlants = false;
             if (archiveView === 'archived') {
-                plants.forEach(plant => {
-                    if (!plant.archivedAt) return;
+                for (const plant of plants) {
+                    if (!plant.archivedAt) {
+                        hasActivePlants = true;
+                        continue;
+                    }
                     compostArchivedAtSortKeyByPlant.set(plant, String(plant.archivedAt || ''));
                     const compostedDate = new Date(String(plant.archivedAt));
                     compostYearByPlant.set(plant, !Number.isNaN(compostedDate.getTime())
                         ? String(compostedDate.getFullYear())
                         : 'Unknown year');
-                });
+                }
+            } else if (journalTip) {
+                for (const plant of plants) {
+                    if (!plant.archivedAt) {
+                        hasActivePlants = true;
+                        break;
+                    }
+                }
             }
 
             // A small, optional first-use tip helps gardeners discover the journal
             // without adding a tutorial or changing the main navigation.
-            const journalTip = document.getElementById('plants-journal-tip');
             if (journalTip) {
                 const tipDismissed = getFloraAccountItem('flora_plants_journal_tip_v2_dismissed') === 'true';
-                const hasActivePlants = plants.some(plant => !plant.archivedAt);
                 journalTip.classList.toggle('hidden', archiveView !== 'active' || !hasActivePlants || tipDismissed);
                 if (journalTip.dataset.dismissBound !== 'true') {
                     journalTip.dataset.dismissBound = 'true';
