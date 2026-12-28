@@ -17,7 +17,9 @@ for (const requirement of [
   "germinationInput.max = String(seedLimit)",
   "removedInput.max = String(remaining)",
   "germinationControl.textContent = 'Complete'",
-  "host.replaceChildren(...rows)"
+  "const fragment = document.createDocumentFragment()",
+  "fragment.append(row)",
+  "host.replaceChildren(fragment)"
 ]) {
   assert.ok(source.includes(requirement), 'Missing multi-sow DOM requirement: ' + requirement);
 }

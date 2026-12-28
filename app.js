@@ -7375,7 +7375,8 @@
             const host = document.getElementById('multisow-container-rows');
             if (!host || !plant) return;
             const data = getMultisowContainerStates(plant);
-            const rows = data.states.map(state => {
+            const fragment = document.createDocumentFragment();
+            for (const state of data.states) {
                 const remaining = Math.max(0, state.germinated - state.thinned);
                 const seedsLeftToGerminate = Math.max(0, Number(plant.seedsPerPot) - state.germinated);
                 const seedLimit = seedsLeftToGerminate;
@@ -7440,9 +7441,9 @@
                 removedControl.append(removedInput);
 
                 row.append(summary, germinationControl, removedControl);
-                return row;
-            });
-            host.replaceChildren(...rows);
+                fragment.append(row);
+            }
+            host.replaceChildren(fragment);
         }
 
         function toggleGerminationSection() {
