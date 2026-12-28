@@ -20,8 +20,14 @@ for (const requirement of [
   'String(plant.name).trim()',
   'String(value || \'\').trim()',
   'function getSuggestedVarieties(plantName, library)',
-  'varietyDropdown.replaceChildren()',
-  'nameDropdown.replaceChildren()',
+  'varietyDropdown.replaceChildren(varietyOptions)',
+  'nameDropdown.replaceChildren(plantOptions)',
+  'const varietyOptions = document.createDocumentFragment()',
+  'const plantOptions = document.createDocumentFragment()',
+  'for (const varName of matches)',
+  'for (const item of matches)',
+  'varietyOptions.append(option)',
+  'plantOptions.append(option)',
   'const option = document.createElement(\'button\')',
   'option.textContent = varName',
   'label.textContent = item.name',
@@ -33,6 +39,8 @@ for (const requirement of [
 ]) {
   assert.ok(source.includes(requirement), 'Missing autocomplete DOM boundary requirement: ' + requirement);
 }
+assert.ok(!source.includes('matches.forEach(varName =>') && !source.includes('matches.forEach(item =>')),
+  'Autocomplete suggestion buttons must be appended by direct iteration.');
 assert.ok(source.includes('varieties: [...new Map('),
   'Saved variety values must be normalized and de-duplicated before rendering.');
 assert.ok(source.includes('if (isMobileView && (!selectedName || !exactLibraryPlant))'),
