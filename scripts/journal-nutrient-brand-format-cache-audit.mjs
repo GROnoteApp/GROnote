@@ -21,9 +21,9 @@ assert.ok(cache.includes('searchText: escapedBrand + \':\'') &&
   'Cached rules must preserve the exact escaped brand match and emphasis markup.');
 
 const formatter = app.slice(formatterStart, formatterEnd);
-assert.ok(formatter.includes('NUTRIENT_BRAND_FORMAT_RULES.forEach(rule =>'),
+assert.ok(formatter.includes('for (const rule of NUTRIENT_BRAND_FORMAT_RULES) {'),
   'Journal formatting must consume the cached rules.');
-assert.ok(formatter.includes('formatted = formatted.split(rule.searchText).join(rule.replacement);'),
+assert.ok(formatter.includes('formatted = formatted.replaceAll(rule.searchText, () => rule.replacement);'),
   'Journal formatting must preserve the existing literal brand replacement behaviour.');
 assert.ok(!formatter.includes('NUTRIENT_BRANDS_LIBRARY.forEach') &&
   !formatter.includes('escapeHtml(item.brand)'),
