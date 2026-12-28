@@ -27,6 +27,6 @@ for (const field of fields) {
 }
 assert.ok(filter.includes("if (hasSearchableValue) searchableDocument += ' ';"), "Search terms must retain a single separating space.");
 assert.ok(filter.includes("normalizePlantSearchText(searchableDocument)"), "The assembled document must be normalized once.");
-assert.ok(filter.includes("if (!searchableText.includes(query)) return;"), "Search matching must remain unchanged.");
+assert.ok(filter.includes("if (!searchableText.includes(query)) continue;"), "Search matching must remain unchanged.");
 assert.ok(filter.includes("for (const log of p.logs) {"), "Journal content must remain searchable without callback iteration.");
 console.log("Plant search builds its document without temporary value arrays and preserves searchable fields and separators.");
