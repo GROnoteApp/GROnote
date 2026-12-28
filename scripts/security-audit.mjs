@@ -539,7 +539,7 @@ if (!plantRenderSetup.includes("container.addEventListener('error'") ||
   failures.push('Plant card photo fallback must use a delegated, validated error listener.');
 }
 
-const libraryAlphabetRendererStart = app.indexOf("alphabet.replaceChildren(...['ALL', ...letters].map(letter => {");
+const libraryAlphabetRendererStart = app.indexOf("alphabet.replaceChildren(...['ALL', ...sortedLetters].map(letter => {");
 const libraryAlphabetRendererEnd = app.indexOf("alphabet.classList.toggle('hidden'", libraryAlphabetRendererStart);
 const libraryAlphabetRenderer = libraryAlphabetRendererStart >= 0 && libraryAlphabetRendererEnd > libraryAlphabetRendererStart
   ? app.slice(libraryAlphabetRendererStart, libraryAlphabetRendererEnd)

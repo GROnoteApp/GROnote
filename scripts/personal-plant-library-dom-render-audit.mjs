@@ -24,5 +24,5 @@ for (const requirement of [
 assert.ok(source.includes("selectButton.setAttribute('data-my-plant-library-index', String(row.rowIndex))"));
 assert.ok(source.includes("editButton.setAttribute('data-my-plant-library-index', String(row.rowIndex))"));
 assert.ok(source.includes("deleteButton.setAttribute('data-my-plant-library-index', String(row.rowIndex))"));
-assert.ok(source.includes("alphabet.replaceChildren(...['ALL', ...letters].map(letter => {"));
+assert.ok(source.includes("alphabet.replaceChildren(...['ALL', ...sortedLetters].map(letter => {"));
 console.log('Personal plant library DOM rendering audit passed.');

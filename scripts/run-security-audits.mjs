@@ -29,6 +29,7 @@ const audits = [
   "scripts/plant-card-setup-label-single-pass-audit.mjs",
   "scripts/journal-sort-helper-reuse-audit.mjs",
   "scripts/journal-date-formatter-reuse-audit.mjs",
+  "scripts/plant-library-single-pass-index-audit.mjs",
   "scripts/journal-timeline-single-pass-preparation-audit.mjs",
   "scripts/journal-quick-entry-order-audit.mjs",
   "scripts/plant-search-journal-content-audit.mjs",
