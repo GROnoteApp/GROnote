@@ -12,7 +12,7 @@ assert.ok(journal.includes('option.dataset.journalLocation = location;'));
 assert.ok(journal.includes('option.textContent = location;'));
 assert.ok(!journal.includes('innerHTML') && !journal.includes('escapeHtml(location)'));
 
-const alphabetStart = source.indexOf("alphabet.replaceChildren(...['ALL', ...letters].map(letter => {");
+const alphabetStart = source.indexOf("alphabet.replaceChildren(...['ALL', ...sortedLetters].map(letter => {");
 const alphabetEnd = source.indexOf("alphabet.classList.toggle('hidden'", alphabetStart);
 assert.ok(alphabetStart >= 0 && alphabetEnd > alphabetStart, 'Plant library alphabet uses replaceChildren.');
 const alphabet = source.slice(alphabetStart, alphabetEnd);
