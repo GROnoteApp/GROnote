@@ -10078,13 +10078,21 @@ function renderJournalLogs(p) {
                     handleNutrientBrandChange();
                     const firstBlock = recordedBlocks.find(block => block.brand.brand === brandSelect.value);
                     if (firstBlock) {
-                        firstBlock.products.forEach(savedProduct => {
-                            const productIndex = firstBlock.brand.products.findIndex(product =>
-                                product.name.trim().toLowerCase() === savedProduct.name.toLowerCase()
-                            );
-                            if (productIndex < 0) return;
-                            const checkbox = Array.from(productList.querySelectorAll('input[name="nutrient-product-check"]'))
-                                .find(input => input.value.trim().toLowerCase() === savedProduct.name.toLowerCase());
+                        const productIndexes = new Map();
+                        for (let index = 0; index < firstBlock.brand.products.length; index++) {
+                            const productKey = firstBlock.brand.products[index].name.trim().toLowerCase();
+                            if (!productIndexes.has(productKey)) productIndexes.set(productKey, index);
+                        }
+                        const productCheckboxes = new Map();
+                        for (const checkbox of productList.querySelectorAll('input[name="nutrient-product-check"]')) {
+                            const productKey = checkbox.value.trim().toLowerCase();
+                            if (!productCheckboxes.has(productKey)) productCheckboxes.set(productKey, checkbox);
+                        }
+                        for (const savedProduct of firstBlock.products) {
+                            const productKey = savedProduct.name.toLowerCase();
+                            const productIndex = productIndexes.get(productKey);
+                            if (productIndex === undefined) continue;
+                            const checkbox = productCheckboxes.get(productKey);
                             if (checkbox) checkbox.checked = true;
                             const dosage = savedProduct.dosage.match(/^([0-9]*\.?[0-9]+)\s*(ml\s*\/\s*L|ml|tsp)$/i);
                             if (dosage) {
@@ -10095,7 +10103,7 @@ function renderJournalLogs(p) {
                                     unitSelect.value = unitValue === 'ml/l' ? 'ml/L' : unitValue;
                                 }
                             }
-                        });
+                        }
                     }
                 }
             }
