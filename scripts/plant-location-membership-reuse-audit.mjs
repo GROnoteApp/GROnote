@@ -13,9 +13,13 @@ assert.equal((ordering.match(/plantLocations\.includes\(/g) || []).length, 0,
   "Extra location groups must not repeatedly scan configured locations with Array.includes.");
 assert.ok(ordering.includes("const configuredLocationSet = new Set(plantLocations);"),
   "Configured locations must be indexed once for membership checks.");
-assert.ok(ordering.includes("...plantLocations.filter(location => groups.has(location))"),
-  "Configured location ordering must remain unchanged.");
-assert.ok(ordering.includes("...[...groups.keys()].filter(location => !configuredLocationSet.has(location))"),
+assert.ok(ordering.includes("for (const location of plantLocations) {") &&
+  ordering.includes("if (groups.has(location)) orderedLocations.push(location);"),
+  "Configured location ordering must remain unchanged without an intermediate filter array.");
+assert.ok(ordering.includes("for (const location of groups.keys()) {") &&
+  ordering.includes("if (!configuredLocationSet.has(location)) orderedLocations.push(location);"),
   "Unconfigured location groups must retain their existing order after configured locations.");
+assert.ok(!ordering.includes(".filter(") && !ordering.includes("...groups.keys()"),
+  "Location ordering must not allocate temporary filter or spread arrays.");
 
 console.log("Plant location group ordering reuses a Set for configured-location membership.");
