@@ -127,6 +127,7 @@ const audits = [
   "scripts/nutrient-catalog-dom-render-audit.mjs",
   "scripts/nutrient-restoration-index-reuse-audit.mjs",
   "scripts/nutrient-edit-restoration-index-audit.mjs",
+  "scripts/nutrient-edit-parsed-state-reuse-audit.mjs",
   "scripts/location-added-confirmation-dom-audit.mjs",
   "scripts/pdf-popup-opener-isolation-audit.mjs",
   "scripts/auth-log-redaction-audit.mjs",

@@ -10042,6 +10042,7 @@ function renderJournalLogs(p) {
             toggleNutrientLibraryView();
             const feedLines = logText.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
             const feedHeaderIndex = feedLines.findIndex(line => /^(?:Mixed with:|Fed with:)$/i.test(line));
+            let hasRecordedNutrients = false;
             if (feedHeaderIndex >= 0 && feedHeaderIndex + 1 < feedLines.length) {
                 // Populate every recorded brand/product block, not just the first brand.
                 // The library picker displays one brand at a time, so restore the first
@@ -10068,6 +10069,7 @@ function renderJournalLogs(p) {
                         activeBlock = null;
                     }
                 }
+                hasRecordedNutrients = recordedBlocks.length > 0;
                 const productList = document.getElementById('nutrient-product-list');
                 const brandSelect = document.getElementById('nutrient-brand-select');
                 if (productList && brandSelect) {
@@ -10107,8 +10109,6 @@ function renderJournalLogs(p) {
                     }
                 }
             }
-            const hasRecordedNutrients = /(?:Mixed with:|Fed with:)/i.test(logText) &&
-                NUTRIENT_BRANDS_LIBRARY.some(brand => new RegExp('^' + brand.brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':\\s*$', 'im').test(logText));
             if (hasRecordedNutrients) {
                 const restoredNutrientSection = document.getElementById('nutrient-library-section');
                 if (restoredNutrientSection) restoredNutrientSection.classList.remove('hidden');
