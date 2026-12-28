@@ -5944,10 +5944,12 @@
                 if (locationSelect) locationSelect.classList.add('hidden');
                 // Always include the current calendar year so its filter button is ready
                 // as soon as a new year begins, even before the first plant is composted.
-                const compostYears = [...new Set([
-                    String(new Date().getFullYear()),
-                    ...compostYearByPlant.values()
-                ])].sort((a, b) => a === 'Unknown year' ? 1 : b === 'Unknown year' ? -1 : Number(b) - Number(a));
+                const compostYearSet = new Set();
+                compostYearSet.add(String(new Date().getFullYear()));
+                for (const year of compostYearByPlant.values()) compostYearSet.add(year);
+                const compostYears = [...compostYearSet].sort((a, b) =>
+                    a === 'Unknown year' ? 1 : b === 'Unknown year' ? -1 : Number(b) - Number(a)
+                );
                 const selectedYear = window.groSelectedCompostYear || '';
                 if (locationTabs) {
                     const tabClass = 'location-filter-tab inline-flex flex-shrink-0 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors';
