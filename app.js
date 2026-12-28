@@ -5807,14 +5807,16 @@
             document.body.appendChild(modal);
         }
 
-        function renderPlants() {
-            const rawQuery = document.getElementById('plant-search')?.value || '';
-            const normalizePlantSearchText = value => String(value ?? '')
+        function normalizePlantSearchText(value) {
+            return String(value ?? '')
                 .normalize('NFD')
                 .replace(/[\u0300-\u036f]/g, '')
                 .toLocaleLowerCase();
+        }
+
+        function renderPlants() {
+            const rawQuery = document.getElementById('plant-search')?.value || '';
             const query = normalizePlantSearchText(rawQuery);
-            const matchesPlantSearch = value => normalizePlantSearchText(value).includes(query);
             const container = document.getElementById('plants-grid');
             const emptyEl = document.getElementById('plants-empty');
 
