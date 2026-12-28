@@ -9144,8 +9144,7 @@
         function getJournalUsageTotals(plant) {
             let waterMl = 0;
             const nutrientTotals = {};
-            // Usage summaries belong to the currently viewed plant journal only.
-            const journalPlants = plant ? [plant] : [];
+            if (!plant) return { waterMl, nutrientTotals };
             const toMl = (amount, unit) => {
                 const value = Number(amount);
                 if (!Number.isFinite(value) || value <= 0) return 0;
@@ -9159,10 +9158,9 @@
 
             // Aggregate individual plant watering amounts across the whole garden.
             // Watering-can fill/capacity is deliberately excluded from usage totals.
-            journalPlants.forEach(plant => {
-                // Plant quantity is shared by every entry in this journal; resolve it once per plant.
-                const plantCount = Math.max(1, Number(plant.quantity) || 1);
-                (Array.isArray(plant.logs) ? plant.logs : []).forEach(log => {
+            // Resolve the plant quantity once, then process each journal entry directly.
+            const plantCount = Math.max(1, Number(plant.quantity) || 1);
+            for (const log of (Array.isArray(plant.logs) ? plant.logs : [])) {
                     const content = String(log.text || '');
                     const perPlantMatch = content.match(/(?:Watered this plant with|Each plant fed with:)\s*([\d.]+)\s*(Liters|Litres|Gallons|Milliliters|Millilitres|L|gal|ml)\b/i);
                     const perPlantMl = perPlantMatch ? toMl(perPlantMatch[1], perPlantMatch[2]) : 0;
@@ -9187,18 +9185,18 @@
 
                     // Nutrient totals are the proportion of the mixed can actually applied:
                     // (nutrient mixed ÷ can water volume) × total water applied to all plants.
-                    content.split(/\r?\n/).forEach(line => {
+                    for (const line of content.split(/\r?\n/)) {
                         const productLine = line.match(/^\s*[•*-]\s*(.*?)\s*\((.*?)\)\s*$/);
-                        if (!productLine) return;
+                        if (!productLine) continue;
                         const productName = productLine[1].trim();
                         const dosage = productLine[2].trim();
-                        if (!productName) return;
+                        if (!productName) continue;
 
                         // Support the volume-based dosage formats used in the nutrient
                         // library: ml/L, ml per 9 L, tsp/gal, tbsp/gal, and direct
                         // ml/tsp/tbsp/cup amounts. Use the midpoint for dosage ranges.
                         const dosageMatch = dosage.match(/(\d+(?:\.\d+)?)(?:\s*[-–]\s*(\d+(?:\.\d+)?))?\s*(ml|millilitres?|tsp|teaspoons?|tbsp|tablespoons?|cups?)\s*(?:(\/|per)\s*(?:(\d+(?:\.\d+)?)\s*)?(L|litres?|liters?|gal|gallons?))?/i);
-                        if (!dosageMatch) return;
+                        if (!dosageMatch) continue;
 
                         let amount = Number(dosageMatch[1]);
                         if (dosageMatch[2]) amount = (amount + Number(dosageMatch[2])) / 2;
@@ -9229,9 +9227,8 @@
                         }
 
                         if (usedMl > 0) nutrientTotals[productName] = (nutrientTotals[productName] || 0) + usedMl;
-                    });
-                });
-            });
+                    }
+            }
             return { waterMl, nutrientTotals };
         }
         function formatJournalVolume(ml) {
