@@ -17,7 +17,7 @@ assert.ok(!htmlParsingSink.test(source),
 
 for (const requirement of [
   'function getPlantSuggestionLibrary()',
-  'String(plant.name).trim()',
+  "const name = String(plant.name || '').trim()",
   'String(value || \'\').trim()',
   'function getSuggestedVarieties(plantName, library)',
   'varietyDropdown.replaceChildren()',
