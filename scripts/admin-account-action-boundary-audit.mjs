@@ -34,7 +34,11 @@ assert.ok(refreshStart >= 0 && refreshEnd > refreshStart, 'Administrator list re
 const refresh = source.slice(refreshStart, refreshEnd);
 assert.ok(refresh.includes('Array.isArray(result.users) ? result.users : []') &&
   refresh.includes('if (!list || !adminContext.isCurrent()) return;') &&
-  refresh.includes('list.replaceChildren(...rows)') &&
+  refresh.includes('document.createDocumentFragment()') &&
+  refresh.includes('for (const user of users) {') &&
+  refresh.includes('accountRows.append(row)') &&
+  refresh.includes('list.replaceChildren(accountRows)') &&
+  !refresh.includes('users.map(') &&
   refresh.includes('list.replaceChildren()'),
   'Administrator list refresh must validate response shape and session before rendering.');
 assert.ok(refresh.includes('email.textContent = user.email ||') &&
