@@ -7090,6 +7090,7 @@
         async function handlePlantSubmit(e) {
             e.preventDefault();
             const editId = document.getElementById('edit-plant-id').value;
+            const existingPlant = editId ? plants.find(p => String(p.id) === String(editId)) : null;
             const pendingNfcId = document.getElementById('plant-nfc-pending-id').value;
             const pendingQrValue = document.getElementById('plant-qr-pending-value').value;
             const scannerPreference = getScannerPreference();
@@ -7131,7 +7132,7 @@
 
             const plantData = {
                 id: editId || pendingNfcId || ('plant_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)),
-                nfcTagLinked: editId ? !!plants.find(p => String(p.id) === String(editId))?.nfcTagLinked : !!pendingNfcId,
+                nfcTagLinked: editId ? !!existingPlant?.nfcTagLinked : !!pendingNfcId,
                 ...(pendingQrValue ? { qrCodeValue: pendingQrValue } : {}),
                 name: document.getElementById('plant-name').value,
                 variety: document.getElementById('plant-variety').value,
@@ -7146,8 +7147,8 @@
                 remainingSeeds: 0,
                 remainingCuttings: 0,
                 iconKey: document.getElementById('plant-icon-key').value,
-                customIconPath: editId ? (plants.find(p => String(p.id) === String(editId))?.customIconPath || '') : '',
-                customIconUrl: editId ? (plants.find(p => String(p.id) === String(editId))?.customIconUrl || '') : '',
+                customIconPath: editId ? (existingPlant?.customIconPath || '') : '',
+                customIconUrl: editId ? (existingPlant?.customIconUrl || '') : '',
                 hex: document.getElementById('form-color-hex').value,
                 date: document.getElementById('plant-date').value,
                 medium: (window.getSelectedPlantMediums ? window.getSelectedPlantMediums() : []).filter(value => value !== 'Other').join(' · '),
