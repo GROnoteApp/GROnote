@@ -18,6 +18,6 @@ assert.ok(!renderer.includes("flora_plant_location_details"),
   "The collection render must not read saved location details solely for the unused card calculation.");
 assert.ok(cardRenderer.includes("const plantLocation ="),
   "Plant location grouping must remain available for card content.");
-assert.ok(cardRenderer.includes("const setupItems ="),
+assert.ok(cardRenderer.includes("let setupLabel =") && cardRenderer.includes("escapeHtml(setupLabel)"),
   "Plant setup details must continue rendering.");
 console.log("Plant card rendering avoids an unused per-card location-details lookup and redundant storage read.");
