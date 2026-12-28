@@ -17,14 +17,6 @@ assert.ok(helper.includes("const initial = [...library.values()].map(({ name, va
 assert.ok(!helper.includes(".forEach(") && !helper.includes(".varieties.some("),
   "Migration must not use callback iteration or repeatedly scan existing varieties.");
 
-const optimized = vm.runInNewContext(
-  helper + "\ngetPersonalPlantLibrary",
-  {
-    plants: [],
-    getFloraAccountItem: () => null,
-    setFloraAccountItem: () => {}
-  }
-);
 function runOptimized(plants) {
   let stored = null;
   let saved = null;
