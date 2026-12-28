@@ -6232,10 +6232,13 @@
             // Use a Set for configured-location membership so ordering extra groups
             // does not repeatedly scan the full saved location list.
             const configuredLocationSet = new Set(plantLocations);
-            const orderedLocations = [
-                ...plantLocations.filter(location => groups.has(location)),
-                ...[...groups.keys()].filter(location => !configuredLocationSet.has(location))
-            ];
+            const orderedLocations = [];
+            for (const location of plantLocations) {
+                if (groups.has(location)) orderedLocations.push(location);
+            }
+            for (const location of groups.keys()) {
+                if (!configuredLocationSet.has(location)) orderedLocations.push(location);
+            }
 
             // Read the account-scoped equipment settings once, not once per location group.
             let savedInsideOptions = {};
