@@ -6533,7 +6533,13 @@
                     const temperatures = data.hourly?.temperature_2m || [];
                     const humidities = data.hourly?.relative_humidity_2m || [];
                     const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
-                    const samples = [];
+                    let sampleCount = 0;
+                    let highestTemperature = Number.NEGATIVE_INFINITY;
+                    let lowestTemperature = Number.POSITIVE_INFINITY;
+                    let highestHumidity = Number.NEGATIVE_INFINITY;
+                    let lowestHumidity = Number.POSITIVE_INFINITY;
+                    let earliestTimestamp = Number.POSITIVE_INFINITY;
+                    let latestTimestamp = Number.NEGATIVE_INFINITY;
                     const weatherSampleNow = Date.now();
                     for (let index = 0; index < times.length; index++) {
                         const timestamp = new Date(times[index]).getTime();
@@ -6542,16 +6548,18 @@
                         if (Number.isFinite(timestamp) && timestamp >= cutoff && timestamp <= weatherSampleNow &&
                             typeof temperature === 'number' && Number.isFinite(temperature) &&
                             typeof humidity === 'number' && Number.isFinite(humidity)) {
-                            samples.push({ timestamp, temperature, humidity });
+                            sampleCount++;
+                            if (temperature > highestTemperature) highestTemperature = temperature;
+                            if (temperature < lowestTemperature) lowestTemperature = temperature;
+                            if (humidity > highestHumidity) highestHumidity = humidity;
+                            if (humidity < lowestHumidity) lowestHumidity = humidity;
+                            if (timestamp < earliestTimestamp) earliestTimestamp = timestamp;
+                            if (timestamp > latestTimestamp) latestTimestamp = timestamp;
                         }
                     }
-                    if (!samples.length) throw new Error('No hourly weather history was returned for the last seven days.');
-                    const highestTemperature = Math.max(...samples.map(sample => sample.temperature));
-                    const lowestTemperature = Math.min(...samples.map(sample => sample.temperature));
-                    const highestHumidity = Math.max(...samples.map(sample => sample.humidity));
-                    const lowestHumidity = Math.min(...samples.map(sample => sample.humidity));
-                    const startDate = new Date(Math.min(...samples.map(sample => sample.timestamp))).toLocaleDateString();
-                    const endDate = new Date(Math.max(...samples.map(sample => sample.timestamp))).toLocaleDateString();
+                    if (!sampleCount) throw new Error('No hourly weather history was returned for the last seven days.');
+                    const startDate = new Date(earliestTimestamp).toLocaleDateString();
+                    const endDate = new Date(latestTimestamp).toLocaleDateString();
                     const summary = 'Outdoor weather for the last 7 days (' + startDate + ' – ' + endDate + '): ' +
                         'Temperature high ' + highestTemperature.toFixed(1) + ' °C, low ' + lowestTemperature.toFixed(1) + ' °C. ' +
                         'Humidity high ' + Math.round(highestHumidity) + '%, low ' + Math.round(lowestHumidity) + '%.';
