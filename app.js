@@ -9079,16 +9079,18 @@
             return ml.toFixed(3).replace(/\.?0+$/, '') + ' ml';
         }
 
+        const JOURNAL_RAINFALL_LOG_TYPES = new Set(['Weather', 'Rainfall']);
+        const JOURNAL_RAINFALL_SUMMARY_PATTERN = /Rainfall for (\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2}): ([\d.]+) mm total/;
+
         function getJournalCumulativeRainfall(plant) {
             // A saved rainfall log is definitive evidence that this plant is in a rainfall-tracked outdoor location.
             // Do not hide its total just because a custom location (for example, "Garden") has no type entry.
             if (!plant || !plant.location || locationTypes[plant.location] === 'indoor') return null;
             const weeklyTotals = new Map();
             const addedAt = String(plant.addedAt || plant.createdAt || plant.date || '').slice(0, 10);
-            const pattern = /Rainfall for (\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2}): ([\d.]+) mm total/;
             (Array.isArray(plant.logs) ? plant.logs : []).forEach(log => {
-                if (!['Weather', 'Rainfall'].includes(log.type)) return;
-                const match = String(log.text || '').match(pattern);
+                if (!JOURNAL_RAINFALL_LOG_TYPES.has(log.type)) return;
+                const match = String(log.text || '').match(JOURNAL_RAINFALL_SUMMARY_PATTERN);
                 // Include rainfall periods that overlap the plant's journal dates.
                 // Logs are rolling weekly windows, so compare the period end with the
                 // plant's added date rather than excluding a week that started earlier.
