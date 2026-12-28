@@ -20,6 +20,6 @@ for (const field of ["log?.date", "log?.type", "log?.text", "log?.growthStage", 
   assert.ok(renderer.includes(field), "Journal search must include " + field + ".");
 }
 assert.ok(renderer.includes("const searchableText = normalizePlantSearchText("), "Each plant's searchable text must be normalized once.");
-assert.ok(renderer.includes("return searchableText.includes(query);"), "The normalized search document must be matched against the query.");
+assert.ok(renderer.includes("if (!searchableText.includes(query)) return;"), "The normalized search document must be matched against the query before adding a plant to the visible list.");
 assert.ok(html.includes("Search plants, locations, notes or journal entries..."), "Search guidance must describe the expanded search fields.");
 console.log("Plant collection search normalizes one combined document per plant and covers all supported fields.");
