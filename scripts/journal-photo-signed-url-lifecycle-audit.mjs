@@ -44,7 +44,9 @@ assert.equal((storage.match(/Object\.keys\(cache\)/g) || []).length, 2,
   "The signed URL cache should use one key snapshot for expiry and capacity pruning, plus the separate account-clear helper.");
 assert.ok(!storage.includes("keys.slice(0, keys.length - 500)"),
   "Cache capacity pruning must not allocate a slice array.");
-assert.ok(storage.includes("if (!cache[key] || Number(cache[key].expiresAt) <= now) delete cache[key]"),
+assert.ok(storage.includes("if (!cache[key] || Number(cache[key].expiresAt) <= now) {") &&
+  storage.includes("delete cache[key];") &&
+  storage.includes("continue;"),
   "Expired entries must be removed during cache refresh.");
 assert.ok(storage.includes("if (journalPhotoUrlRequests.get(cacheId) === request) journalPhotoUrlRequests.delete(cacheId)"),
   "Only the matching completed request may clear the coalescing entry.");
