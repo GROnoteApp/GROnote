@@ -46,3 +46,5 @@ assert.ok(source.includes('varieties: [...new Map('),
 assert.ok(source.includes('if (isMobileView && (!selectedName || !exactLibraryPlant))'),
   'Mobile variety suggestions must remain gated to an exact saved plant name.');
 console.log('Plant autocomplete DOM boundary audit passed.');
+
+// Keep the fragment-based dropdown boundary covered by this audit.
