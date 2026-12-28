@@ -9,8 +9,8 @@ assert.ok(filterStart >= 0 && cardStart > filterStart && cardEnd > cardStart, 'F
 const cache = app.slice(filterStart, cardStart);
 const card = app.slice(cardStart, cardEnd);
 const reminderStart = cache.indexOf('const reminderLog = getEarliestFeedReminderLog(p);');
-const reminderEnd = cache.indexOf('\n            });', reminderStart);
-assert.ok(cache.includes('plants.forEach(p => {') && reminderStart > cache.indexOf('filtered.push(p);') && reminderEnd > reminderStart,
+const reminderEnd = cache.indexOf('\n            }', reminderStart);
+assert.ok(cache.includes('for (const p of plants) {') && reminderStart > cache.indexOf('filtered.push(p);') && reminderEnd > reminderStart,
   'Feed reminder metadata must be prepared inside the same pass that selects visible plants.');
 const reminderCache = cache.slice(reminderStart, reminderEnd);
 const helperStart = app.indexOf('function getEarliestFeedReminderLog(plant) {');
