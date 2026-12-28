@@ -8891,10 +8891,24 @@
             const locationType = locationTypes[plantLocation] === 'outdoor' ? 'Outdoor' : (plantLocation && plantLocations.includes(plantLocation) ? 'Indoor' : '');
             const locationDescription = String(locationDetails[plantLocation] || '').trim();
             const locationPostcode = locationPostcodes[plantLocation] || '';
-            const equipmentGroups = [...new Set(locationEquipmentSelections.map(item => item.category))].map(category => {
-                const names = locationEquipmentSelections.filter(item => item.category === category).map(item => esc(item.name));
-                return '<div class="equipment-group"><strong>' + esc(category) + '</strong><div class="equipment-items">' + names.map(name => '<span class="equipment-chip">' + name + '</span>').join('') + '</div></div>';
-            }).join('');
+            const equipmentNamesByCategory = new Map();
+            for (const item of locationEquipmentSelections) {
+                let names = equipmentNamesByCategory.get(item.category);
+                if (!names) {
+                    names = [];
+                    equipmentNamesByCategory.set(item.category, names);
+                }
+                names.push(esc(item.name));
+            }
+            const equipmentGroupMarkup = [];
+            for (const [category, names] of equipmentNamesByCategory) {
+                equipmentGroupMarkup.push(
+                    '<div class="equipment-group"><strong>' + esc(category) + '</strong><div class="equipment-items">' +
+                    names.map(name => '<span class="equipment-chip">' + name + '</span>').join('') +
+                    '</div></div>'
+                );
+            }
+            const equipmentGroups = equipmentGroupMarkup.join('');
             const hasLocationSetup = Boolean(plantLocation || locationDescription || locationType || locationPostcode || locationEquipmentSelections.length);
             const locationSetupHTML = hasLocationSetup
                 ? '<section><div class="section-heading"><h2>Location setup</h2><span class="section-kicker">Growing environment</span></div>' +
