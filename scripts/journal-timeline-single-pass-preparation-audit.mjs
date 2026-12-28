@@ -13,7 +13,7 @@ const formatter = renderer.indexOf('formattedText: formatGrowthLogText(log.text,
 const push = renderer.indexOf('timelineLogs.push({');
 const sort = renderer.indexOf('timelineLogs.sort(');
 assert.ok(renderer.includes('const timelineLogs = [];') &&
-  loopStart >= 0 && dateGuard > loopStart && formatter > dateGuard && push > formatter && sort > push,
+  loopStart >= 0 && dateGuard > loopStart && push > dateGuard && formatter > push && sort > formatter,
   'Each journal entry must be date-checked, formatted and collected in one pass before sorting.');
 assert.ok(!renderer.includes('.map((log, originalIndex)') &&
   !renderer.includes('.filter(({ sortDate })') &&
