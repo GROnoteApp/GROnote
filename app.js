@@ -6534,16 +6534,17 @@
                     const humidities = data.hourly?.relative_humidity_2m || [];
                     const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
                     const samples = [];
-                    times.forEach((time, index) => {
-                        const timestamp = new Date(time).getTime();
+                    const weatherSampleNow = Date.now();
+                    for (let index = 0; index < times.length; index++) {
+                        const timestamp = new Date(times[index]).getTime();
                         const temperature = temperatures[index];
                         const humidity = humidities[index];
-                        if (Number.isFinite(timestamp) && timestamp >= cutoff && timestamp <= Date.now() &&
+                        if (Number.isFinite(timestamp) && timestamp >= cutoff && timestamp <= weatherSampleNow &&
                             typeof temperature === 'number' && Number.isFinite(temperature) &&
                             typeof humidity === 'number' && Number.isFinite(humidity)) {
                             samples.push({ timestamp, temperature, humidity });
                         }
-                    });
+                    }
                     if (!samples.length) throw new Error('No hourly weather history was returned for the last seven days.');
                     const highestTemperature = Math.max(...samples.map(sample => sample.temperature));
                     const lowestTemperature = Math.min(...samples.map(sample => sample.temperature));
@@ -6556,15 +6557,15 @@
                         'Humidity high ' + Math.round(highestHumidity) + '%, low ' + Math.round(lowestHumidity) + '%.';
                     const createdAt = new Date().toISOString().slice(0, 10);
                     const newLogs = [];
-                    outdoorPlants.forEach(plant => {
+                    for (const plant of outdoorPlants) {
                         if (!Array.isArray(plant.logs)) plant.logs = [];
                         const locationKey = (plant.location || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
                         const logId = 'weather-week-' + weekKey + '-' + locationKey + '-' + plant.id;
-                        if (plant.logs.some(log => log.id === logId)) return;
+                        if (plant.logs.some(log => log.id === logId)) continue;
                         const log = { id: logId, date: createdAt, type: 'Weekly Weather Summary', text: summary };
                         plant.logs.unshift(log);
                         newLogs.push({ plantId: plant.id, log });
-                    });
+                    }
                     saveLocalPlantsForCurrentUser(plants);
                     if (newLogs.length && supabaseClient && currentUser) {
                         markFloraSyncPending();
