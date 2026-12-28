@@ -3892,23 +3892,24 @@
                     return;
                 }
                 const savedVarieties = getSuggestedVarieties(selectedName, library);
-                const matches = savedVarieties
-                    .filter(value => showAll || !query || value.toLocaleLowerCase().includes(query)).slice(0, 10);
-                if (!selectedName || !matches.length) {
-                    varietyDropdown.replaceChildren();
-                    varietyDropdown.classList.add('hidden');
-                    return;
-                }
                 const varietyOptions = document.createDocumentFragment();
-                for (const varName of matches) {
+                let varietyMatchCount = 0;
+                for (const varName of savedVarieties) {
+                    if (!(showAll || !query || varName.toLocaleLowerCase().includes(query))) continue;
+                    if (varietyMatchCount >= 10) break;
                     const option = document.createElement('button');
                     option.type = 'button';
                     option.className = 'w-full px-3.5 py-2  dark: cursor-pointer text-xs font-medium text-slate-800 dark:text-slate-100 border-b border-slate-100 dark:border-slate-700/50 last:border-0 text-left';
                     option.textContent = varName;
                     option.addEventListener('click', () => selectVarietyName(varName));
                     varietyOptions.append(option);
+                    varietyMatchCount++;
                 }
                 varietyDropdown.replaceChildren(varietyOptions);
+                if (!selectedName || !varietyMatchCount) {
+                    varietyDropdown.classList.add('hidden');
+                    return;
+                }
                 varietyDropdown.classList.remove('hidden');
             }
 
@@ -3917,32 +3918,29 @@
                 if (!query) { nameDropdown.classList.add('hidden'); varietyDropdown.classList.add('hidden'); return; }
 
                 const library = getPlantSuggestionLibrary();
-                const matches = library.filter(item =>
-                    item.name.toLocaleLowerCase().includes(query) ||
-                    item.varieties.some(value => value.toLocaleLowerCase().includes(query))
-                ).slice(0, 10);
-                if (!matches.length) {
-                    nameDropdown.replaceChildren();
-                    nameDropdown.classList.add('hidden');
-                } else {
-                    const plantOptions = document.createDocumentFragment();
-                    for (const item of matches) {
-                        const option = document.createElement('button');
-                        option.type = 'button';
-                        option.className = 'w-full px-3.5 py-2  dark: cursor-pointer text-xs flex justify-between items-center border-b border-slate-100 dark:border-slate-700/50 last:border-0 text-left';
-                        const label = document.createElement('span');
-                        label.className = 'font-semibold text-slate-800 dark:text-slate-100';
-                        label.textContent = item.name;
-                        const count = document.createElement('span');
-                        count.className = 'text-[10px] text-emerald-600 dark:text-emerald-400 font-mono pl-2 flex-shrink-0';
-                        count.textContent = item.varieties.length + ' saved varieties';
-                        option.append(label, count);
-                        option.addEventListener('click', () => selectPlantName(item.name));
-                        plantOptions.append(option);
-                    }
-                    nameDropdown.replaceChildren(plantOptions);
-                    nameDropdown.classList.remove('hidden');
+                const plantOptions = document.createDocumentFragment();
+                let plantMatchCount = 0;
+                for (const item of library) {
+                    if (!item.name.toLocaleLowerCase().includes(query) &&
+                        !item.varieties.some(value => value.toLocaleLowerCase().includes(query))) continue;
+                    if (plantMatchCount >= 10) break;
+                    const option = document.createElement('button');
+                    option.type = 'button';
+                    option.className = 'w-full px-3.5 py-2  dark: cursor-pointer text-xs flex justify-between items-center border-b border-slate-100 dark:border-slate-700/50 last:border-0 text-left';
+                    const label = document.createElement('span');
+                    label.className = 'font-semibold text-slate-800 dark:text-slate-100';
+                    label.textContent = item.name;
+                    const count = document.createElement('span');
+                    count.className = 'text-[10px] text-emerald-600 dark:text-emerald-400 font-mono pl-2 flex-shrink-0';
+                    count.textContent = item.varieties.length + ' saved varieties';
+                    option.append(label, count);
+                    option.addEventListener('click', () => selectPlantName(item.name));
+                    plantOptions.append(option);
+                    plantMatchCount++;
                 }
+                nameDropdown.replaceChildren(plantOptions);
+                if (!plantMatchCount) nameDropdown.classList.add('hidden');
+                else nameDropdown.classList.remove('hidden');
                 // Show saved varieties as choices, but leave the field empty
                 // until the user explicitly selects one.
                 varietyInput.value = '';
