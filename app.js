@@ -8347,10 +8347,21 @@
             const end = formatLocalWeatherDate(endDate);
             const periodLabel = start + ' to ' + end;
 
-            const outdoorPlants = plants.filter(plant => plant.location === location);
-            if (!outdoorPlants.length || outdoorPlants.every(plant =>
-                (plant.logs || []).some(log => ['Weather', 'Rainfall'].includes(log.type) && String(log.text || '').includes('Rainfall for ' + periodLabel))
-            )) return;
+            const rainfallMarker = 'Rainfall for ' + periodLabel;
+            const plantsNeedingRainfall = [];
+            for (const plant of plants) {
+                if (plant.location !== location) continue;
+                let hasExistingRainfall = false;
+                for (const log of (Array.isArray(plant.logs) ? plant.logs : [])) {
+                    if ((log.type === 'Weather' || log.type === 'Rainfall') &&
+                        String(log.text || '').includes(rainfallMarker)) {
+                        hasExistingRainfall = true;
+                        break;
+                    }
+                }
+                if (!hasExistingRainfall) plantsNeedingRainfall.push(plant);
+            }
+            if (!plantsNeedingRainfall.length) return;
 
             try {
                 const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(coordinates.latitude) +
@@ -8371,7 +8382,7 @@
                 }
                 const totalMm = days.reduce((sum, amount) => sum + amount, 0);
                 let changed = false;
-                for (const plant of outdoorPlants) {
+                for (const plant of plantsNeedingRainfall) {
                     plant.logs = Array.isArray(plant.logs) ? plant.logs : [];
                     if (plant.logs.some(log => ['Weather', 'Rainfall'].includes(log.type) && String(log.text || '').includes('Rainfall for ' + periodLabel))) continue;
 
@@ -8392,10 +8403,10 @@
                     markFloraSyncPending();
                     renderPlants();
                     const currentPlantId = document.getElementById('log-plant-id')?.value;
-                    if (currentPlantId && outdoorPlants.some(plant => String(plant.id) === String(currentPlantId))) {
-                        const currentPlant = plants.find(plant => String(plant.id) === String(currentPlantId));
-                        if (currentPlant) renderJournalLogs(currentPlant);
-                    }
+                    const currentPlant = currentPlantId
+                        ? plants.find(plant => String(plant.id) === String(currentPlantId))
+                        : null;
+                    if (currentPlant && currentPlant.location === location) renderJournalLogs(currentPlant);
                 }
             } catch (error) {
                 console.warn('Weekly outdoor rainfall could not be recorded:');
