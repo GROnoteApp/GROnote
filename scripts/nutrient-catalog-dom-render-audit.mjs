@@ -13,17 +13,27 @@ const productSource = app.slice(brandEnd, productEnd);
 assert.ok(!/\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/.test(brandSource));
 assert.ok(!/\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/.test(productSource));
 for (const requirement of [
-  "brandSelect.replaceChildren(...brandOptions)",
+  "document.createDocumentFragment()",
+  "placeholder.textContent = '-- Choose Brand --'",
+  "for (const brand of NUTRIENT_BRANDS_LIBRARY) {",
   "option.textContent = brand.brand",
-  "brandOptions[0].textContent = '-- Choose Brand --'"
+  "brandOptions.append(option)",
+  "brandSelect.replaceChildren(brandOptions)"
 ]) assert.ok(brandSource.includes(requirement), 'Missing nutrient brand DOM requirement: ' + requirement);
 for (const requirement of [
-  "productList.replaceChildren(...productRows)",
+  "const productRows = document.createDocumentFragment()",
+  "for (let index = 0; index < brandObj.products.length; index++)",
+  "const product = brandObj.products[index]",
+  "productRows.append(row)",
+  "productList.replaceChildren(productRows)",
   "productName.textContent = product.name",
   "dosage.textContent = 'Rec: ' + product.dosage",
   "checkbox.value = product.name",
   "amount.id = 'dose-val-' + index",
   "unit.id = 'dose-unit-' + index",
+  "for (const value of ['ml', 'ml/L', 'tsp'])",
   "restoreNutrientsForSelectedBrand(brandObj)"
 ]) assert.ok(productSource.includes(requirement), 'Missing nutrient product DOM requirement: ' + requirement);
+assert.ok(!brandSource.includes('NUTRIENT_BRANDS_LIBRARY.map('));
+assert.ok(!productSource.includes('brandObj.products.map(') && !productSource.includes("['ml', 'ml/L', 'tsp'].forEach("));
 console.log('Nutrient catalogue DOM rendering audit passed.');
