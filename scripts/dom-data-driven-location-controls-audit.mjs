@@ -2,10 +2,15 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const source = fs.readFileSync('app.js', 'utf8');
-const journalStart = source.indexOf('locationMenu.replaceChildren(...plantLocations.map(location => {');
+const journalStart = source.indexOf('const journalLocationOptions = document.createDocumentFragment();');
 const journalEnd = source.indexOf('journalLocationButton.disabled = false;', journalStart);
 assert.ok(journalStart >= 0 && journalEnd > journalStart, 'Journal location options use replaceChildren.');
 const journal = source.slice(journalStart, journalEnd);
+assert.ok(journal.includes("for (const location of plantLocations) {"));
+assert.ok(journal.includes("journalLocationOptions.append(option);"));
+assert.ok(journal.includes("locationMenu.replaceChildren(journalLocationOptions);"));
+assert.ok(!journal.includes("plantLocations.map("));
+assert.ok(journal.includes("document.createDocumentFragment()"));
 assert.ok(journal.includes("document.createElement('button')"));
 assert.ok(journal.includes("option.setAttribute('role', 'option')"));
 assert.ok(journal.includes('option.dataset.journalLocation = location;'));

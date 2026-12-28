@@ -8677,15 +8677,17 @@
                     locationLabel.style.setProperty('color', '#294b34', 'important');
                 }
                 if (locationMenu) {
-                    locationMenu.replaceChildren(...plantLocations.map(location => {
+                    const journalLocationOptions = document.createDocumentFragment();
+                    for (const location of plantLocations) {
                         const option = document.createElement('button');
                         option.type = 'button';
                         option.setAttribute('role', 'option');
                         option.dataset.journalLocation = location;
                         option.className = 'block w-full text-left px-3.5 py-2.5 text-sm  dark:';
                         option.textContent = location;
-                        return option;
-                    }));
+                        journalLocationOptions.append(option);
+                    }
+                    locationMenu.replaceChildren(journalLocationOptions);
                 }
                 journalLocationButton.disabled = false;
                 journalLocationButton.setAttribute('aria-expanded', 'false');

@@ -478,15 +478,20 @@ if (!journalPhotoPreview || journalPhotoPreview.includes('onclick=') ||
   failures.push('Journal photo preview removal must use a delegated handler with a validated array index.');
 }
 
-const journalLocationRendererStart = app.indexOf('locationMenu.replaceChildren(...plantLocations.map(location => {');
+const journalLocationRendererStart = app.indexOf('const journalLocationOptions = document.createDocumentFragment();');
 const journalLocationRendererEnd = app.indexOf('journalLocationButton.disabled = false;', journalLocationRendererStart);
 const journalLocationRenderer = journalLocationRendererStart >= 0 && journalLocationRendererEnd > journalLocationRendererStart
   ? app.slice(journalLocationRendererStart, journalLocationRendererEnd)
   : '';
 if (!journalLocationRenderer ||
+    !journalLocationRenderer.includes("document.createDocumentFragment()") ||
+    !journalLocationRenderer.includes('for (const location of plantLocations) {') ||
     !journalLocationRenderer.includes("document.createElement('button')") ||
     !journalLocationRenderer.includes('option.dataset.journalLocation = location;') ||
     !journalLocationRenderer.includes('option.textContent = location;') ||
+    !journalLocationRenderer.includes('journalLocationOptions.append(option);') ||
+    !journalLocationRenderer.includes('locationMenu.replaceChildren(journalLocationOptions);') ||
+    journalLocationRenderer.includes('plantLocations.map(') ||
     journalLocationRenderer.includes('innerHTML') ||
     journalLocationRenderer.includes('escapeHtml(location)')) {
   failures.push('Journal location options must be constructed with DOM APIs and textContent, not HTML string interpolation.');
