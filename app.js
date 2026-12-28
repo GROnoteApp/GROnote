@@ -9340,10 +9340,11 @@ function renderJournalLogs(p) {
             const timelineLogs = [];
             // Prepare, date-filter and format each entry in one pass, then sort
             // only the retained timeline records.
-            p.logs.forEach((log, originalIndex) => {
+            for (let originalIndex = 0; originalIndex < p.logs.length; originalIndex++) {
+                const log = p.logs[originalIndex];
                 const sortDate = getGrowthLogSortDate(log.date);
                 // Hide journal entries dated before this plant was added to GROnote.
-                if (addedAtSortDate !== null && sortDate !== null && sortDate < addedAtSortDate) return;
+                if (addedAtSortDate !== null && sortDate !== null && sortDate < addedAtSortDate) continue;
                 const stageLabel = String(log.growthStage || '').trim();
                 const knownStageIndex = JOURNAL_GROWTH_STAGE_ORDER.indexOf(stageLabel);
                 timelineLogs.push({
@@ -9356,7 +9357,7 @@ function renderJournalLogs(p) {
                     // and applies the cached trusted nutrient-brand emphasis rules.
                     formattedText: formatGrowthLogText(log.text, log.type)
                 });
-            });
+            }
             timelineLogs.sort((a, b) => {
                 if (a.stageRank !== b.stageRank) return a.stageRank - b.stageRank;
                 if (a.stageLabel !== b.stageLabel) return a.stageLabel.localeCompare(b.stageLabel);
