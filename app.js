@@ -3894,17 +3894,21 @@
                 const savedVarieties = getSuggestedVarieties(selectedName, library);
                 const matches = savedVarieties
                     .filter(value => showAll || !query || value.toLocaleLowerCase().includes(query)).slice(0, 10);
-                varietyDropdown.replaceChildren();
-                if (!selectedName || !matches.length) { varietyDropdown.classList.add('hidden'); return; }
-
-                matches.forEach(varName => {
+                if (!selectedName || !matches.length) {
+                    varietyDropdown.replaceChildren();
+                    varietyDropdown.classList.add('hidden');
+                    return;
+                }
+                const varietyOptions = document.createDocumentFragment();
+                for (const varName of matches) {
                     const option = document.createElement('button');
                     option.type = 'button';
                     option.className = 'w-full px-3.5 py-2  dark: cursor-pointer text-xs font-medium text-slate-800 dark:text-slate-100 border-b border-slate-100 dark:border-slate-700/50 last:border-0 text-left';
                     option.textContent = varName;
                     option.addEventListener('click', () => selectVarietyName(varName));
-                    varietyDropdown.appendChild(option);
-                });
+                    varietyOptions.append(option);
+                }
+                varietyDropdown.replaceChildren(varietyOptions);
                 varietyDropdown.classList.remove('hidden');
             }
 
@@ -3917,10 +3921,12 @@
                     item.name.toLocaleLowerCase().includes(query) ||
                     item.varieties.some(value => value.toLocaleLowerCase().includes(query))
                 ).slice(0, 10);
-                nameDropdown.replaceChildren();
-                if (!matches.length) nameDropdown.classList.add('hidden');
-                else {
-                    matches.forEach(item => {
+                if (!matches.length) {
+                    nameDropdown.replaceChildren();
+                    nameDropdown.classList.add('hidden');
+                } else {
+                    const plantOptions = document.createDocumentFragment();
+                    for (const item of matches) {
                         const option = document.createElement('button');
                         option.type = 'button';
                         option.className = 'w-full px-3.5 py-2  dark: cursor-pointer text-xs flex justify-between items-center border-b border-slate-100 dark:border-slate-700/50 last:border-0 text-left';
@@ -3932,8 +3938,9 @@
                         count.textContent = item.varieties.length + ' saved varieties';
                         option.append(label, count);
                         option.addEventListener('click', () => selectPlantName(item.name));
-                        nameDropdown.appendChild(option);
-                    });
+                        plantOptions.append(option);
+                    }
+                    nameDropdown.replaceChildren(plantOptions);
                     nameDropdown.classList.remove('hidden');
                 }
                 // Show saved varieties as choices, but leave the field empty
