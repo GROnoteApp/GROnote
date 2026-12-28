@@ -8,14 +8,17 @@ assert.ok(weatherStart >= 0 && weatherEnd > weatherStart, "Weekly outdoor weathe
 const weather = app.slice(weatherStart, weatherEnd);
 
 const sampleStart = weather.indexOf("const weatherSampleNow = Date.now();");
-const sampleEnd = weather.indexOf("if (!samples.length)", sampleStart);
+const sampleEnd = weather.indexOf("if (!sampleCount)", sampleStart);
 assert.ok(sampleStart >= 0 && sampleEnd > sampleStart, "Hourly weather sample processing must exist.");
 const sampling = weather.slice(sampleStart, sampleEnd);
 assert.ok(sampling.includes("for (let index = 0; index < times.length; index++)") && !sampling.includes("times.forEach("),
   "Hourly weather samples must use direct indexed iteration.");
 assert.ok(sampling.includes("temperatures[index]") && sampling.includes("humidities[index]") &&
-  sampling.includes("samples.push({ timestamp, temperature, humidity })"),
-  "Hourly temperature and humidity values must remain aligned and valid samples retained.");
+  sampling.includes("sampleCount++") && sampling.includes("if (temperature > highestTemperature)") &&
+  sampling.includes("if (temperature < lowestTemperature)") && sampling.includes("if (humidity > highestHumidity)") &&
+  sampling.includes("if (humidity < lowestHumidity)") && sampling.includes("if (timestamp < earliestTimestamp)") &&
+  sampling.includes("if (timestamp > latestTimestamp)") && !sampling.includes("samples.push("),
+  "Hourly readings must remain aligned while summary extrema and date bounds are accumulated without retaining a sample array.");
 assert.ok(sampling.includes("timestamp <= weatherSampleNow"),
   "The current-time boundary must be captured once for the sample pass.");
 
