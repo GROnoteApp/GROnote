@@ -15,8 +15,23 @@ assert.ok(groupRenderer.includes("savedInsideOptions[location]"),
   "Each location must still use its own saved equipment selections.");
 assert.ok(groupRenderer.includes("savedEquipmentNames[location]"),
   "Each location must still use its own saved equipment names.");
-assert.ok(groupRenderer.includes("storedSelections.filter(item => typeof item === 'string' && item.includes('::'))"),
+assert.ok(groupRenderer.includes("const selectedLocationEquipment = [];") &&
+  groupRenderer.includes("const selectedEquipmentLabels = [];") &&
+  groupRenderer.includes("for (const item of storedSelections) {"),
+  "Equipment selections and visible labels must be prepared together in one pass.");
+assert.ok(groupRenderer.includes("if (typeof item !== 'string' || !item.includes('::')) continue;"),
   "Legacy unqualified equipment labels must still be excluded.");
+assert.ok(groupRenderer.includes("item.slice(item.indexOf('::') + 2)"),
+  "Fallback equipment labels must preserve the full text after the first section delimiter.");
+assert.ok(groupRenderer.includes("String(label).trim().toLowerCase() === 'thermometer'"),
+  "Thermometer labels must remain excluded from equipment pills.");
+assert.ok(groupRenderer.includes("selectedEquipmentLabels.sort((a, b) => String(a).trim().length - String(b).trim().length)"),
+  "Equipment labels must retain their shortest-first ordering.");
+assert.ok(!groupRenderer.includes("storedSelections.filter(") &&
+  !groupRenderer.includes("selectedLocationEquipment.map(") &&
+  !groupRenderer.includes(".filter(label =>") &&
+  !groupRenderer.includes("item.split('::').slice(1).join('::')"),
+  "Equipment labels must not use chained intermediate arrays.");
 assert.ok(groupRenderer.includes("if (insideOptionsNeedSave)"),
   "Cleaned legacy selections must still be persisted.");
 console.log("Plant location equipment settings are parsed once per collection render and reused across location groups.");
