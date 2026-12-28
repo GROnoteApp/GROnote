@@ -35,11 +35,10 @@ for (const requirement of [
 }
 assert.ok(source.includes('const library = [];') &&
   source.includes('for (const plant of getPersonalPlantLibrary()) {') &&
-  source.includes('const seenVarieties = new Set();') &&
+  source.includes('const varietyByKey = new Map();') &&
   source.includes('for (const value of (Array.isArray(plant.varieties) ? plant.varieties : [])) {') &&
-  source.includes('if (seenVarieties.has(key)) continue;') &&
-  source.includes('seenVarieties.add(key);') &&
-  source.includes('varieties.push(variety);') &&
+  source.includes('varietyByKey.set(variety.toLocaleLowerCase(), variety);') &&
+  source.includes('for (const variety of varietyByKey.values()) varieties.push(variety);') &&
   source.includes('library.push({ name, varieties });'),
   'Saved plant names and case-insensitive varieties must be normalized and de-duplicated in direct passes.');
 assert.ok(!source.includes('.filter(plant => String(plant.name') &&
@@ -52,15 +51,13 @@ function optimizedLibrary(plants) {
     const name = String(plant.name || '').trim();
     if (!name) continue;
     const varieties = [];
-    const seen = new Set();
+    const byKey = new Map();
     for (const value of (Array.isArray(plant.varieties) ? plant.varieties : [])) {
       const variety = String(value || '').trim();
       if (!variety) continue;
-      const key = variety.toLocaleLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      varieties.push(variety);
+      byKey.set(variety.toLocaleLowerCase(), variety);
     }
+    for (const variety of byKey.values()) varieties.push(variety);
     library.push({ name, varieties });
   }
   return library;
