@@ -6026,18 +6026,26 @@
                 const selectedYear = window.groSelectedCompostYear || '';
                 if (locationTabs) {
                     const tabClass = 'location-filter-tab inline-flex flex-shrink-0 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors';
-                    const yearOptions = [{ value: '', label: 'All years' }, ...compostYears.map(year => ({ value: year, label: year }))];
-                    const yearButtons = yearOptions.map(item => {
-                        const active = item.value === selectedYear;
+                    const yearButtons = document.createDocumentFragment();
+                    const allYearsActive = selectedYear === '';
+                    const allYearsButton = document.createElement('button');
+                    allYearsButton.type = 'button';
+                    allYearsButton.className = tabClass + (allYearsActive ? ' is-active' : '');
+                    allYearsButton.setAttribute('aria-pressed', allYearsActive ? 'true' : 'false');
+                    allYearsButton.dataset.archiveYear = '';
+                    allYearsButton.textContent = 'All years';
+                    yearButtons.append(allYearsButton);
+                    for (const year of compostYears) {
+                        const active = year === selectedYear;
                         const button = document.createElement('button');
                         button.type = 'button';
                         button.className = tabClass + (active ? ' is-active' : '');
                         button.setAttribute('aria-pressed', active ? 'true' : 'false');
-                        button.dataset.archiveYear = item.value;
-                        button.textContent = item.label;
-                        return button;
-                    });
-                    locationTabs.replaceChildren(...yearButtons);
+                        button.dataset.archiveYear = year;
+                        button.textContent = year;
+                        yearButtons.append(button);
+                    }
+                    locationTabs.replaceChildren(yearButtons);
                 }
             } else {
                 if (locationControl) locationControl.classList.remove('hidden');
