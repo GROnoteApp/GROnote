@@ -31,6 +31,7 @@ const audits = [
   "scripts/tag-colour-lookup-cache-audit.mjs",
   "scripts/journal-nutrient-brand-format-cache-audit.mjs",
   "scripts/nutrient-brand-lookup-cache-audit.mjs",
+  "scripts/nutrient-note-direct-iteration-audit.mjs",
   "scripts/plant-card-setup-label-single-pass-audit.mjs",
   "scripts/journal-sort-helper-reuse-audit.mjs",
   "scripts/journal-date-formatter-reuse-audit.mjs",
