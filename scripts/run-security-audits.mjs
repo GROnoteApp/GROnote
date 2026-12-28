@@ -49,6 +49,7 @@ const audits = [
   "scripts/plant-filter-reminder-direct-iteration-audit.mjs",
   "scripts/weekly-outdoor-weather-direct-iteration-audit.mjs",
   "scripts/weekly-weather-summary-single-pass-audit.mjs",
+  "scripts/weekly-weather-location-index-audit.mjs",
   "scripts/plant-location-membership-reuse-audit.mjs",
   "scripts/plant-location-order-single-pass-audit.mjs",
   "scripts/compost-year-reuse-audit.mjs",
