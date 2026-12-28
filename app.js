@@ -3327,9 +3327,10 @@
 
                     // If an earlier app version saved the compost status locally only,
                     // preserve it and upload it now that archived_at is available in the cloud.
+                    const dbPlantById = new Map((dbPlants || []).map(row => [String(row.id), row]));
                     const localCompostNeedsCloudSync = hasPendingPlantChanges && loadedPlants.some(plant => {
                         const localPlant = localPlantsById.get(String(plant.id));
-                        const cloudRow = (dbPlants || []).find(row => String(row.id) === String(plant.id));
+                        const cloudRow = dbPlantById.get(String(plant.id));
                         return !!localPlant?.archivedAt && !cloudRow?.archived_at;
                     });
                     if (localCompostNeedsCloudSync) {
@@ -3349,14 +3350,13 @@
                             if (logsErr) throw logsErr;
                             if (!currentUser || currentUser.id !== requestedUserId) return;
 
-                            const dbPlantById = new Map((dbPlants || []).map(row => [row.id, row]));
                             const logsByPlantId = new Map();
                             for (const log of (dbLogs || [])) {
                                 if (!logsByPlantId.has(log.plant_id)) logsByPlantId.set(log.plant_id, []);
                                 logsByPlantId.get(log.plant_id).push(log);
                             }
                             await Promise.all(loadedPlants.map(async plant => {
-                                const row = dbPlantById.get(plant.id);
+                                const row = dbPlantById.get(String(plant.id));
                                 if (row?.custom_icon_path) {
                                     plant.customIconUrl = await createJournalPhotoUrl(row.custom_icon_path);
                                 }
