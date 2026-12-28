@@ -8503,16 +8503,21 @@
                 if (!response.ok) throw new Error('Weather service returned ' + response.status);
                 const weather = await response.json();
                 const daily = weather.daily || {};
-                const rainfallByDate = new Map((daily.time || []).map((date, index) => [date, Number((daily.precipitation_sum || [])[index])]));
-                const days = [];
+                const rainfallByDate = new Map();
+                const rainfallDates = Array.isArray(daily.time) ? daily.time : [];
+                const rainfallAmounts = Array.isArray(daily.precipitation_sum) ? daily.precipitation_sum : [];
+                for (let index = 0; index < rainfallDates.length; index++) {
+                    rainfallByDate.set(rainfallDates[index], Number(rainfallAmounts[index]));
+                }
+                let totalMm = 0;
                 for (let offset = 0; offset < 7; offset++) {
                     const date = formatLocalWeatherDate(new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + offset));
-                    if (!rainfallByDate.has(date) || !Number.isFinite(rainfallByDate.get(date))) {
+                    const amount = rainfallByDate.get(date);
+                    if (!rainfallByDate.has(date) || !Number.isFinite(amount)) {
                         throw new Error('Rainfall data is not yet available for ' + date);
                     }
-                    days.push(rainfallByDate.get(date));
+                    totalMm += amount;
                 }
-                const totalMm = days.reduce((sum, amount) => sum + amount, 0);
                 let changed = false;
                 for (const plant of plantsNeedingRainfall) {
                     plant.logs = Array.isArray(plant.logs) ? plant.logs : [];
