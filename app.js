@@ -3349,12 +3349,19 @@
                             if (logsErr) throw logsErr;
                             if (!currentUser || currentUser.id !== requestedUserId) return;
 
+                            const dbPlantById = new Map((dbPlants || []).map(row => [row.id, row]));
+                            const logsByPlantId = new Map();
+                            for (const log of (dbLogs || [])) {
+                                if (!logsByPlantId.has(log.plant_id)) logsByPlantId.set(log.plant_id, []);
+                                logsByPlantId.get(log.plant_id).push(log);
+                            }
                             await Promise.all(loadedPlants.map(async plant => {
-                                const row = (dbPlants || []).find(item => item.id === plant.id);
+                                const row = dbPlantById.get(plant.id);
                                 if (row?.custom_icon_path) {
                                     plant.customIconUrl = await createJournalPhotoUrl(row.custom_icon_path);
                                 }
-                                plant.logs = await Promise.all((dbLogs || []).filter(log => log.plant_id === plant.id).map(async log => {
+                                const plantLogs = logsByPlantId.get(plant.id) || [];
+                                plant.logs = await Promise.all(plantLogs.map(async log => {
                                     const photoPaths = Array.isArray(log.photos) ? log.photos : [];
                                     const photoUrls = await Promise.all(photoPaths.map(createJournalPhotoUrl));
                                     return { ...restoreJournalLogStage(log), feedReminderDate: log.feed_reminder_date || '', feedReminderMode: log.feed_reminder_mode || 'once', feedReminderInterval: log.feed_reminder_interval || '', feedReminderUnit: log.feed_reminder_unit || 'days', photos: photoUrls.filter(Boolean), photoPaths };
