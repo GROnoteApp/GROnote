@@ -15,7 +15,7 @@ assert.ok(helper.includes(".normalize('NFD')"), "Plant search must normalize acc
 const combiningMarkRange = String.raw`[\u0300-\u036f]`;
 assert.ok(helper.includes(".replace(/" + combiningMarkRange + "/g, '')"), "Plant search must strip combining accent marks.");
 assert.ok(renderer.includes("const searchableValues = [p.name, p.variety, p.notes, p.location]"), "Search must include plant names, varieties, notes and locations.");
-assert.ok(renderer.includes("p.logs.forEach(log => searchableValues.push("), "Search must include journal entries without repeatedly normalizing each field.");
+assert.ok(renderer.includes("for (const log of p.logs) {") && renderer.includes("searchableValues.push("), "Search must include journal entries through direct iteration without a per-entry callback.");
 for (const field of ["log?.date", "log?.type", "log?.text", "log?.growthStage", "log?.growth_stage"]) {
   assert.ok(renderer.includes(field), "Journal search must include " + field + ".");
 }
