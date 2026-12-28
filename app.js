@@ -3975,17 +3975,22 @@
             // One-time migration: copy names and varieties from existing plant records.
             // Thereafter this library is independent, so edits/deletions never alter plants.
             const library = new Map();
-            (Array.isArray(plants) ? plants : []).forEach(plant => {
+            for (const plant of (Array.isArray(plants) ? plants : [])) {
                 const name = String(plant.name || '').trim();
-                if (!name) return;
+                if (!name) continue;
                 const key = name.toLocaleLowerCase();
-                if (!library.has(key)) library.set(key, { name, varieties: [] });
+                if (!library.has(key)) library.set(key, { name, varieties: [], varietyKeys: new Set() });
+                const entry = library.get(key);
                 const variety = String(plant.variety || '').trim();
-                if (variety && !library.get(key).varieties.some(v => v.toLocaleLowerCase() === variety.toLocaleLowerCase())) {
-                    library.get(key).varieties.push(variety);
+                if (variety) {
+                    const varietyKey = variety.toLocaleLowerCase();
+                    if (!entry.varietyKeys.has(varietyKey)) {
+                        entry.varietyKeys.add(varietyKey);
+                        entry.varieties.push(variety);
+                    }
                 }
-            });
-            const initial = [...library.values()];
+            }
+            const initial = [...library.values()].map(({ name, varieties }) => ({ name, varieties }));
             setFloraAccountItem('flora_personal_plant_library', JSON.stringify(initial));
             return initial;
         }
