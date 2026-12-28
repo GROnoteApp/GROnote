@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const app = fs.readFileSync('app.js', 'utf8');
-const start = app.indexOf('const compostYears = [...new Set([');
+const start = app.indexOf('const compostYearSet = new Set();');
 const end = app.indexOf("\n            } else {", start);
 assert.ok(start >= 0 && end > start, 'Compost year filter renderer must exist.');
 const source = app.slice(start, end);
