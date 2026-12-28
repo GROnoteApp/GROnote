@@ -26,7 +26,7 @@ assert.ok(apply.includes('for (const line of lines) {') &&
   apply.includes('const matchedBrand = brandHeader') && !apply.includes('lines.forEach('),
   'Applying nutrient selections must iterate directly and resolve each brand once.');
 
-const edit = section('async function editJournalLog(', 'async function deleteJournalLog(');
+const edit = section('function editJournalLog(', 'async function deleteJournalLog(');
 assert.ok(edit.includes('for (let index = feedHeaderIndex + 1; index < feedLines.length; index++) {') &&
   edit.includes('const line = feedLines[index];') && edit.includes('continue;') &&
   !edit.includes('feedLines.slice(feedHeaderIndex + 1).forEach('),
