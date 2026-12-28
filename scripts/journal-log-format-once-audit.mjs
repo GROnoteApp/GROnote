@@ -7,7 +7,7 @@ const rendererEnd = app.indexOf('// Handle both growth-log actions through one d
 assert.ok(rendererStart >= 0 && rendererEnd > rendererStart, 'Growth journal renderer must exist.');
 const renderer = app.slice(rendererStart, rendererEnd);
 
-assert.ok(renderer.includes('formattedText: formatGrowthLogText(entry.log.text, entry.log.type)'),
+assert.ok(renderer.includes('formattedText: formatGrowthLogText(log.text, log.type)'),
   'Each visible timeline entry must have its formatted text prepared once.');
 assert.ok(!renderer.includes('formatGrowthLogText(log.text, log.type)'),
   'The HTML template must not repeat the expensive growth-log formatter.');
@@ -15,10 +15,19 @@ assert.ok(renderer.includes('stageLabel, formattedText }, timelineIndex'),
   'The timeline template must consume the precomputed formatted text.');
 assert.ok(renderer.includes('formattedText ? \'<p class="text-slate-600 dark:text-slate-400 whitespace-pre-line">\' + formattedText + \'</p>\' : \'\''),
   'The template must render the preformatted text without changing its markup.');
-assert.ok(renderer.includes('.filter(({ sortDate }) => addedAtSortDate === null || sortDate === null || sortDate >= addedAtSortDate)'),
-  'Entries dated before the plant was added must still be filtered before formatting.');
-assert.ok(renderer.indexOf('.filter(({ sortDate })') < renderer.indexOf('formattedText: formatGrowthLogText'),
+assert.ok(renderer.includes('const timelineLogs = [];') &&
+  renderer.includes('p.logs.forEach((log, originalIndex) => {'),
+  'Timeline records must be prepared in one pass over the original journal entries.');
+assert.ok(renderer.includes('if (addedAtSortDate !== null && sortDate !== null && sortDate < addedAtSortDate) return;'),
+  'Entries dated before the plant was added must still be excluded.');
+assert.ok(renderer.indexOf('sortDate < addedAtSortDate') < renderer.indexOf('formattedText: formatGrowthLogText'),
   'Entries excluded from the timeline must not incur text-formatting work.');
+assert.ok(renderer.includes('timelineLogs.push({') && renderer.includes('timelineLogs.sort('),
+  'Visible entries must be collected once and sorted after preparation.');
+assert.ok(!renderer.includes('.map((log, originalIndex)') &&
+  !renderer.includes('.filter(({ sortDate })') &&
+  !renderer.includes('.map(entry => ({'),
+  'Timeline preparation must not allocate intermediate map/filter/map arrays.');
 
 const formatterStart = app.indexOf('function formatGrowthLogText(text, type)');
 const formatterEnd = app.indexOf('function getJournalUsageTotals(plant)', formatterStart);
