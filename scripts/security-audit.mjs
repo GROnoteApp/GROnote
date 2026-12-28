@@ -501,22 +501,27 @@ const plantLocationControlEnd = app.indexOf('async function fetchPlantLocationsF
 const plantLocationControlSource = plantLocationControlStart >= 0 && plantLocationControlEnd > plantLocationControlStart
   ? app.slice(plantLocationControlStart, plantLocationControlEnd)
   : '';
-for (const [label, selector, placeholder] of [
-  ['plant location selector', 'plantSelect.replaceChildren(...options);', 'Choose a location'],
-  ['plant location filter', 'filterSelect.replaceChildren(...options);', 'All locations']
+for (const [label, selector, placeholder, sourceList] of [
+  ['plant location selector', 'plantSelect.replaceChildren(options);', 'Choose a location', 'plantLocations'],
+  ['plant location filter', 'filterSelect.replaceChildren(options);', 'All locations', 'availableLocations']
 ]) {
   if (!plantLocationControlSource.includes(selector) ||
       !plantLocationControlSource.includes('option.textContent = location;') ||
-      !plantLocationControlSource.includes("options[0].textContent = '" + placeholder + "';") ||
+      !plantLocationControlSource.includes("placeholder.textContent = '" + placeholder + "';") ||
+      !plantLocationControlSource.includes('options.append(placeholder);') ||
+      !plantLocationControlSource.includes('for (const location of ' + sourceList + ') {') ||
+      !plantLocationControlSource.includes('options.append(option);') ||
       plantLocationControlSource.includes(label === 'plant location selector' ? 'plantSelect.innerHTML' : 'filterSelect.innerHTML')) {
-    failures.push(label + ' options must be built with DOM option elements and textContent.');
+    failures.push(label + ' options must be built with DOM option elements, fragments and textContent.');
   }
 }
-if (!plantLocationControlSource.includes('locationTabs.replaceChildren(...locationItems.map(item => {') ||
-    !plantLocationControlSource.includes('button.dataset.locationFilter = item.value;') ||
-    !plantLocationControlSource.includes('button.textContent = item.label;') ||
+if (!plantLocationControlSource.includes('locationTabs.replaceChildren(buttons);') ||
+    !plantLocationControlSource.includes("allButton.textContent = 'All';") ||
+    !plantLocationControlSource.includes('for (const location of availableLocations) {') ||
+    !plantLocationControlSource.includes('button.dataset.locationFilter = location;') ||
+    !plantLocationControlSource.includes('button.textContent = location;') ||
     plantLocationControlSource.includes('locationTabs.innerHTML')) {
-  failures.push('Plant location filter tabs must be built with DOM buttons, data properties and textContent.');
+  failures.push('Plant location filter tabs must be built with DOM buttons, fragments, data properties and textContent.');
 }
 
 const plantCardRendererStart = app.indexOf('const cardMarkup =');
@@ -3940,11 +3945,11 @@ const userContentHtmlRequirements = [
   },
   {
     label: 'build growing-location options and filter tabs with safe DOM APIs and textContent',
-    check: plantLocationControlSource.includes('plantSelect.replaceChildren(...options);') &&
-      plantLocationControlSource.includes('filterSelect.replaceChildren(...options);') &&
-      plantLocationControlSource.includes('locationTabs.replaceChildren(...locationItems.map(item => {') &&
-      plantLocationControlSource.includes('option.textContent = location;') &&
-      plantLocationControlSource.includes('button.textContent = item.label;') &&
+    check: plantLocationControlSource.includes('plantSelect.replaceChildren(options);') &&
+      plantLocationControlSource.includes('filterSelect.replaceChildren(options);') &&
+      plantLocationControlSource.includes('locationTabs.replaceChildren(buttons);') &&
+      plantLocationControlSource.includes('options.append(option);') &&
+      plantLocationControlSource.includes('button.textContent = location;') &&
       !plantLocationControlSource.includes('plantSelect.innerHTML') &&
       !plantLocationControlSource.includes('filterSelect.innerHTML') &&
       !plantLocationControlSource.includes('locationTabs.innerHTML')
