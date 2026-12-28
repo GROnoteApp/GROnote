@@ -6318,24 +6318,29 @@
                 const locationDetailText = locationDetails[location];
                 const showOutdoorWeather = locationHeaderWeatherVisible && isOutdoor && showLocationDetails;
                 const storedSelections = Array.isArray(savedInsideOptions[location]) ? savedInsideOptions[location] : [];
-                // Only section-qualified keys correspond to real modal checkboxes.
-                // Discard orphaned legacy labels so they cannot appear as equipment pills.
-                const selectedLocationEquipment = storedSelections.filter(item => typeof item === 'string' && item.includes('::'));
+                const locationEquipmentNames = savedEquipmentNames[location] && typeof savedEquipmentNames[location] === 'object'
+                    ? savedEquipmentNames[location]
+                    : {};
+                // Keep only real section-qualified selections and prepare their visible labels
+                // in one pass, avoiding chained filter/map/filter and split/slice arrays.
+                const selectedLocationEquipment = [];
+                const selectedEquipmentLabels = [];
+                for (const item of storedSelections) {
+                    if (typeof item !== 'string' || !item.includes('::')) continue;
+                    selectedLocationEquipment.push(item);
+                    const label = locationEquipmentNames[item] || item.slice(item.indexOf('::') + 2);
+                    if (!label || String(label).trim().toLowerCase() === 'thermometer') continue;
+                    selectedEquipmentLabels.push(label);
+                }
                 if (selectedLocationEquipment.length !== storedSelections.length) {
                     savedInsideOptions[location] = selectedLocationEquipment;
                     insideOptionsNeedSave = true;
                 }
-                const locationEquipmentNames = savedEquipmentNames[location] && typeof savedEquipmentNames[location] === 'object'
-                    ? savedEquipmentNames[location]
-                    : {};
                 // Calculate the displayed plant quantity once per location group.
                 const plantCount = cards.reduce((total, plant) =>
                     total + (plant.quantityType === 'plants' ? Math.max(0, Number(plant.quantity) || 0) : 0), 0);
-                const selectedEquipmentLabels = selectedLocationEquipment
-                    .map(item => locationEquipmentNames[item] || item.split('::').slice(1).join('::'))
-                    .filter(label => Boolean(label) && String(label).trim().toLowerCase() !== 'thermometer')
-                    // Put shorter labels first so more pills can share each mobile row.
-                    .sort((a, b) => String(a).trim().length - String(b).trim().length);
+                // Put shorter labels first so more pills can share each mobile row.
+                selectedEquipmentLabels.sort((a, b) => String(a).trim().length - String(b).trim().length);
                 return `
                     <section class="location-group col-span-full min-w-0 mb-3 p-3 sm:p-4" style="background-color: transparent !important; background-image: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;">
                         <div class="location-group-toolbar flex items-center justify-between gap-2 mb-3">
