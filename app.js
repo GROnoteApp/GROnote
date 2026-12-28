@@ -3865,11 +3865,16 @@
                 // use matching library names so suggestions appear immediately.
                 const exact = library.find(item => item.name.toLocaleLowerCase() === normalized);
                 if (exact) return exact.varieties;
-                const matches = library.filter(item =>
-                    item.name.toLocaleLowerCase().includes(normalized)
-                );
-                return [...new Map(matches.flatMap(item => item.varieties)
-                    .map(value => [value.toLocaleLowerCase(), value])).values()];
+                const varietiesByName = new Map();
+                for (const item of library) {
+                    if (!item.name.toLocaleLowerCase().includes(normalized)) continue;
+                    for (const variety of item.varieties) {
+                        varietiesByName.set(variety.toLocaleLowerCase(), variety);
+                    }
+                }
+                const suggestedVarieties = [];
+                for (const variety of varietiesByName.values()) suggestedVarieties.push(variety);
+                return suggestedVarieties;
             }
 
             function renderVarietySuggestions(showAll = false, library = getPlantSuggestionLibrary()) {
