@@ -6571,7 +6571,7 @@
                         'Humidity high ' + Math.round(highestHumidity) + '%, low ' + Math.round(lowestHumidity) + '%.';
                     const createdAt = new Date().toISOString().slice(0, 10);
                     const newLogs = [];
-                    for (const plant of plantsNeedingRainfall) {
+                    for (const plant of outdoorPlants) {
                         if (!Array.isArray(plant.logs)) plant.logs = [];
                         const locationKey = (plant.location || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
                         const logId = 'weather-week-' + weekKey + '-' + locationKey + '-' + plant.id;
@@ -8382,7 +8382,7 @@
                 }
                 const totalMm = days.reduce((sum, amount) => sum + amount, 0);
                 let changed = false;
-                for (const plant of outdoorPlants) {
+                for (const plant of plantsNeedingRainfall) {
                     plant.logs = Array.isArray(plant.logs) ? plant.logs : [];
                     if (plant.logs.some(log => ['Weather', 'Rainfall'].includes(log.type) && String(log.text || '').includes('Rainfall for ' + periodLabel))) continue;
 
