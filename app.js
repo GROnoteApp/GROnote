@@ -9173,34 +9173,33 @@ function renderJournalLogs(p) {
             // Precompute stage labels, stage ranks and dates once per entry. The
             // comparator then performs only primitive comparisons instead of
             // rebuilding the stage order and reparsing labels for every comparison.
-            const timelineLogs = p.logs
-                .map((log, originalIndex) => {
-                    const stageLabel = String(log.growthStage || '').trim();
-                    const knownStageIndex = JOURNAL_GROWTH_STAGE_ORDER.indexOf(stageLabel);
-                    return {
-                        log,
-                        originalIndex,
-                        sortDate: getGrowthLogSortDate(log.date),
-                        stageLabel,
-                        stageRank: knownStageIndex === -1 ? JOURNAL_GROWTH_STAGE_ORDER.length : knownStageIndex
-                    };
-                })
+            const timelineLogs = [];
+            // Prepare, date-filter and format each entry in one pass, then sort
+            // only the retained timeline records.
+            p.logs.forEach((log, originalIndex) => {
+                const sortDate = getGrowthLogSortDate(log.date);
                 // Hide journal entries dated before this plant was added to GROnote.
-                .filter(({ sortDate }) => addedAtSortDate === null || sortDate === null || sortDate >= addedAtSortDate)
-                // Format each visible entry once. The formatter escapes user text and
-                // applies trusted nutrient-brand emphasis, so repeating it in the
-                // template needlessly repeats the full brand-library scan.
-                .map(entry => ({
-                    ...entry,
-                    formattedText: formatGrowthLogText(entry.log.text, entry.log.type)
-                }))
-                .sort((a, b) => {
-                    if (a.stageRank !== b.stageRank) return a.stageRank - b.stageRank;
-                    if (a.stageLabel !== b.stageLabel) return a.stageLabel.localeCompare(b.stageLabel);
-                    if (a.sortDate === null && b.sortDate !== null) return 1;
-                    if (a.sortDate !== null && b.sortDate === null) return -1;
-                    return (b.sortDate ?? 0) - (a.sortDate ?? 0) || a.originalIndex - b.originalIndex;
+                if (addedAtSortDate !== null && sortDate !== null && sortDate < addedAtSortDate) return;
+                const stageLabel = String(log.growthStage || '').trim();
+                const knownStageIndex = JOURNAL_GROWTH_STAGE_ORDER.indexOf(stageLabel);
+                timelineLogs.push({
+                    log,
+                    originalIndex,
+                    sortDate,
+                    stageLabel,
+                    stageRank: knownStageIndex === -1 ? JOURNAL_GROWTH_STAGE_ORDER.length : knownStageIndex,
+                    // Format each visible entry once; the formatter escapes user text
+                    // and applies the cached trusted nutrient-brand emphasis rules.
+                    formattedText: formatGrowthLogText(log.text, log.type)
                 });
+            });
+            timelineLogs.sort((a, b) => {
+                if (a.stageRank !== b.stageRank) return a.stageRank - b.stageRank;
+                if (a.stageLabel !== b.stageLabel) return a.stageLabel.localeCompare(b.stageLabel);
+                if (a.sortDate === null && b.sortDate !== null) return 1;
+                if (a.sortDate !== null && b.sortDate === null) return -1;
+                return (b.sortDate ?? 0) - (a.sortDate ?? 0) || a.originalIndex - b.originalIndex;
+            });
             container.innerHTML = usageSummary + timelineLogs.map(({ log, originalIndex, stageLabel, formattedText }, timelineIndex) => `
                 ${timelineIndex === 0 || timelineLogs[timelineIndex - 1].stageLabel !== stageLabel
                     ? '<div class="pt-4 pb-2 first:pt-0"><h4 class="text-sm font-bold tracking-wide text-emerald-800 dark:text-emerald-300 border-b border-emerald-200 dark:border-emerald-900 pb-2">' + escapeHtml(stageLabel || 'Other updates') + '</h4></div>'
