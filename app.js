@@ -1862,7 +1862,8 @@
                     empty.textContent = 'No accounts found.';
                     list.replaceChildren(empty);
                 } else {
-                    const rows = users.map(user => {
+                    const accountRows = document.createDocumentFragment();
+                    for (const user of users) {
                         const row = document.createElement('div');
                         row.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-[#d9ddcf] bg-[#fffef9] p-3';
 
@@ -1916,9 +1917,9 @@
                             actions.append(statusButton, deleteButton);
                             row.append(actions);
                         }
-                        return row;
-                    });
-                    list.replaceChildren(...rows);
+                        accountRows.append(row);
+                    }
+                    list.replaceChildren(accountRows);
                 }
                 assertFloraAdminContext(adminContext);
                 setFloraAdminStatus(`${users.length} account(s) loaded.`);
