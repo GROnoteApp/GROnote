@@ -167,6 +167,7 @@ const audits = [
   "scripts/feed-reminder-rls-session-guard-audit.mjs",
   "scripts/journal-photo-signed-url-lifecycle-audit.mjs",
   "scripts/journal-photo-cache-prune-single-pass-audit.mjs",
+  "scripts/journal-photo-cache-account-clear-audit.mjs",
   "scripts/garden-backup-export-audit.mjs",
   "scripts/automatic-garden-backup-audit.mjs",
   "scripts/cloud-garden-restore-audit.mjs",
