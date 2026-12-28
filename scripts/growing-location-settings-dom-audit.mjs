@@ -21,7 +21,10 @@ for (const requirement of [
   "postcodeInput.dataset.locationSettingsAction = 'postcode'",
   "lockButton.dataset.locationSettingsAction = 'postcode-lock'",
   "postcodeStatus.textContent = locationCoordinates[location]",
-  "settingsList.replaceChildren(...locationRows)"
+  "settingsList.replaceChildren(locationRows)",
+  "const locationRows = document.createDocumentFragment()",
+  "for (let locationIndex = 0; locationIndex < plantLocations.length; locationIndex++) {",
+  "locationRows.append(row)"
 ]) {
   assert.ok(source.includes(requirement), 'Missing safe growing-location DOM requirement: ' + requirement);
 }
