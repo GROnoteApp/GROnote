@@ -60,33 +60,33 @@
             }).join('');
         }
 
-        function colorDistance(hex1, hex2) {
-            const r1 = parseInt(hex1.substring(1, 3), 16) || 0;
-            const g1 = parseInt(hex1.substring(3, 5), 16) || 0;
-            const b1 = parseInt(hex1.substring(5, 7), 16) || 0;
-
-            const r2 = parseInt(hex2.substring(1, 3), 16) || 0;
-            const g2 = parseInt(hex2.substring(3, 5), 16) || 0;
-            const b2 = parseInt(hex2.substring(5, 7), 16) || 0;
-
-            return Math.sqrt(
-                Math.pow(r1 - r2, 2) +
-                Math.pow(g1 - g2, 2) +
-                Math.pow(b1 - b2, 2)
-            );
-        }
+        // Cache palette RGB channels once; nearest-colour comparisons only need
+        // squared distances, so repeated lookups avoid parsing every palette hex
+        // and avoid a square-root calculation for each candidate.
+        const COLOR_NAME_PALETTE_RGB = COLOR_NAME_PALETTE.map(color => ({
+            name: color.name,
+            r: parseInt(color.hex.substring(1, 3), 16) || 0,
+            g: parseInt(color.hex.substring(3, 5), 16) || 0,
+            b: parseInt(color.hex.substring(5, 7), 16) || 0
+        }));
 
         function getCommonColorName(hex) {
             if (!hex) return "Custom Tag Color";
+            const r = parseInt(hex.substring(1, 3), 16) || 0;
+            const g = parseInt(hex.substring(3, 5), 16) || 0;
+            const b = parseInt(hex.substring(5, 7), 16) || 0;
             let closestName = "Custom Tag Color";
             let minDiff = Infinity;
-            COLOR_NAME_PALETTE.forEach(c => {
-                const diff = colorDistance(hex, c.hex);
+            for (const color of COLOR_NAME_PALETTE_RGB) {
+                const red = r - color.r;
+                const green = g - color.g;
+                const blue = b - color.b;
+                const diff = red * red + green * green + blue * blue;
                 if (diff < minDiff) {
                     minDiff = diff;
-                    closestName = c.name;
+                    closestName = color.name;
                 }
-            });
+            }
             return closestName;
         }
 
