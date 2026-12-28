@@ -4329,7 +4329,8 @@
 
             if (alphabet) {
                 const sortedLetters = [...letters].sort();
-                alphabet.replaceChildren(...['ALL', ...sortedLetters].map(letter => {
+                const alphabetButtons = document.createDocumentFragment();
+                const createAlphabetButton = letter => {
                     const button = document.createElement('button');
                     button.type = 'button';
                     button.dataset.myPlantLibraryLetter = letter;
@@ -4338,7 +4339,12 @@
                         (myPlantLibraryLetterFilter === letter ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300');
                     button.textContent = letter === 'ALL' ? 'All' : letter;
                     return button;
-                }));
+                };
+                alphabetButtons.append(createAlphabetButton('ALL'));
+                for (const letter of sortedLetters) {
+                    alphabetButtons.append(createAlphabetButton(letter));
+                }
+                alphabet.replaceChildren(alphabetButtons);
                 alphabet.classList.toggle('hidden', rows.length === 0);
             }
 

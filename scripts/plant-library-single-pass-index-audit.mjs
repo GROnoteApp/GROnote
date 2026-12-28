@@ -13,7 +13,11 @@ assert.ok(rowPassEnd > rowPass, 'Plant library row indexing pass must close clea
 const indexing = renderer.slice(rowPass, rowPassEnd);
 for (const expected of ['const row = rows[index];','const key = row.name.toLocaleLowerCase();','plantNames.add(key);','const letter = row.name.trim().charAt(0).toLocaleUpperCase();','if (/^[A-Z]$/.test(letter)) letters.add(letter);',"if (selectedLetter !== 'ALL' && letter !== selectedLetter) continue;",'if (!grouped.has(key)) grouped.set(key, { name: row.name, entries: [] });','grouped.get(key).entries.push({ ...row, rowIndex: index });']) assert.ok(indexing.includes(expected), 'Single-pass indexing must preserve: ' + expected);
 assert.ok(renderer.includes('count.textContent = plantNames.size +'), 'Plant counts must use the distinct-name set size.');
-assert.ok(renderer.includes('const sortedLetters = [...letters].sort();') && renderer.includes("...['ALL', ...sortedLetters].map(letter =>"), 'Alphabet buttons must retain sorted letters and the All option.');
+assert.ok(renderer.includes('const sortedLetters = [...letters].sort();') &&
+  renderer.includes("alphabetButtons.append(createAlphabetButton('ALL'));") &&
+  renderer.includes('for (const letter of sortedLetters) {') &&
+  renderer.includes('alphabetButtons.append(createAlphabetButton(letter));'),
+  'Alphabet buttons must retain sorted letters and the All option.');
 assert.ok(renderer.includes('const visibleGroups = [...grouped.values()]') && renderer.includes('.sort((a, b) => a.name.localeCompare(b.name));'), 'Only already-filtered groups must be sorted for rendering.');
 assert.ok(!renderer.includes('.filter(group => myPlantLibraryLetterFilter'), 'Letter filtering must not require a second group traversal.');
 assert.ok(!renderer.includes('rows.map(row => row.name.toLocaleLowerCase())') && !renderer.includes('rows.map(row => row.name.trim().charAt(0).toLocaleUpperCase())'), 'Separate name and alphabet passes must not be recreated.');
