@@ -39,7 +39,7 @@ for (const requirement of [
 ]) {
   assert.ok(source.includes(requirement), 'Missing autocomplete DOM boundary requirement: ' + requirement);
 }
-assert.ok(!source.includes('matches.forEach(varName =>') && !source.includes('matches.forEach(item =>')),
+assert.ok(!source.includes('matches.forEach(varName =>') && !source.includes('matches.forEach(item =>'),
   'Autocomplete suggestion buttons must be appended by direct iteration.');
 assert.ok(source.includes('varieties: [...new Map('),
   'Saved variety values must be normalized and de-duplicated before rendering.');
