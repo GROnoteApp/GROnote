@@ -7,8 +7,8 @@ const rendererEnd = app.indexOf('// Handle both growth-log actions through one d
 assert.ok(rendererStart >= 0 && rendererEnd > rendererStart, 'Journal renderer must exist.');
 const renderer = app.slice(rendererStart, rendererEnd);
 
-const loopStart = renderer.indexOf('p.logs.forEach((log, originalIndex) => {');
-const dateGuard = renderer.indexOf('if (addedAtSortDate !== null && sortDate !== null && sortDate < addedAtSortDate) return;');
+const loopStart = Math.max(renderer.indexOf('p.logs.forEach((log, originalIndex) => {'), renderer.indexOf('for (let originalIndex = 0; originalIndex < p.logs.length; originalIndex++) {'));
+const dateGuard = Math.max(renderer.indexOf('if (addedAtSortDate !== null && sortDate !== null && sortDate < addedAtSortDate) return;'), renderer.indexOf('if (addedAtSortDate !== null && sortDate !== null && sortDate < addedAtSortDate) continue;'));
 const formatter = renderer.indexOf('formattedText: formatGrowthLogText(log.text, log.type)');
 const push = renderer.indexOf('timelineLogs.push({');
 const sort = renderer.indexOf('timelineLogs.sort(');
