@@ -3846,15 +3846,13 @@
                     const name = String(plant.name || '').trim();
                     if (!name) continue;
                     const varieties = [];
-                    const seenVarieties = new Set();
+                    const varietyByKey = new Map();
                     for (const value of (Array.isArray(plant.varieties) ? plant.varieties : [])) {
                         const variety = String(value || '').trim();
                         if (!variety) continue;
-                        const key = variety.toLocaleLowerCase();
-                        if (seenVarieties.has(key)) continue;
-                        seenVarieties.add(key);
-                        varieties.push(variety);
+                        varietyByKey.set(variety.toLocaleLowerCase(), variety);
                     }
+                    for (const variety of varietyByKey.values()) varieties.push(variety);
                     library.push({ name, varieties });
                 }
                 return library;
