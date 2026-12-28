@@ -29,5 +29,8 @@ assert.ok(renderer.includes("button.setAttribute('aria-pressed', String(active))
 assert.ok(!renderer.includes('plantSelect.innerHTML'));
 assert.ok(!renderer.includes('filterSelect.innerHTML'));
 assert.ok(!renderer.includes('locationTabs.innerHTML'));
+assert.ok(!renderer.includes('plantLocations.map(') &&
+  !renderer.includes('availableLocations.map(') &&
+  !renderer.includes('locationItems.map('));
 
 console.log('DOM location selectors and tabs audit passed.');
