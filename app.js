@@ -8976,12 +8976,12 @@
             // Aggregate individual plant watering amounts across the whole garden.
             // Watering-can fill/capacity is deliberately excluded from usage totals.
             journalPlants.forEach(plant => {
+                // Plant quantity is shared by every entry in this journal; resolve it once per plant.
+                const plantCount = Math.max(1, Number(plant.quantity) || 1);
                 (Array.isArray(plant.logs) ? plant.logs : []).forEach(log => {
                     const content = String(log.text || '');
                     const perPlantMatch = content.match(/(?:Watered this plant with|Each plant fed with:)\s*([\d.]+)\s*(Liters|Litres|Gallons|Milliliters|Millilitres|L|gal|ml)\b/i);
                     const perPlantMl = perPlantMatch ? toMl(perPlantMatch[1], perPlantMatch[2]) : 0;
-                    const plantCount = Math.max(1, Number(plant.quantity) || 1);
-
                     // Read the water volume recorded for this log's tank/watering can.
                     // Nutrient entries store tank volume as "Tank fill volume:".
                     const tankFillMatch = content.match(/Tank fill volume:\s*([\d.]+)\s*(Liters|Litres|Gallons|Milliliters|Millilitres|L|gal|ml)\b/i);
