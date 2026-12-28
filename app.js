@@ -9139,7 +9139,9 @@
             }
             journalPreviewUrls.forEach(url => URL.revokeObjectURL(url));
             journalPreviewUrls = [];
-            const previewItems = journalSelectedFiles.map((file, index) => {
+            const previewItems = document.createDocumentFragment();
+            for (let index = 0; index < journalSelectedFiles.length; index++) {
+                const file = journalSelectedFiles[index];
                 const url = URL.createObjectURL(file);
                 journalPreviewUrls.push(url);
 
@@ -9163,9 +9165,9 @@
                 removeIcon.setAttribute('aria-hidden', 'true');
                 removeButton.append(removeIcon);
                 item.append(image, removeButton);
-                return item;
-            });
-            preview.replaceChildren(...previewItems);
+                previewItems.append(item);
+            }
+            preview.replaceChildren(previewItems);
             if (count) count.textContent = journalSelectedFiles.length + ' of 4 photos selected';
         }
 
