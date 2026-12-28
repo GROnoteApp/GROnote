@@ -7354,8 +7354,9 @@
             // Journal logs are stored newest-first. Each matching line is a cumulative
             // snapshot for that container, so keep the first (most recent) snapshot only.
             const restored = new Set();
-            (Array.isArray(plant.logs) ? plant.logs : []).forEach(log => {
-                const re = /Multi-sow container (\d+) \| germinated: (\d+) \| thinned: (\d+)/g;
+            const re = /Multi-sow container (\d+) \| germinated: (\d+) \| thinned: (\d+)/g;
+            for (const log of (Array.isArray(plant.logs) ? plant.logs : [])) {
+                re.lastIndex = 0;
                 let match;
                 while ((match = re.exec(String(log.text || '')))) {
                     const index = Number(match[1]);
@@ -7366,7 +7367,7 @@
                         restored.add(index);
                     }
                 }
-            });
+            }
             return {label, states};
         }
 
