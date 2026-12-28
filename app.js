@@ -4272,13 +4272,23 @@
             if (!list || !count) return;
 
             const rows = getPersonalPlantLibraryRows();
-            const plantNames = [...new Set(rows.map(row => row.name.toLocaleLowerCase()))];
-            count.textContent = plantNames.length + ' ' + (plantNames.length === 1 ? 'plant' : 'plants') +
-                (rows.length !== plantNames.length ? ' · ' + rows.length + ' varieties' : '');
+            const plantNames = new Set();
+            const letters = new Set();
+            const grouped = new Map();
+            rows.forEach((row, index) => {
+                const key = row.name.toLocaleLowerCase();
+                plantNames.add(key);
+                const letter = row.name.trim().charAt(0).toLocaleUpperCase();
+                if (/^[A-Z]$/.test(letter)) letters.add(letter);
+                if (!grouped.has(key)) grouped.set(key, { name: row.name, entries: [] });
+                grouped.get(key).entries.push({ ...row, rowIndex: index });
+            });
+            count.textContent = plantNames.size + ' ' + (plantNames.size === 1 ? 'plant' : 'plants') +
+                (rows.length !== plantNames.size ? ' · ' + rows.length + ' varieties' : '');
 
             if (alphabet) {
-                const letters = [...new Set(rows.map(row => row.name.trim().charAt(0).toLocaleUpperCase()).filter(letter => /^[A-Z]$/.test(letter)))].sort();
-                alphabet.replaceChildren(...['ALL', ...letters].map(letter => {
+                const sortedLetters = [...letters].sort();
+                alphabet.replaceChildren(...['ALL', ...sortedLetters].map(letter => {
                     const button = document.createElement('button');
                     button.type = 'button';
                     button.dataset.myPlantLibraryLetter = letter;
@@ -4304,13 +4314,6 @@
                 list.replaceChildren(empty);
                 return;
             }
-
-            const grouped = new Map();
-            rows.forEach((row, index) => {
-                const key = row.name.toLocaleLowerCase();
-                if (!grouped.has(key)) grouped.set(key, { name: row.name, entries: [] });
-                grouped.get(key).entries.push({ ...row, rowIndex: index });
-            });
 
             const visibleGroups = [...grouped.values()]
                 .filter(group => myPlantLibraryLetterFilter === 'ALL' || group.name.trim().charAt(0).toLocaleUpperCase() === myPlantLibraryLetterFilter)
