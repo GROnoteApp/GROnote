@@ -4282,14 +4282,17 @@
             const plantNames = new Set();
             const letters = new Set();
             const grouped = new Map();
-            rows.forEach((row, index) => {
+            const selectedLetter = myPlantLibraryLetterFilter;
+            for (let index = 0; index < rows.length; index++) {
+                const row = rows[index];
                 const key = row.name.toLocaleLowerCase();
                 plantNames.add(key);
                 const letter = row.name.trim().charAt(0).toLocaleUpperCase();
                 if (/^[A-Z]$/.test(letter)) letters.add(letter);
+                if (selectedLetter !== 'ALL' && letter !== selectedLetter) continue;
                 if (!grouped.has(key)) grouped.set(key, { name: row.name, entries: [] });
                 grouped.get(key).entries.push({ ...row, rowIndex: index });
-            });
+            }
             count.textContent = plantNames.size + ' ' + (plantNames.size === 1 ? 'plant' : 'plants') +
                 (rows.length !== plantNames.size ? ' · ' + rows.length + ' varieties' : '');
 
@@ -4323,7 +4326,6 @@
             }
 
             const visibleGroups = [...grouped.values()]
-                .filter(group => myPlantLibraryLetterFilter === 'ALL' || group.name.trim().charAt(0).toLocaleUpperCase() === myPlantLibraryLetterFilter)
                 .sort((a, b) => a.name.localeCompare(b.name));
 
             if (!visibleGroups.length) {
