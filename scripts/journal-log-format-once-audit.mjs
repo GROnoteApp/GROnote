@@ -26,7 +26,9 @@ assert.ok(formatterStart >= 0 && formatterEnd > formatterStart, 'Growth log form
 const formatter = app.slice(formatterStart, formatterEnd);
 assert.ok(formatter.includes('let formatted = escapeHtml(sourceText)'),
   'User-authored growth log text must remain escaped before trusted formatting markup is added.');
-assert.ok(formatter.includes('NUTRIENT_BRANDS_LIBRARY.forEach'),
-  'Trusted nutrient-brand emphasis must remain available.');
+assert.ok(formatter.includes('NUTRIENT_BRAND_FORMAT_RULES.forEach(rule =>'),
+  'Trusted nutrient-brand emphasis must use the cached formatting rules.');
+assert.ok(!formatter.includes('escapeHtml(item.brand)'),
+  'Static nutrient brand labels must not be escaped again for every journal entry.');
 
 console.log('Growth journal text is formatted once per visible timeline entry.');

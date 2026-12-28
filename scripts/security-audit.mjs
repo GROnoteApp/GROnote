@@ -3907,7 +3907,9 @@ const userContentHtmlRequirements = [
   },
   {
     label: 'escape growth-log user text before adding trusted nutrient-brand formatting markup',
-    check: /function formatGrowthLogText\(text, type\)\s*\{[\s\S]*?let formatted = escapeHtml\(sourceText\);[\s\S]*?formatted = formatted\.split\(escapedBrand \+ ':'\)\.join\('<strong>'/.test(app)
+    check: app.includes('const NUTRIENT_BRAND_FORMAT_RULES = Object.freeze(') &&
+      app.includes('const escapedBrand = escapeHtml(item.brand);') &&
+      /function formatGrowthLogText\(text, type\)\s*\{[\s\S]*?let formatted = escapeHtml\(sourceText\);[\s\S]*?NUTRIENT_BRAND_FORMAT_RULES\.forEach\(rule => \{[\s\S]*?formatted = formatted\.split\(rule\.searchText\)\.join\(rule\.replacement\);/.test(app)
   },
   {
     label: 'escape plant names, varieties, notes, growing medium and setup labels in plant-card HTML',
