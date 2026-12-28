@@ -2821,9 +2821,10 @@
             try {
                 const cache = getJournalPhotoUrlCache();
                 const accountPrefix = [appSettings.supabaseUrl || '', userId, ''].join('|');
-                Object.keys(cache).forEach(key => {
+                for (const key in cache) {
+                    if (!Object.prototype.hasOwnProperty.call(cache, key)) continue;
                     if (key.startsWith(accountPrefix)) delete cache[key];
-                });
+                }
                 localStorage.setItem(JOURNAL_PHOTO_URL_CACHE_KEY, JSON.stringify(cache));
             } catch (_) {
                 // URL caching is an optimisation; storage failures must not block sign-out.

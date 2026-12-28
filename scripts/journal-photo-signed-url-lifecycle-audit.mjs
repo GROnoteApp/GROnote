@@ -40,8 +40,8 @@ assert.ok(storage.includes("if (!cacheIdRetained) keys.push(cacheId);") &&
   storage.includes("for (let index = 0; index < excessKeyCount; index++) {") &&
   storage.includes("delete cache[keys[index]];"),
   "The refreshed key must be included and earliest-expiring entries must be evicted without a slice array.");
-assert.equal((storage.match(/Object\.keys\(cache\)/g) || []).length, 2,
-  "The signed URL cache should use one key snapshot for expiry and capacity pruning, plus the separate account-clear helper.");
+assert.equal((storage.match(/Object\.keys\(cache\)/g) || []).length, 1,
+  "The signed URL cache refresh should use one key snapshot; account clearing iterates own keys directly.");
 assert.ok(!storage.includes("keys.slice(0, keys.length - 500)"),
   "Cache capacity pruning must not allocate a slice array.");
 assert.ok(storage.includes("if (!cache[key] || Number(cache[key].expiresAt) <= now) {") &&
