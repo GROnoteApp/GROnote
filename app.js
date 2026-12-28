@@ -6286,11 +6286,11 @@
 
             // Keep active plants grouped by growing location.
             const groups = new Map();
-            filtered.forEach(p => {
-                const location = (p.location || '').trim() || 'No location assigned';
+            for (const plant of filtered) {
+                const location = (plant.location || '').trim() || 'No location assigned';
                 if (!groups.has(location)) groups.set(location, []);
-                groups.get(location).push(p);
-            });
+                groups.get(location).push(plant);
+            }
             // Use a Set for configured-location membership so ordering extra groups
             // does not repeatedly scan the full saved location list.
             const configuredLocationSet = new Set(plantLocations);
