@@ -4,10 +4,10 @@ import vm from 'node:vm';
 
 const app = readFileSync('app.js', 'utf8');
 const constantsStart = app.indexOf('const JOURNAL_RAINFALL_LOG_TYPES = new Set([');
-const functionStart = app.indexOf('function getJournalCumulativeRainfall(plant)', constantsStart);
-const functionEnd = app.indexOf('function renderJournalLogs(p)', functionStart);
+const functionStart = app.indexOf('function getJournalUsageTotals(plant)', constantsStart);
+const functionEnd = app.indexOf('function formatJournalVolume(ml)', functionStart);
 assert.ok(constantsStart >= 0 && functionStart > constantsStart && functionEnd > functionStart,
-  'Rainfall lookup constants must be declared once before the helper.');
+  'Rainfall lookup constants must be declared once before the combined journal summary helper.');
 const constants = app.slice(constantsStart, functionStart);
 const helper = app.slice(functionStart, functionEnd);
 
@@ -17,10 +17,10 @@ assert.ok(constants.includes('const JOURNAL_RAINFALL_SUMMARY_PATTERN = /Rainfall
   'The weekly rainfall expression must be compiled once outside the helper.');
 assert.ok(helper.includes('JOURNAL_RAINFALL_LOG_TYPES.has(log.type)') &&
   helper.includes('match(JOURNAL_RAINFALL_SUMMARY_PATTERN)'),
-  'The helper must reuse the shared Set and regular expression.');
+  'The combined summary helper must reuse the shared Set and regular expression.');
 assert.ok(!helper.includes("['Weather', 'Rainfall'].includes(log.type)") &&
   !helper.includes('const pattern = /Rainfall for'),
-  'The helper must not recreate lookup arrays or regexes for each journal render.');
+  'The combined summary helper must not recreate lookup arrays or regexes for each journal render.');
 
 const context = {};
 vm.runInNewContext(constants + '\n;globalThis.lookups = { JOURNAL_RAINFALL_LOG_TYPES, JOURNAL_RAINFALL_SUMMARY_PATTERN };', context);
