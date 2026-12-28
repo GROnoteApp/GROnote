@@ -29,8 +29,8 @@ const optimized = vm.runInNewContext(
 function legacy(text,type) {
   let sourceText=String(text||"").replace(/\\n/g,"\n");
   const logType=String(type||"").toLowerCase();
-  if(logType==="water") sourceText=sourceText.split(/\r?\n/).filter(line=>!/^[\\s]*(?:Watering can filled with|Filled tank with)\\s+[\\d.]+\\s+.+?(?:\\s+pure water)?\\.?\\s*$/i.test(line)).join("\n");
-  else if(logType==="feed") sourceText=sourceText.split(/\r?\n/).filter(line=>!/^[\\s]*Tank fill volume:\\s*[\\d.]+\\s+.+?\\.?\\s*$/i.test(line)).join("\n");
+  if(logType==="water") sourceText=sourceText.split(/\r?\n/).filter(line=>!/^\s*(?:Watering can filled with|Filled tank with)\s+[\d.]+\s+.+?(?:\s+pure water)?\.?\s*$/i.test(line)).join("\n");
+  else if(logType==="feed") sourceText=sourceText.split(/\r?\n/).filter(line=>!/^\s*Tank fill volume:\s*[\d.]+\s+.+?\.?\s*$/i.test(line)).join("\n");
   let formatted=escapeHtml(sourceText);
   for(const rule of rules) formatted=formatted.split(rule.searchText).join(rule.replacement);
   return formatted;
