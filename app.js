@@ -4612,12 +4612,13 @@
             if (!Array.isArray(log.photos) || !log.photos.length) return '';
             const safePlantId = escapeHtml(encodeInlineArgument(plantId));
             const safeLogId = escapeHtml(encodeInlineArgument(log.id || originalIndex));
-            const photos = log.photos.map((photo, photoIndex) => {
-                const photoUrl = safeJournalPhotoUrl(photo);
-                if (!photoUrl) return '';
+            const photos = [];
+            for (let photoIndex = 0; photoIndex < log.photos.length; photoIndex++) {
+                const photoUrl = safeJournalPhotoUrl(log.photos[photoIndex]);
+                if (!photoUrl) continue;
                 const safeUrl = escapeHtml(photoUrl);
-                return '<div class="relative"><a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" title="Open journal photo ' + (photoIndex + 1) + '"><img src="' + safeUrl + '" alt="Plant journal photo ' + (photoIndex + 1) + '" loading="lazy" class="w-24 h-24 object-cover rounded-lg border border-slate-200 dark:border-slate-700"></a><button type="button" data-gr-action="remove-journal-log-photo" data-plant-id="' + safePlantId + '" data-log-id="' + safeLogId + '" data-log-index="' + originalIndex + '" data-photo-index="' + photoIndex + '" aria-label="Delete journal photo ' + (photoIndex + 1) + '" title="Delete photo" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-800 text-white text-xs shadow"><i class="fa-solid fa-xmark"></i></button></div>';
-            }).filter(Boolean);
+                photos.push('<div class="relative"><a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" title="Open journal photo ' + (photoIndex + 1) + '"><img src="' + safeUrl + '" alt="Plant journal photo ' + (photoIndex + 1) + '" loading="lazy" class="w-24 h-24 object-cover rounded-lg border border-slate-200 dark:border-slate-700"></a><button type="button" data-gr-action="remove-journal-log-photo" data-plant-id="' + safePlantId + '" data-log-id="' + safeLogId + '" data-log-index="' + originalIndex + '" data-photo-index="' + photoIndex + '" aria-label="Delete journal photo ' + (photoIndex + 1) + '" title="Delete photo" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-800 text-white text-xs shadow"><i class="fa-solid fa-xmark"></i></button></div>');
+            }
             return photos.length ? '<div class="flex flex-wrap gap-2 pt-2">' + photos.join('') + '</div>' : '';
         }
 
