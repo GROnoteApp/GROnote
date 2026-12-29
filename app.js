@@ -8359,15 +8359,35 @@
 
             // Merge selected products into this brand. Existing products from other brands
             // and unselected products from this brand remain intact; matching products update.
-            selectedProducts.forEach(item => {
+            // Build each brand's product-name index once, preserving the first matching
+            // entry just as findIndex did, then reuse it for every selected product.
+            const productIndexesByBrand = new Map();
+            for (const item of selectedProducts) {
                 const selectedBrandName = item.brand.brand;
-                const existingProducts = savedBrands.get(selectedBrandName) || [];
+                let existingProducts = savedBrands.get(selectedBrandName);
+                if (!existingProducts) {
+                    existingProducts = [];
+                    savedBrands.set(selectedBrandName, existingProducts);
+                }
+                let productIndexes = productIndexesByBrand.get(selectedBrandName);
+                if (!productIndexes) {
+                    productIndexes = new Map();
+                    for (let index = 0; index < existingProducts.length; index++) {
+                        const match = existingProducts[index].match(/^(.*?)\s*\((.*?)\)\s*$/);
+                        const productName = match ? match[1].trim().toLowerCase() : '';
+                        if (productName && !productIndexes.has(productName)) productIndexes.set(productName, index);
+                    }
+                    productIndexesByBrand.set(selectedBrandName, productIndexes);
+                }
+                const productName = item.product.name.toLowerCase();
                 const productLine = item.product.name + ' (' + item.amount + ')';
-                const index = existingProducts.findIndex(line => line.match(/^(.*?)\s*\((.*?)\)\s*$/)?.[1].trim().toLowerCase() === item.product.name.toLowerCase());
-                if (index >= 0) existingProducts[index] = productLine;
-                else existingProducts.push(productLine);
-                savedBrands.set(selectedBrandName, existingProducts);
-            });
+                const index = productIndexes.get(productName);
+                if (index !== undefined) existingProducts[index] = productLine;
+                else {
+                    productIndexes.set(productName, existingProducts.length);
+                    existingProducts.push(productLine);
+                }
+            }
 
             const wateringCanSummary = getWateringCanSummary();
             if (wateringCanSummary === null) return;
