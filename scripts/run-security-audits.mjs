@@ -141,6 +141,7 @@ const audits = [
   "scripts/journal-fed-line-prune-single-pass-audit.mjs",
   "scripts/nutrient-restore-line-header-single-pass-audit.mjs",
   "scripts/nutrient-selection-parse-lines-single-pass-audit.mjs",
+  "scripts/nutrient-merge-product-index-audit.mjs",
   "scripts/personal-plant-library-dom-render-audit.mjs",
   "scripts/personal-plant-library-migration-set-audit.mjs",
   "scripts/journal-photo-preview-dom-audit.mjs",
