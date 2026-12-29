@@ -8330,13 +8330,15 @@
 
             const logTextarea = document.getElementById('log-text');
             const currentText = logTextarea.value.split(String.fromCharCode(92) + 'n').join('\n').trim();
-            const lines = currentText.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
             const savedBrands = new Map();
             const otherLines = [];
             let activeBrand = null;
 
-            // Read and retain every existing brand/product block instead of replacing it.
-            for (const line of lines) {
+            // Normalize and parse each existing line directly, avoiding temporary
+            // map/filter arrays before rebuilding the nutrient blocks.
+            for (const rawLine of currentText.split(/\r?\n/)) {
+                const line = rawLine.trim();
+                if (!line) continue;
                 if (/^Watering Can:\s*/i.test(line) || /^(?:Mixed with:|Fed with:)$/i.test(line)) continue;
                 const brandHeader = line.match(/^(.*?):\s*$/);
                 const matchedBrand = brandHeader

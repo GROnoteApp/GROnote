@@ -22,9 +22,16 @@ assert.ok(sync.includes('for (const line of lines) {') &&
   'Nutrient block synchronization must use direct iteration and preserve skipped header lines.');
 
 const apply = section('function applyNutrientSelection()', 'async function unassignJournalPlantTag()');
-assert.ok(apply.includes('for (const line of lines) {') &&
-  apply.includes('const matchedBrand = brandHeader') && !apply.includes('lines.forEach('),
-  'Applying nutrient selections must iterate directly and resolve each brand once.');
+const parserStart = apply.indexOf('const currentText = logTextarea.value');
+const parserEnd = apply.indexOf('// Merge selected products into this brand.', parserStart);
+assert.ok(parserStart >= 0 && parserEnd > parserStart, 'Nutrient selection parser boundary must exist.');
+const parser = apply.slice(parserStart, parserEnd);
+assert.ok(parser.includes('for (const rawLine of currentText.split(/\\r?\\n/)) {') &&
+  parser.includes('const line = rawLine.trim();') &&
+  parser.includes('const matchedBrand = brandHeader') &&
+  !parser.includes('.map(line => line.trim())') &&
+  !parser.includes('.filter(Boolean)') && !parser.includes('lines.forEach('),
+  'Applying nutrient selections must normalize and parse raw lines directly and resolve each brand once.');
 
 const edit = section('function editJournalLog(', 'async function deleteJournalLog(');
 assert.ok(edit.includes('for (let index = feedHeaderIndex + 1; index < feedLines.length; index++) {') &&
