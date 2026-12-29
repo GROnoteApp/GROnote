@@ -11,13 +11,9 @@ assert.ok(block.includes("for (const row of locationRows) {") &&
   block.includes("for (const name of names) {") &&
   block.includes("outdoorLocationCount++;"),
   "Eligible outdoor locations must be counted with nested direct loops.");
-assert.ok(block.includes('typeof name !== "string"') &&
-  block.includes("name.length === 0") &&
-  block.includes("name.length > MAX_LOCATION_NAME_LENGTH") &&
-  block.includes('types[name] !== "outdoor"') &&
-  block.includes('typeof coords[name]?.latitude !== "number"') &&
-  block.includes('typeof coords[name]?.longitude !== "number"'),
-  "The count must preserve strict name, outdoor-type and numeric-coordinate validation.");
+assert.ok(block.includes("isValidOutdoorLocationName(name, types, coords)") &&
+  block.includes("outdoorLocationCount++;"),
+  "The global count must use the shared strict outdoor-location validator.");
 assert.ok(!block.includes("locationRows.reduce(") && !block.includes("names.filter("),
   "The global location count must not allocate a filtered array or use a reduction callback.");
 
