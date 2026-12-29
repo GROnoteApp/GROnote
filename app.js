@@ -6201,9 +6201,16 @@
                 filtered.push(p);
                 const reminderLog = getEarliestFeedReminderLog(p);
                 if (!reminderLog) continue;
-                const reminderParts = String(reminderLog.feedReminderDate).split('-').map(Number);
-                const reminderDate = reminderParts.length === 3 && reminderParts.every(Number.isFinite)
-                    ? new Date(reminderParts[0], reminderParts[1] - 1, reminderParts[2])
+                const reminderParts = String(reminderLog.feedReminderDate).split('-');
+                const reminderYear = Number(reminderParts[0]);
+                const reminderMonth = Number(reminderParts[1]);
+                const reminderDayOfMonth = Number(reminderParts[2]);
+                const hasCalendarDateParts = reminderParts.length === 3 &&
+                    Number.isFinite(reminderYear) &&
+                    Number.isFinite(reminderMonth) &&
+                    Number.isFinite(reminderDayOfMonth);
+                const reminderDate = hasCalendarDateParts
+                    ? new Date(reminderYear, reminderMonth - 1, reminderDayOfMonth)
                     : new Date(reminderLog.feedReminderDate);
                 if (Number.isNaN(reminderDate.getTime())) continue;
                 const reminderDay = new Date(reminderDate);
