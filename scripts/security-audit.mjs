@@ -2012,15 +2012,17 @@ const nutrientRestore = nutrientRestoreStart >= 0 && nutrientRestoreEnd > nutrie
   ? app.slice(nutrientRestoreStart, nutrientRestoreEnd)
   : '';
 if (!nutrientRestore.includes('const productCheckboxes = new Map();') ||
-    !nutrientRestore.includes('const productIndexes = new Map();') ||
+    !nutrientRestore.includes('const index = Number(checkbox.dataset.productIndex);') ||
+    !nutrientRestore.includes('const product = Number.isInteger(index) ? brandObj.products[index] : null;') ||
     !nutrientRestore.includes('productCheckboxes.set(productKey, checkbox)') ||
-    !nutrientRestore.includes('productIndexes.set(productKey, index)') ||
     !nutrientRestore.includes('productCheckboxes.get(productKey)') ||
-    !nutrientRestore.includes('productIndexes.get(productKey)') ||
+    !nutrientRestore.includes('const productIndex = Number(checkbox.dataset.productIndex);') ||
     !nutrientRestore.includes('for (const saved of savedProducts)') ||
-    nutrientRestore.includes('Array.from(productList.querySelectorAll') ||
-    nutrientRestore.includes('brandObj.products.findIndex(')) {
-  failures.push('Nutrient restoration must reuse one-time product and checkbox indexes instead of repeated DOM and catalogue scans.');
+    nutrientRestore.includes('const productIndexes = new Map();') ||
+    nutrientRestore.includes('brandObj.products.findIndex(') ||
+    nutrientRestore.includes('Array.from(productList.querySelectorAll')) ||
+    nutrientRestore.includes('for (let index = 0; index < brandObj.products.length; index++)')) {
+  failures.push('Nutrient restoration must reuse the rendered checkbox product indexes instead of rebuilding a catalogue index or rescanning the DOM.');
 }
 report('Nutrient restoration lookup reuse checks', 1);
 
