@@ -154,6 +154,7 @@ const audits = [
   "scripts/weekly-outdoor-weather-data-boundary-audit.mjs",
   "scripts/weekly-weather-processing-boundary-audit.mjs",
   "scripts/weekly-weather-location-count-direct-loop-audit.mjs",
+  "scripts/weekly-weather-direct-location-validation-audit.mjs",
   "scripts/weekly-weather-plant-location-index-audit.mjs",
   "scripts/picker-handler-audit.mjs",
   "scripts/response-headers-audit.mjs",
