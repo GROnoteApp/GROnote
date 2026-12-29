@@ -6503,13 +6503,6 @@
                     savedInsideOptions[location] = selectedLocationEquipment;
                     insideOptionsNeedSave = true;
                 }
-                // Calculate the displayed plant quantity once per location group.
-                let plantCount = 0;
-                for (const plant of cards) {
-                    if (plant.quantityType === 'plants') {
-                        plantCount += Math.max(0, Number(plant.quantity) || 0);
-                    }
-                }
                 // Put shorter labels first so more pills can share each mobile row.
                 selectedEquipmentLabels.sort((a, b) => String(a).trim().length - String(b).trim().length);
                 let equipmentPillsMarkup = '<span class="text-xs" style="color:#718071;">None selected</span>';
@@ -6519,8 +6512,14 @@
                         equipmentPillsMarkup += '<span class="rounded-full px-2.5 py-1" style="background:#e4eadf;color:#31583b;border:1px solid #cbd8c4;">' + escapeHtml(item) + '</span>';
                     }
                 }
+                // Count displayed plants and render their cards together, avoiding
+                // a second traversal of the same location group.
+                let plantCount = 0;
                 let cardsMarkup = '';
                 for (const plant of cards) {
+                    if (plant.quantityType === 'plants') {
+                        plantCount += Math.max(0, Number(plant.quantity) || 0);
+                    }
                     cardsMarkup += cardMarkup(plant, location, !activeGrid);
                 }
                 locationMarkup += `
