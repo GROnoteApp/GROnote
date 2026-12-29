@@ -22,7 +22,7 @@ assert.ok(sampling.includes("temperatures[index]") && sampling.includes("humidit
 assert.ok(sampling.includes("timestamp <= weatherSampleNow"),
   "The current-time boundary must be captured once for the sample pass.");
 
-const plantStart = weather.indexOf("for (const plant of outdoorPlants)");
+const plantStart = weather.indexOf("const existingWeatherLogIds = new Map();");
 const plantEnd = weather.indexOf("saveLocalPlantsForCurrentUser(plants);", plantStart);
 assert.ok(plantStart >= 0 && plantEnd > plantStart, "Outdoor plant journal preparation must exist.");
 const plantPass = weather.slice(plantStart, plantEnd);
