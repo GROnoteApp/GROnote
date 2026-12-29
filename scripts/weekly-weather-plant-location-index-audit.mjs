@@ -4,14 +4,15 @@ import { readFileSync } from "node:fs";
 const source = readFileSync("supabase/functions/weekly-outdoor-weather/index.ts", "utf8");
 const plantLoad = source.indexOf("if (plantsExceededLimit) continue;");
 const indexStart = source.indexOf("const plantsByLocation = new Map<string, any[]>();", plantLoad);
-const locationLoop = source.indexOf("for (const location of outdoorNames) {", indexStart);
-const lookup = source.indexOf("const matchingPlants = plantsByLocation.get(location);", locationLoop);
+const locationLoop = source.indexOf("for (const location of names) {", indexStart);
+const locationValidation = source.indexOf("if (!isValidOutdoorLocationName(location, types, coords)) continue;", locationLoop);
+const lookup = source.indexOf("const matchingPlants = plantsByLocation.get(location);", locationValidation);
 const recordStart = source.indexOf("const records: any[] = [];", lookup);
 const recordLoop = source.indexOf("for (const plant of matchingPlants) {", recordStart);
 const upsert = source.indexOf('.upsert(records, { onConflict: "id" })', recordLoop);
 
 assert.ok(plantLoad >= 0 && indexStart > plantLoad && locationLoop > indexStart &&
-  lookup > locationLoop && recordStart > lookup && recordLoop > recordStart && upsert > recordLoop,
+  locationValidation > locationLoop && lookup > locationValidation && recordStart > lookup && recordLoop > recordStart && upsert > recordLoop,
   "Each user's plants must be indexed before location processing and journal records must be built directly.");
 const indexBlock = source.slice(indexStart, locationLoop);
 assert.ok(indexBlock.includes("for (const plant of userPlants) {") &&
@@ -20,6 +21,8 @@ assert.ok(indexBlock.includes("for (const plant of userPlants) {") &&
   indexBlock.includes("plantsByLocation.set(plantLocation, locationPlants)") &&
   indexBlock.includes("locationPlants.push(plant);"),
   "The location index must preserve trimmed location keys and original plant order.");
+assert.ok(source.slice(locationLoop, lookup).includes("isValidOutdoorLocationName(location, types, coords)"),
+  "The original location list must be revalidated before its indexed plant lookup.");
 assert.ok(!source.slice(locationLoop, recordStart).includes("userPlants.filter("),
   "Outdoor locations must not rescan the complete user plant list.");
 const recordsBlock = source.slice(recordStart, upsert);
