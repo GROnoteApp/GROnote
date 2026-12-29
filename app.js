@@ -3309,8 +3309,17 @@
                     // Journal rows and signed photo URLs are optional enrichment and must
                     // never hold the entire plant library behind a second query or storage request.
                     const localPlants = readOwnedCache();
-                    const localPlantsById = new Map(localPlants.map(plant => [String(plant.id), plant]));
-                    const deletedPlantIds = new Set((pending.userId === requestedUserId && Array.isArray(pending.deletedPlantIds) ? pending.deletedPlantIds : []).map(String));
+                    const localPlantsById = new Map();
+                    for (const plant of localPlants) {
+                        localPlantsById.set(String(plant.id), plant);
+                    }
+                    const deletedPlantIds = new Set();
+                    const pendingDeletedPlantIds = pending.userId === requestedUserId && Array.isArray(pending.deletedPlantIds)
+                        ? pending.deletedPlantIds
+                        : [];
+                    for (const plantId of pendingDeletedPlantIds) {
+                        deletedPlantIds.add(String(plantId));
+                    }
                     const loadedPlants = [];
                     const cloudPlantIds = new Set();
                     for (const p of dbPlants || []) {
