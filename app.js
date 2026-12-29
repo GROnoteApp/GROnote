@@ -7420,9 +7420,12 @@
 
                 // Also record the medium chosen during plant creation as a separate journal entry.
                 const initialMedium = String(plantData.medium || '').trim();
-                const initialSetup = (Array.isArray(plantData.setup) ? plantData.setup : (plantData.setup ? [plantData.setup] : [])).map(value => String(value).trim()).filter(Boolean).join(', ');
+                const initialSetupValues = (Array.isArray(plantData.setup) ? plantData.setup : (plantData.setup ? [plantData.setup] : []))
+                    .map(value => String(value).trim())
+                    .filter(Boolean);
+                const initialSetup = initialSetupValues.join(', ');
                 if (initialMedium || initialSetup) {
-                    const initialHeatedTemperature = initialSetup.split(',').map(value => value.trim()).includes('Heated propagator')
+                    const initialHeatedTemperature = initialSetupValues.includes('Heated propagator')
                         ? plantData.heatedPropagatorTemperatureC
                         : null;
                     initialMediumLog = {
