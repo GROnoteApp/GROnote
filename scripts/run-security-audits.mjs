@@ -137,6 +137,7 @@ const audits = [
   "scripts/compost-reminders-direct-collection-audit.mjs",
   "scripts/location-group-count-and-card-render-single-pass-audit.mjs",
   "scripts/journal-log-edit-unique-match-single-pass-audit.mjs",
+  "scripts/journal-volume-detail-line-single-pass-audit.mjs",
   "scripts/personal-plant-library-dom-render-audit.mjs",
   "scripts/personal-plant-library-migration-set-audit.mjs",
   "scripts/journal-photo-preview-dom-audit.mjs",
