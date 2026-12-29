@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const app = readFileSync('app.js', 'utf8');
 const start = app.indexOf('function downloadPlantJournalPDF(plantId)');
-const end = app.indexOf('\\n        function', start + 1);
+const end = app.indexOf('\n        function', start + 1);
 assert.ok(start >= 0 && end > start, 'Plant journal PDF generator must exist.');
 const pdf = app.slice(start, end);
 
