@@ -11,8 +11,8 @@ assert.notEqual(end, -1, "Plant creation setup preparation must remain within th
 const block = source.slice(start, end);
 assert.match(
   block,
-  /const initialSetupValues = \(Array\.isArray\(plantData\.setup\)[\s\S]*?\)\s*\.map\(value => String\(value\)\.trim\(\)\)\s*\.filter\(Boolean\);/,
-  "Setup options must be normalized once into a reusable array."
+  /const setupInput = Array\.isArray\(plantData\.setup\)[\s\S]*?const initialSetupValues = \[\];[\s\S]*?for \(const value of setupInput\)/,
+  "Setup options must be normalized in one direct pass into a reusable array."
 );
 assert.match(
   block,
@@ -21,8 +21,8 @@ assert.match(
 );
 assert.match(
   block,
-  /initialSetupValues\.includes\('Heated propagator'\)/,
-  "Heated propagator detection must use direct array membership."
+  /if \(normalizedValue === 'Heated propagator'\) hasHeatedPropagator = true;[\s\S]*?const initialHeatedTemperature = hasHeatedPropagator/,
+  "Heated propagator detection must occur during normalization and control temperature retention."
 );
 assert.doesNotMatch(
   block,
