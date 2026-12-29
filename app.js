@@ -8211,15 +8211,11 @@
             const productCheckboxes = new Map();
             for (const checkbox of productList.querySelectorAll('input[name="nutrient-product-check"]')) {
                 const productKey = checkbox.value.trim().toLowerCase();
+                const index = Number(checkbox.dataset.productIndex);
+                const product = Number.isInteger(index) ? brandObj.products[index] : null;
+                if (!product || product.name.trim().toLowerCase() !== productKey) continue;
                 if (!productCheckboxes.has(productKey)) productCheckboxes.set(productKey, checkbox);
-            }
-            const productIndexes = new Map();
-            for (let index = 0; index < brandObj.products.length; index++) {
-                const product = brandObj.products[index];
-                const productKey = product.name.trim().toLowerCase();
-                if (!productIndexes.has(productKey)) productIndexes.set(productKey, index);
-                const checkbox = productCheckboxes.get(productKey);
-                if (checkbox) checkbox.checked = false;
+                checkbox.checked = false;
                 const amountInput = document.getElementById('dose-val-' + index);
                 if (amountInput) amountInput.value = '';
                 const unit = document.getElementById('dose-unit-' + index);
@@ -8228,10 +8224,12 @@
 
             for (const saved of savedProducts) {
                 const productKey = saved.name.toLowerCase();
-                const productIndex = productIndexes.get(productKey);
-                if (productIndex === undefined) continue;
                 const checkbox = productCheckboxes.get(productKey);
-                if (checkbox) checkbox.checked = true;
+                if (!checkbox) continue;
+                const productIndex = Number(checkbox.dataset.productIndex);
+                const product = Number.isInteger(productIndex) ? brandObj.products[productIndex] : null;
+                if (!product || product.name.trim().toLowerCase() !== productKey) continue;
+                checkbox.checked = true;
                 const dosage = saved.dosage.match(/^([0-9]*\.?[0-9]+)\s*(ml\s*\/\s*L|ml|tsp)$/i);
                 if (dosage) {
                     const amountInput = document.getElementById('dose-val-' + productIndex);
