@@ -39,6 +39,6 @@ for (const fixture of fixtures) {
     selected = entry;
   }
   assert.equal(count, fixture.count);
-  assert.equal(selected?.id ?? null, fixture.selected || null);
+  assert.equal(selected?.id ?? null, fixture.selected);
 }
 console.log("Journal log edits identify exactly one matching entry in a direct pass.");
