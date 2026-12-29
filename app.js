@@ -8173,8 +8173,16 @@
             if (!textarea || !productList || !brandObj) return;
 
             const normalizedText = textarea.value.split(String.fromCharCode(92) + 'n').join('\n');
-            const lines = normalizedText.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-            const feedHeaderIndex = lines.findIndex(line => /^(?:Mixed with:|Fed with:)$/i.test(line));
+            const lines = [];
+            let feedHeaderIndex = -1;
+            for (const rawLine of normalizedText.split(/\r?\n/)) {
+                const line = rawLine.trim();
+                if (!line) continue;
+                if (feedHeaderIndex < 0 && /^(?:Mixed with:|Fed with:)$/i.test(line)) {
+                    feedHeaderIndex = lines.length;
+                }
+                lines.push(line);
+            }
             if (feedHeaderIndex < 0) return;
 
             let activeBrand = null;
