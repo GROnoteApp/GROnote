@@ -5,7 +5,7 @@ const app = readFileSync("app.js", "utf8");
 const start = app.indexOf("if (editId) {", app.indexOf("enteringCuttingOutcome"));
 const end = app.indexOf("existingLog.date = date;", start);
 assert.ok(start >= 0 && end > start, "Journal log edit lookup must exist.");
-const block = app.slice(start, end);
+const block = app.slice(start, end + "existingLog.date = date;".length);
 
 for (const expected of [
   "let existingLog = null;",
