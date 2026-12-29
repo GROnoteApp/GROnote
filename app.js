@@ -8985,10 +8985,18 @@
                 const src = String(value || '');
                 return /^(https?:\/\/|data:image\/)/i.test(src) ? esc(src) : '';
             };
-            const setup = (Array.isArray(plant.setup) ? plant.setup : (plant.setup ? [plant.setup] : [])).filter(Boolean).map(String);
+            const setup = [];
+            const rawSetup = Array.isArray(plant.setup) ? plant.setup : (plant.setup ? [plant.setup] : []);
+            let heatedPropagatorIndex = -1;
+            for (const value of rawSetup) {
+                if (!value) continue;
+                const option = String(value);
+                if (option === 'Heated propagator') heatedPropagatorIndex = setup.length;
+                setup.push(option);
+            }
             const heatedTemperature = Number(plant.heatedPropagatorTemperatureC);
-            if (setup.includes('Heated propagator') && plant.heatedPropagatorTemperatureC !== null && plant.heatedPropagatorTemperatureC !== undefined && plant.heatedPropagatorTemperatureC !== '' && Number.isFinite(heatedTemperature)) {
-                setup[setup.indexOf('Heated propagator')] += ' (' + esc(heatedTemperature) + ' °C)';
+            if (heatedPropagatorIndex !== -1 && plant.heatedPropagatorTemperatureC !== null && plant.heatedPropagatorTemperatureC !== undefined && plant.heatedPropagatorTemperatureC !== '' && Number.isFinite(heatedTemperature)) {
+                setup[heatedPropagatorIndex] += ' (' + esc(heatedTemperature) + ' °C)';
             }
             const type = plant.quantityType || 'plants';
             const quantity = Math.max(0, Number(plant.quantity) || 0);
