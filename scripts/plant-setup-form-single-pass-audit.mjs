@@ -19,7 +19,7 @@ for (const expected of [
 ]) {
   assert.ok(block.includes(expected), "Missing single-pass plant setup form requirement: " + expected);
 }
-assert.equal((block.match(/querySelectorAll\('#plant-setup-options input\[name=\"plant-setup-option\"\]:checked'\)/g) || []).length, 0,
+assert.equal((block.match(/querySelectorAll\('#plant-setup-options input\[name=\"plant-setup-option\"\]:checked'\)/g) || []).length, 1,
   "The plant data block must query setup checkboxes exactly once.");
 assert.ok(!block.includes("Array.from(selectedSetupInputs)") && !block.includes("selectedSetupInputs).some("),
   "Setup options and heated-propagator state must be derived in the same direct iteration.");
