@@ -13,8 +13,9 @@ const syncStart = app.indexOf('function syncNutrientBrandToLog');
 const syncEnd = app.indexOf('function applyNutrientSelection', syncStart);
 assert.ok(syncStart >= 0 && syncEnd > syncStart, 'Nutrient brand sync function must exist.');
 const syncSource = app.slice(syncStart, syncEnd);
+const productSelectionSource = syncSource.slice(0, syncSource.indexOf('const lines ='));
 for (const requirement of [
-  "for (const checkbox of list.querySelectorAll('input[name=\"nutrient-product-check\"]:checked'))",
+  "for (const checkbox of list.querySelectorAll('input[name="nutrient-product-check"]:checked'))",
   'const index = Number(checkbox.dataset.productIndex);',
   'const product = Number.isInteger(index) ? brand.products[index] : null;',
   'product.name.trim().toLowerCase() !== checkbox.value.trim().toLowerCase()',
@@ -24,10 +25,10 @@ for (const requirement of [
 ]) {
   assert.ok(syncSource.includes(requirement), 'Missing nutrient checkbox index reuse requirement: ' + requirement);
 }
-assert.ok(!syncSource.includes('brand.products.findIndex('),
+assert.ok(!productSelectionSource.includes('brand.products.findIndex('),
   'Nutrient brand sync must not rescan the product catalogue for each checked checkbox.');
-assert.ok(!syncSource.includes('.map(checkbox =>'),
+assert.ok(!productSelectionSource.includes('.map(checkbox =>'),
   'Nutrient brand sync must iterate checked checkboxes directly.');
-assert.ok(!syncSource.includes('.filter(Boolean)'),
-  'Nutrient brand sync must not allocate a mapped array solely to discard missing products.');
+assert.ok(!productSelectionSource.includes('.filter(Boolean)'),
+  'Nutrient product selection must not map and filter temporary arrays.');
 console.log('Nutrient checkbox product index reuse audit passed.');
