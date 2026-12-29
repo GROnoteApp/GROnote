@@ -6,8 +6,13 @@ const start = app.indexOf('async function handlePlantSubmit(e) {');
 const end = app.indexOf('let initialMediumLog = null;', start);
 assert.ok(start >= 0 && end > start, 'Plant submit handler must exist.');
 const handler = app.slice(start, end);
-assert.ok(handler.includes("const existingPlant = editId ? plants.find(p => String(p.id) === String(editId)) : null;"),
-  'The edited plant record must be resolved once using the existing string-safe ID comparison.');
+assert.ok(handler.includes("const existingPlantIndex = editId ? plants.findIndex(p => String(p.id) === String(editId)) : -1;") &&
+  handler.includes('const existingPlant = existingPlantIndex >= 0 ? plants[existingPlantIndex] : null;'),
+  'The edited plant record and its array position must be resolved together using the string-safe ID comparison.');
+assert.ok(handler.includes('const idx = existingPlantIndex;') &&
+  !handler.includes('plants.find(p => String(p.id) === String(editId))') &&
+  !handler.includes('plants.findIndex(p => p.id === editId)'),
+  'Saving the edited plant must reuse its initial index rather than scan the plant collection again.');
 assert.ok(handler.includes('nfcTagLinked: editId ? !!existingPlant?.nfcTagLinked : !!pendingNfcId,'),
   'The existing NFC link state must be reused when editing.');
 assert.ok(handler.includes("customIconPath: editId ? (existingPlant?.customIconPath || '') : '',") &&
