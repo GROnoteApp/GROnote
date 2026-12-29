@@ -6722,14 +6722,22 @@
                         'Temperature high ' + highestTemperature.toFixed(1) + ' °C, low ' + lowestTemperature.toFixed(1) + ' °C. ' +
                         'Humidity high ' + Math.round(highestHumidity) + '%, low ' + Math.round(lowestHumidity) + '%.';
                     const createdAt = new Date().toISOString().slice(0, 10);
-                    const newLogs = [];
+                    const existingWeatherLogIds = new Map();
                     for (const plant of outdoorPlants) {
                         if (!Array.isArray(plant.logs)) plant.logs = [];
+                        const plantLogIds = new Set();
+                        for (const log of plant.logs) plantLogIds.add(log.id);
+                        existingWeatherLogIds.set(plant, plantLogIds);
+                    }
+                    const newLogs = [];
+                    for (const plant of outdoorPlants) {
                         const locationKey = (plant.location || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
                         const logId = 'weather-week-' + weekKey + '-' + locationKey + '-' + plant.id;
-                        if (plant.logs.some(log => log.id === logId)) continue;
+                        const plantLogIds = existingWeatherLogIds.get(plant);
+                        if (plantLogIds.has(logId)) continue;
                         const log = { id: logId, date: createdAt, type: 'Weekly Weather Summary', text: summary };
                         plant.logs.unshift(log);
+                        plantLogIds.add(logId);
                         newLogs.push({ plantId: plant.id, log });
                     }
                     saveLocalPlantsForCurrentUser(plants);
