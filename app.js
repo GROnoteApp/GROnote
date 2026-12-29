@@ -5914,19 +5914,24 @@
         function showOverdueFeedReminderPopup() {
             const today = new Date();
             today.setHours(0, 0, 0, 0);
-            const overduePlants = plants.flatMap(plant => {
-                if (plant.archivedAt) return [];
+            const overduePlants = [];
+            for (const plant of plants) {
+                if (plant.archivedAt) continue;
                 const reminderLog = getEarliestFeedReminderLog(plant);
-                if (!reminderLog) return [];
+                if (!reminderLog) continue;
                 const parts = String(reminderLog.feedReminderDate).split('-').map(Number);
                 const reminderDate = parts.length === 3 && parts.every(Number.isFinite)
                     ? new Date(parts[0], parts[1] - 1, parts[2])
                     : new Date(reminderLog.feedReminderDate);
-                if (Number.isNaN(reminderDate.getTime())) return [];
+                if (Number.isNaN(reminderDate.getTime())) continue;
                 reminderDate.setHours(0, 0, 0, 0);
-                if (reminderDate.getTime() >= today.getTime()) return [];
-                return [{ id: plant.id, name: plant.name, date: GRO_SHORT_DATE_FORMATTER.format(reminderDate) }];
-            });
+                if (reminderDate.getTime() >= today.getTime()) continue;
+                overduePlants.push({
+                    id: plant.id,
+                    name: plant.name,
+                    date: GRO_SHORT_DATE_FORMATTER.format(reminderDate)
+                });
+            }
             if (!overduePlants.length || document.getElementById('overdue-feed-reminder-modal')) return;
 
             const modal = document.createElement('div');
