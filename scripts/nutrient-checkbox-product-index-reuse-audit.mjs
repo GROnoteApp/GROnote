@@ -15,7 +15,7 @@ assert.ok(syncStart >= 0 && syncEnd > syncStart, 'Nutrient brand sync function m
 const syncSource = app.slice(syncStart, syncEnd);
 const productSelectionSource = syncSource.slice(0, syncSource.indexOf('const lines ='));
 for (const requirement of [
-  "for (const checkbox of list.querySelectorAll('input[name="nutrient-product-check"]:checked'))",
+  `for (const checkbox of list.querySelectorAll('input[name="nutrient-product-check"]:checked'))`,
   'const index = Number(checkbox.dataset.productIndex);',
   'const product = Number.isInteger(index) ? brand.products[index] : null;',
   'product.name.trim().toLowerCase() !== checkbox.value.trim().toLowerCase()',
