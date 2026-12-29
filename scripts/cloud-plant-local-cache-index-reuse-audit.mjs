@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const app = readFileSync('app.js', 'utf8');
-const start = app.indexOf('const localPlantsById = new Map(localPlants.map(plant => [String(plant.id), plant]));');
+const start = app.indexOf('const localPlantsById = new Map();');
 const loadedStart = app.indexOf('const loadedPlants = [];', start);
 const loadedEnd = app.indexOf('if (!currentUser || currentUser.id !== requestedUserId) return;', loadedStart);
 assert.ok(start >= 0 && loadedStart > start && loadedEnd > loadedStart,
