@@ -57,7 +57,7 @@ const photoEnd = app.indexOf('function toggleJournalLocationMenu()', photoStart)
 assert.ok(photoStart >= 0 && photoEnd > photoStart, 'Growth log photo renderer must exist.');
 const photoRenderer = app.slice(photoStart, photoEnd);
 for (const requirement of [
-  'safeJournalPhotoUrl(photo)',
+  'safeJournalPhotoUrl(log.photos[photoIndex])',
   'escapeHtml(photoUrl)',
   'escapeHtml(encodeInlineArgument(plantId))',
   'escapeHtml(encodeInlineArgument(log.id || originalIndex))',
