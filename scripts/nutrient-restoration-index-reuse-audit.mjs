@@ -6,24 +6,42 @@ const start = app.indexOf('function restoreNutrientsForSelectedBrand');
 const end = app.indexOf('function resizeJournalLogTextarea', start);
 assert.ok(start >= 0 && end > start, 'Nutrient restoration function must exist.');
 const source = app.slice(start, end);
+const indexPreparationStart = source.indexOf('const productCheckboxes = new Map();');
+const savedLoopStart = source.indexOf('for (const saved of savedProducts)', indexPreparationStart);
+assert.ok(indexPreparationStart >= 0 && savedLoopStart > indexPreparationStart,
+  'Nutrient restoration must prepare checkbox indexes before applying saved products.');
+const preparation = source.slice(indexPreparationStart, savedLoopStart);
+const savedLoop = source.slice(savedLoopStart);
 
 for (const requirement of [
-  'const productCheckboxes = new Map();',
-  'const productIndexes = new Map();',
+  'for (const checkbox of productList.querySelectorAll',
+  'const index = Number(checkbox.dataset.productIndex);',
+  'const product = Number.isInteger(index) ? brandObj.products[index] : null;',
+  'product.name.trim().toLowerCase() !== productKey',
   'productCheckboxes.set(productKey, checkbox)',
-  'productIndexes.set(productKey, index)',
-  'productCheckboxes.get(productKey)',
-  'productIndexes.get(productKey)',
-  'for (const saved of savedProducts)',
-  `for (const checkbox of productList.querySelectorAll('input[name="nutrient-product-check"]'))`,
-  "for (let index = 0; index < brandObj.products.length; index++)",
-  "if (productIndex === undefined) continue;",
-  "unit.value = unitValue === 'ml/l' ? 'ml/L' : unitValue"
+  "document.getElementById('dose-val-' + index)",
+  "document.getElementById('dose-unit-' + index)",
+  'checkbox.checked = false;'
 ]) {
-  assert.ok(source.includes(requirement), 'Missing nutrient restoration index-reuse requirement: ' + requirement);
+  assert.ok(preparation.includes(requirement), 'Missing nutrient restoration checkbox-index requirement: ' + requirement);
 }
+for (const requirement of [
+  'const checkbox = productCheckboxes.get(productKey);',
+  'if (!checkbox) continue;',
+  'const productIndex = Number(checkbox.dataset.productIndex);',
+  'const product = Number.isInteger(productIndex) ? brandObj.products[productIndex] : null;',
+  'product.name.trim().toLowerCase() !== productKey',
+  'checkbox.checked = true;',
+  'for (const saved of savedProducts)'
+]) {
+  assert.ok(savedLoop.includes(requirement), 'Missing saved nutrient checkbox-index reuse requirement: ' + requirement);
+}
+assert.ok(!source.includes('const productIndexes = new Map();'),
+  'Restoration must not build a second catalogue-name index when checkbox indexes are already available.');
+assert.ok(!source.includes('brandObj.products.findIndex('),
+  'Restoration must not rescan the catalogue for saved products.');
+assert.ok(!preparation.includes('for (let index = 0; index < brandObj.products.length; index++)'),
+  'Restoration must reset controls from the rendered checkbox index rather than rescan the full catalogue.');
 assert.ok(!source.includes('Array.from(productList.querySelectorAll'));
-assert.ok(!source.includes('brandObj.products.findIndex('));
-assert.ok(!source.includes('brandObj.products.forEach('));
 assert.ok(!source.includes('savedProducts.forEach('));
-console.log('Nutrient restoration index reuse audit passed.');
+console.log('Nutrient restoration checkbox index reuse audit passed.');
