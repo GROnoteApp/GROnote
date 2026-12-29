@@ -9022,10 +9022,15 @@
                 const selected = Array.isArray(allEquipment[plantLocation]) ? allEquipment[plantLocation] : [];
                 const allNames = JSON.parse(getFloraAccountItem('flora_location_equipment_names') || '{}');
                 locationEquipmentNames = allNames[plantLocation] && typeof allNames[plantLocation] === 'object' ? allNames[plantLocation] : {};
-                locationEquipmentSelections = selected.filter(key => typeof key === 'string' && key.includes('::')).map(key => {
+                locationEquipmentSelections = [];
+                for (const key of selected) {
+                    if (typeof key !== 'string' || !key.includes('::')) continue;
                     const parts = key.split('::');
-                    return { category: parts[0], name: locationEquipmentNames[key] || parts.slice(1).join('::') };
-                });
+                    locationEquipmentSelections.push({
+                        category: parts[0],
+                        name: locationEquipmentNames[key] || parts.slice(1).join('::')
+                    });
+                }
             } catch (error) { locationEquipmentSelections = []; }
             const locationType = locationTypes[plantLocation] === 'outdoor' ? 'Outdoor' : (plantLocation && plantLocations.includes(plantLocation) ? 'Indoor' : '');
             const locationDescription = String(locationDetails[plantLocation] || '').trim();
