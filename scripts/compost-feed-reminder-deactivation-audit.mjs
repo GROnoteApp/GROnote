@@ -8,10 +8,16 @@ assert.ok(start >= 0 && end > start, 'Plant compost/restore handler must exist.'
 const source = app.slice(start, end);
 
 assert.ok(source.includes("const isBeingComposted = !plant.archivedAt"), 'The handler must distinguish composting from restoring.');
-assert.ok(source.includes(".filter(log => log.type === 'Feed' && log.feedReminderDate)"), 'Composting must identify every dated Feed reminder.');
+assert.ok(source.includes('const remindersToDeactivate = [];') &&
+  source.includes('if (isBeingComposted && Array.isArray(plant.logs))') &&
+  source.includes('for (const log of plant.logs)') &&
+  source.includes("if (log.type === 'Feed' && log.feedReminderDate) remindersToDeactivate.push(log);"),
+  'Composting must collect every dated Feed reminder in one direct pass.');
 assert.ok(source.includes("log.feedReminderDate = '';"), 'Each active Feed reminder date must be cleared.');
 assert.ok(source.includes("log.feedReminderMode = 'once';"), 'A deactivated repeating reminder must not retain its repeat mode.');
-assert.ok(source.includes('remindersToDeactivate.forEach(log => {'), 'Every selected reminder must be deactivated, not only the earliest one.');
+assert.ok(source.includes('for (const log of remindersToDeactivate) {') ||
+  source.includes('remindersToDeactivate.forEach(log => {'),
+  'Every selected reminder must be deactivated, not only the earliest one.');
 assert.ok(source.includes('saveLocalPlantsForCurrentUser(plants);'), 'The compost state and deactivated reminders must be saved locally first.');
 assert.ok(source.includes("markFloraSyncPending('plant-update', id);"), 'The account-scoped plant update must be queued for offline synchronisation.');
 assert.ok(source.includes('if (isBeingComposted && navigator.onLine && supabaseClient && currentUser)'), 'Cloud reminder updates must require a live authenticated online session.');
