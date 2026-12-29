@@ -26,8 +26,12 @@ const plantStart = weather.indexOf("for (const plant of outdoorPlants)");
 const plantEnd = weather.indexOf("saveLocalPlantsForCurrentUser(plants);", plantStart);
 assert.ok(plantStart >= 0 && plantEnd > plantStart, "Outdoor plant journal preparation must exist.");
 const plantPass = weather.slice(plantStart, plantEnd);
-assert.ok(!plantPass.includes("outdoorPlants.forEach(") && plantPass.includes("if (plant.logs.some(log => log.id === logId)) continue;"),
-  "Existing weekly summary entries must skip only the current plant.");
+assert.ok(!plantPass.includes("outdoorPlants.forEach(") &&
+  plantPass.includes("const existingWeatherLogIds = new Map();") &&
+  plantPass.includes("existingWeatherLogIds.set(plant, plantLogIds);") &&
+  plantPass.includes("const plantLogIds = existingWeatherLogIds.get(plant);") &&
+  plantPass.includes("if (plantLogIds.has(logId)) continue;"),
+  "Existing weekly summary entries must skip only the current plant using its own indexed log IDs.");
 assert.ok(plantPass.includes("plant.logs.unshift(log)") && plantPass.includes("newLogs.push({ plantId: plant.id, log })"),
   "New weekly summary entries must still be prepended and queued for cloud sync.");
 assert.ok(!plantPass.includes("return;"), "The direct plant loop must not retain callback-style early returns.");
