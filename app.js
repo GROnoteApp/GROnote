@@ -10388,11 +10388,15 @@ function renderJournalLogs(p) {
                     const eachPlantFedLine = type === 'Feed' && wateringCanEnabled && perPlantAmount
                         ? 'Each plant fed with: ' + perPlantAmount + ' ' + perPlantUnit + ' (includes runoff).'
                         : '';
-                    journalNotes = String(journalNotes || '')
-                        .split(/\r?\n/)
-                        .filter(line => !/^\s*Each plant fed with:/i.test(line))
-                        .join('\n')
-                        .trim();
+                    const journalNoteLines = String(journalNotes || '').split(/\r?\n/);
+                    let retainedJournalLineCount = 0;
+                    for (let lineIndex = 0; lineIndex < journalNoteLines.length; lineIndex++) {
+                        const line = journalNoteLines[lineIndex];
+                        if (/^\s*Each plant fed with:/i.test(line)) continue;
+                        journalNoteLines[retainedJournalLineCount++] = line;
+                    }
+                    journalNoteLines.length = retainedJournalLineCount;
+                    journalNotes = journalNoteLines.join('\n').trim();
                     if (eachPlantFedLine) {
                         journalNotes = journalNotes ? journalNotes + '\n' + eachPlantFedLine : eachPlantFedLine;
                     }
