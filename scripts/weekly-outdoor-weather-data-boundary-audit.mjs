@@ -7,7 +7,7 @@ const normalized = source.replace(/\s+/g, " ");
 const requirements = [
   ["use the shared cron bearer verifier", /isCronBearerAuthorized\(req, cronSecret\)/],
   ["reject weak or missing dedicated cron secrets before privileged work", /cronSecret\.length < 32/],
-  ["cap total outdoor locations across all accounts before any upstream calls or journal writes", /const MAX_WEEKLY_OUTDOOR_LOCATIONS = 1_000;[\s\S]*?const outdoorLocationCount = locationRows\.reduce[\s\S]*?outdoorLocationCount > MAX_WEEKLY_OUTDOOR_LOCATIONS[\s\S]*?No summaries were written/],
+  ["cap total outdoor locations across all accounts before any upstream calls or journal writes", /const MAX_WEEKLY_OUTDOOR_LOCATIONS = 1_000;[\s\S]*?let outdoorLocationCount = 0;[\s\S]*?for \(const row of locationRows\)[\s\S]*?if \(names\.length > MAX_LOCATION_NAMES_PER_USER\) continue;[\s\S]*?for \(const name of names\)[\s\S]*?outdoorLocationCount\+\+;[\s\S]*?outdoorLocationCount > MAX_WEEKLY_OUTDOOR_LOCATIONS[\s\S]*?No summaries were written/],
   ["reject browser-originated requests and non-POST methods", /req\.headers\.has\("Origin"\)[\s\S]*?req\.method !== "POST"/],
   ["create a non-persistent service-role client", /createClient\(url, serviceKey, \{ auth: \{ persistSession: false, autoRefreshToken: false \} \}\)/],
   ["accept only bounded, non-empty string location names with coordinates stored as actual numbers", /typeof name === "string" && name\.length > 0 && name\.length <= MAX_LOCATION_NAME_LENGTH[\s\S]*?typeof coords\[name\]\?\.latitude === "number"[\s\S]*?typeof coords\[name\]\?\.longitude === "number"/],
