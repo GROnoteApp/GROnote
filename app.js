@@ -10770,10 +10770,12 @@ function renderJournalLogs(p) {
             const plant = plants.find(item => String(item.id) === String(id));
             if (!plant) return;
             const isBeingComposted = !plant.archivedAt;
-            const remindersToDeactivate = isBeingComposted
-                ? (Array.isArray(plant.logs) ? plant.logs : [])
-                    .filter(log => log.type === 'Feed' && log.feedReminderDate)
-                : [];
+            const remindersToDeactivate = [];
+            if (isBeingComposted && Array.isArray(plant.logs)) {
+                for (const log of plant.logs) {
+                    if (log.type === 'Feed' && log.feedReminderDate) remindersToDeactivate.push(log);
+                }
+            }
             if (isBeingComposted) {
                 plant.archivedAt = new Date().toISOString();
                 // A composted plant must not keep scheduled feed notifications active.
