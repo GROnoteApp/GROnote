@@ -23,6 +23,13 @@ function isoWeekKey(date: Date): string {
 function dateOnly(d: Date): string { return d.toISOString().slice(0, 10); }
 function slug(value: string): string { return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
 
+function isValidOutdoorLocationName(name: unknown, types: any, coords: any): name is string {
+  return typeof name === "string" && name.length > 0 && name.length <= MAX_LOCATION_NAME_LENGTH &&
+    types[name] === "outdoor" &&
+    typeof coords[name]?.latitude === "number" &&
+    typeof coords[name]?.longitude === "number";
+}
+
 function safeErrorCode(error: unknown): string {
   if (typeof error === "object" && error !== null && "code" in error) {
     const code = String((error as { code?: unknown }).code || "");
@@ -107,10 +114,7 @@ Deno.serve(async (req: Request) => {
     const types = settings.types || {};
     const coords = settings.coordinates || {};
     for (const name of names) {
-      if (typeof name !== "string" || name.length === 0 || name.length > MAX_LOCATION_NAME_LENGTH ||
-          types[name] !== "outdoor" ||
-          typeof coords[name]?.latitude !== "number" ||
-          typeof coords[name]?.longitude !== "number") continue;
+      if (!isValidOutdoorLocationName(name, types, coords)) continue;
       outdoorLocationCount++;
     }
   }
@@ -133,13 +137,14 @@ Deno.serve(async (req: Request) => {
     const types = settings.types || {};
     const coords = settings.coordinates || {};
     const postcodes = settings.postcodes || {};
-    const outdoorNames = names.filter((name: unknown): name is string =>
-      typeof name === "string" && name.length > 0 && name.length <= MAX_LOCATION_NAME_LENGTH &&
-      types[name] === "outdoor" &&
-      typeof coords[name]?.latitude === "number" &&
-      typeof coords[name]?.longitude === "number"
-    );
-    if (!outdoorNames.length) continue;
+    let hasOutdoorLocation = false;
+    for (const name of names) {
+      if (isValidOutdoorLocationName(name, types, coords)) {
+        hasOutdoorLocation = true;
+        break;
+      }
+    }
+    if (!hasOutdoorLocation) continue;
 
     // Keep each owner's plant lookup bounded as well. If the owner exceeds
     // the ceiling, skip that owner completely instead of producing partial
@@ -180,7 +185,8 @@ Deno.serve(async (req: Request) => {
       locationPlants.push(plant);
     }
 
-    for (const location of outdoorNames) {
+    for (const location of names) {
+      if (!isValidOutdoorLocationName(location, types, coords)) continue;
       const matchingPlants = plantsByLocation.get(location);
       if (!matchingPlants?.length) continue;
       const latitude = coords[location].latitude, longitude = coords[location].longitude;
