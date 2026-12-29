@@ -7353,6 +7353,15 @@
             }
             if (locationSelect) locationSelect.setCustomValidity('');
 
+            const selectedSetupInputs = document.querySelectorAll('#plant-setup-options input[name="plant-setup-option"]:checked');
+            const setup = [];
+            let hasHeatedPropagator = false;
+            for (const input of selectedSetupInputs) {
+                const value = input.value;
+                if (value === 'Heated propagator') hasHeatedPropagator = true;
+                if (value !== 'Other') setup.push(value);
+            }
+
             const plantData = {
                 id: editId || pendingNfcId || ('plant_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)),
                 nfcTagLinked: editId ? !!existingPlant?.nfcTagLinked : !!pendingNfcId,
@@ -7376,8 +7385,8 @@
                 date: document.getElementById('plant-date').value,
                 medium: (window.getSelectedPlantMediums ? window.getSelectedPlantMediums() : []).filter(value => value !== 'Other').join(' · '),
                 mediumOther: (document.getElementById('plant-medium-other')?.value || '').trim(),
-                setup: Array.from(document.querySelectorAll('#plant-setup-options input[name="plant-setup-option"]:checked')).map(input => input.value).filter(value => value !== 'Other'),
-                heatedPropagatorTemperatureC: Array.from(document.querySelectorAll('#plant-setup-options input[name="plant-setup-option"]:checked')).some(input => input.value === 'Heated propagator') && document.getElementById('plant-heated-propagator-temperature')?.value !== ''
+                setup,
+                heatedPropagatorTemperatureC: hasHeatedPropagator && document.getElementById('plant-heated-propagator-temperature')?.value !== ''
                     ? Number(document.getElementById('plant-heated-propagator-temperature').value)
                     : null,
                 setupOther: (document.getElementById('plant-setup-other')?.value || '').trim(),
