@@ -10342,22 +10342,25 @@ function renderJournalLogs(p) {
                 if (type === 'Water' || type === 'Feed') {
                     const replaceDetailLine = (source, pattern, replacementLine) => {
                         const lines = String(source || '').split(/\r?\n/);
-                        const matchingIndexes = [];
-                        lines.forEach((line, index) => {
-                            if (pattern.test(line.trim())) matchingIndexes.push(index);
-                        });
-                        if (matchingIndexes.length) {
-                            // Replace the first matching detail and remove any duplicates
-                            // left by earlier saves, so repeated edits stay idempotent.
-                            const firstIndex = matchingIndexes[0];
-                            if (replacementLine) lines[firstIndex] = replacementLine;
-                            for (let i = matchingIndexes.length - 1; i >= (replacementLine ? 1 : 0); i--) {
-                                lines.splice(matchingIndexes[i], 1);
+                        let firstMatchFound = false;
+                        let writeIndex = 0;
+                        for (let readIndex = 0; readIndex < lines.length; readIndex++) {
+                            const line = lines[readIndex];
+                            if (pattern.test(line.trim())) {
+                                if (!firstMatchFound) {
+                                    firstMatchFound = true;
+                                    if (replacementLine) lines[writeIndex++] = replacementLine;
+                                }
+                                continue;
                             }
-                        } else if (replacementLine) {
-                            lines.push(replacementLine);
+                            lines[writeIndex++] = line;
                         }
-                        return lines.filter((line, index) => line.trim() || index < lines.length - 1).join('\n').trim();
+                        if (!firstMatchFound && replacementLine) lines[writeIndex++] = replacementLine;
+                        // Drop trailing blank lines in-place while preserving interior spacing.
+                        let lastNonBlankIndex = writeIndex - 1;
+                        while (lastNonBlankIndex >= 0 && !lines[lastNonBlankIndex].trim()) lastNonBlankIndex--;
+                        lines.length = lastNonBlankIndex + 1;
+                        return lines.join('\n').trim();
                     };
                     const tankAmount = document.getElementById('tank-volume-amount')?.value.trim() || '';
                     const tankUnit = document.getElementById('tank-volume-unit')?.value || 'Liters';
