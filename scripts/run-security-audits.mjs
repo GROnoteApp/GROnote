@@ -105,6 +105,7 @@ const audits = [
   "scripts/cloud-plant-local-cache-index-reuse-audit.mjs",
   "scripts/cloud-plant-merge-single-pass-audit.mjs",
   "scripts/plant-form-edit-record-reuse-audit.mjs",
+  "scripts/supabase-sdk-inflight-load-audit.mjs",
   "scripts/plant-autocomplete-library-reuse-audit.mjs",
   "scripts/optional-advanced-tools-discovery-audit.mjs",
   "scripts/qr-nfc-payload-boundary-audit.mjs",
