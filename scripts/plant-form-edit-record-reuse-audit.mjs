@@ -17,6 +17,6 @@ assert.ok(handler.includes('nfcTagLinked: editId ? !!existingPlant?.nfcTagLinked
 assert.ok(handler.includes("customIconPath: editId ? (existingPlant?.customIconPath || '') : '',") &&
   handler.includes("customIconUrl: editId ? (existingPlant?.customIconUrl || '') : '',"),
   'The existing custom plant photo path and URL must be reused when editing.');
-assert.equal((handler.match(/plants\.find\(p => String\(p\.id\) === String\(editId\)\)/g) || []).length, 1,
-  'The edit form must not repeat the same plant lookup for each saved field.');
+assert.equal((handler.match(/plants\.find\(p => String\(p\.id\) === String\(editId\)\)/g) || []).length, 0,
+  'The edit form must not repeat the plant lookup after resolving its record and index.');
 console.log('Plant edit form reuses its existing plant record for tag and photo fields.');
