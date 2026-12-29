@@ -357,7 +357,15 @@
         if (!appSettings.rememberScannerPreference) appSettings.scannerPreference = 'nfc';
         setFloraAccountItem('flora_settings', JSON.stringify(appSettings));
 
-        let plantLocations = [...new Set((JSON.parse(getFloraAccountItem('flora_plant_locations') || 'null') || []).map(location => String(location || '').trim()).filter(Boolean))];
+        const storedPlantLocations = JSON.parse(getFloraAccountItem('flora_plant_locations') || 'null') || [];
+        let plantLocations = [];
+        const seenPlantLocations = new Set();
+        for (const location of storedPlantLocations) {
+            const normalizedLocation = String(location || '').trim();
+            if (!normalizedLocation || seenPlantLocations.has(normalizedLocation)) continue;
+            seenPlantLocations.add(normalizedLocation);
+            plantLocations.push(normalizedLocation);
+        }
         const DEFAULT_LOCATION_TYPES = { 'Grow Tent': 'indoor', 'Front Garden': 'outdoor', 'Back Garden': 'outdoor', 'Greenhouse': 'indoor', 'Windowsill': 'indoor' };
         let locationTypes = JSON.parse(getFloraAccountItem('flora_plant_location_types') || 'null') || { ...DEFAULT_LOCATION_TYPES };
         let locationDetails = JSON.parse(getFloraAccountItem('flora_plant_location_details') || '{}') || {};
