@@ -7339,7 +7339,10 @@
         async function handlePlantSubmit(e) {
             e.preventDefault();
             const editId = document.getElementById('edit-plant-id').value;
-            const existingPlant = editId ? plants.find(p => String(p.id) === String(editId)) : null;
+            // Resolve the edited record and its array position once; the same index
+            // is reused when the updated plant replaces the existing entry.
+            const existingPlantIndex = editId ? plants.findIndex(p => String(p.id) === String(editId)) : -1;
+            const existingPlant = existingPlantIndex >= 0 ? plants[existingPlantIndex] : null;
             const pendingNfcId = document.getElementById('plant-nfc-pending-id').value;
             const pendingQrValue = document.getElementById('plant-qr-pending-value').value;
             const scannerPreference = getScannerPreference();
@@ -7424,14 +7427,13 @@
             let initialMediumLog = null;
             let initialGrowthLog = null;
             if (editId) {
-                const idx = plants.findIndex(p => p.id === editId);
-                if (idx !== -1) {
-                    const previousPlant = plants[idx];
-                    updatePersonalLibraryFromPlantEdit(previousPlant.name, previousPlant.variety || '', plantData);
-                    plantData.addedAt = plants[idx].addedAt || plants[idx].createdAt || plants[idx].date || '';
-                    plantData.logs = plants[idx].logs || [];
-                    plantData.remainingSeeds = Math.max(0, Number(plants[idx].remainingSeeds) || (plants[idx].quantityType === 'seeds' ? Number(plants[idx].quantity) || 0 : 0));
-                    plantData.remainingCuttings = Math.max(0, Number(plants[idx].remainingCuttings) || (plants[idx].quantityType === 'cuttings' ? Number(plants[idx].quantity) || 0 : 0));
+                const idx = existingPlantIndex;
+                if (idx >= 0 && existingPlant) {
+                    updatePersonalLibraryFromPlantEdit(existingPlant.name, existingPlant.variety || '', plantData);
+                    plantData.addedAt = existingPlant.addedAt || existingPlant.createdAt || existingPlant.date || '';
+                    plantData.logs = existingPlant.logs || [];
+                    plantData.remainingSeeds = Math.max(0, Number(existingPlant.remainingSeeds) || (existingPlant.quantityType === 'seeds' ? Number(existingPlant.quantity) || 0 : 0));
+                    plantData.remainingCuttings = Math.max(0, Number(existingPlant.remainingCuttings) || (existingPlant.quantityType === 'cuttings' ? Number(existingPlant.quantity) || 0 : 0));
                     plants[idx] = plantData;
                 }
             } else {
