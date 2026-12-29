@@ -54,6 +54,6 @@ const fixtures = [
   { source:"", replacement:"Tank fill volume: 10 L.", expected:"Tank fill volume: 10 L." }
 ];
 for (const fixture of fixtures) {
-  assert.equal(replaceDetailLine(fixture.source, /^Tank fill volume:\\s*/i, fixture.replacement), fixture.expected);
+  assert.equal(replaceDetailLine(fixture.source, /^Tank fill volume:\s*/i, fixture.replacement), fixture.expected);
 }
 console.log("Water/feed volume detail lines are replaced, deduplicated and trimmed in one pass.");
