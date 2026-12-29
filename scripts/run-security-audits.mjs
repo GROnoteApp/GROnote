@@ -139,6 +139,7 @@ const audits = [
   "scripts/journal-log-edit-unique-match-single-pass-audit.mjs",
   "scripts/journal-volume-detail-line-single-pass-audit.mjs",
   "scripts/journal-fed-line-prune-single-pass-audit.mjs",
+  "scripts/nutrient-restore-line-header-single-pass-audit.mjs",
   "scripts/personal-plant-library-dom-render-audit.mjs",
   "scripts/personal-plant-library-migration-set-audit.mjs",
   "scripts/journal-photo-preview-dom-audit.mjs",
