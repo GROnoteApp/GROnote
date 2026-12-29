@@ -9,8 +9,8 @@ const source = app.slice(start, end);
 
 for (const requirement of [
   "const reminderLog = getEarliestFeedReminderLog(plant);",
-  "if (Number.isNaN(reminderDate.getTime())) return [];",
-  "if (reminderDate.getTime() >= today.getTime()) return [];",
+  "if (Number.isNaN(reminderDate.getTime())) continue;",
+  "if (reminderDate.getTime() >= today.getTime()) continue;",
   "if (!overduePlants.length || document.getElementById('overdue-feed-reminder-modal')) return;",
   "document.createElement('div')",
   "modal.id = 'overdue-feed-reminder-modal'",
