@@ -8879,11 +8879,12 @@
             const setupText = document.getElementById('journal-location-setup-details');
             if (setupSection && setupTitle && setupText) {
                 setupTitle.textContent = plantLocation ? escapeHtml(plantLocation) + ' setup' : 'Location setup';
-                setupText.textContent = sharedLocationDetails
-                    .split(/\\r?\\n|\s*[;•]\s*/)
-                    .map(detail => detail.trim())
-                    .filter(Boolean)
-                    .join('\\n');
+                const setupDetails = [];
+                for (const detail of sharedLocationDetails.split(/\\r?\\n|\s*[;•]\s*/)) {
+                    const trimmedDetail = detail.trim();
+                    if (trimmedDetail) setupDetails.push(trimmedDetail);
+                }
+                setupText.textContent = setupDetails.join('\\n');
                 setupSection.classList.toggle('hidden', !sharedLocationDetails);
             }
 
