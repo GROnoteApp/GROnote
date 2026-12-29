@@ -165,9 +165,22 @@ Deno.serve(async (req: Request) => {
     }
     if (plantsExceededLimit) continue;
 
+    // Index each owner's plants by their normalized growing location once.
+    // This avoids rescanning the full plant list for every outdoor location.
+    const plantsByLocation = new Map<string, any[]>();
+    for (const plant of userPlants) {
+      const plantLocation = (plant.location || "").trim();
+      let locationPlants = plantsByLocation.get(plantLocation);
+      if (!locationPlants) {
+        locationPlants = [];
+        plantsByLocation.set(plantLocation, locationPlants);
+      }
+      locationPlants.push(plant);
+    }
+
     for (const location of outdoorNames) {
-      const matchingPlants = (userPlants || []).filter((plant: any) => (plant.location || "").trim() === location);
-      if (!matchingPlants.length) continue;
+      const matchingPlants = plantsByLocation.get(location);
+      if (!matchingPlants?.length) continue;
       const latitude = coords[location].latitude, longitude = coords[location].longitude;
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
           latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
@@ -205,11 +218,14 @@ Deno.serve(async (req: Request) => {
           "Temperature: high " + Math.max(...temps).toFixed(1) + "°C · low " + Math.min(...temps).toFixed(1) + "°C",
           "Humidity: high " + Math.max(...humidity).toFixed(0) + "% · low " + Math.min(...humidity).toFixed(0) + "%"
         ].join("\n");
-        const records = matchingPlants.map((plant: any) => ({
-          id: "weather-week-" + weekKey + "-" + slug(location) + "-" + plant.id,
-          plant_id: plant.id, user_id: row.user_id,
-          date: new Date().toISOString(), type: "Weekly Weather Summary", text: summary, photos: []
-        }));
+        const records: any[] = [];
+        for (const plant of matchingPlants) {
+          records.push({
+            id: "weather-week-" + weekKey + "-" + slug(location) + "-" + plant.id,
+            plant_id: plant.id, user_id: row.user_id,
+            date: new Date().toISOString(), type: "Weekly Weather Summary", text: summary, photos: []
+          });
+        }
         const { error: upsertError } = await supabase.from("plant_logs").upsert(records, { onConflict: "id" });
         if (upsertError) throw upsertError;
         logsCreated += records.length;
