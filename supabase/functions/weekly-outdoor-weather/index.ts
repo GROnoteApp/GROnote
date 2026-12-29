@@ -99,19 +99,21 @@ Deno.serve(async (req: Request) => {
   // Bound total upstream fan-out across all accounts before any weather
   // requests or journal writes. Per-account caps alone still permit a large
   // global number of outbound calls in one scheduled invocation.
-  const outdoorLocationCount = locationRows.reduce((total, row) => {
+  let outdoorLocationCount = 0;
+  for (const row of locationRows) {
     const settings = row.locations && !Array.isArray(row.locations) ? row.locations : {};
     const names: string[] = Array.isArray(settings.names) ? settings.names : [];
-    if (names.length > MAX_LOCATION_NAMES_PER_USER) return total;
+    if (names.length > MAX_LOCATION_NAMES_PER_USER) continue;
     const types = settings.types || {};
     const coords = settings.coordinates || {};
-    return total + names.filter((name: unknown) =>
-      typeof name === "string" && name.length > 0 && name.length <= MAX_LOCATION_NAME_LENGTH &&
-      types[name] === "outdoor" &&
-      typeof coords[name]?.latitude === "number" &&
-      typeof coords[name]?.longitude === "number"
-    ).length;
-  }, 0);
+    for (const name of names) {
+      if (typeof name !== "string" || name.length === 0 || name.length > MAX_LOCATION_NAME_LENGTH ||
+          types[name] !== "outdoor" ||
+          typeof coords[name]?.latitude !== "number" ||
+          typeof coords[name]?.longitude !== "number") continue;
+      outdoorLocationCount++;
+    }
+  }
   if (outdoorLocationCount > MAX_WEEKLY_OUTDOOR_LOCATIONS) {
     console.error("Weekly weather summary exceeded the configured outbound location limit.");
     return jsonNoStore({ error: "The weekly weather summary exceeded its processing limit. No summaries were written." }, 503);
