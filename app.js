@@ -4283,9 +4283,13 @@
                 : 'Delete "' + label + '" from My Plant Library?' + (row.variety ? ' Other varieties of ' + row.name + ' will remain.' : ' There are no matching plant records to delete.');
             if (!confirm(warning)) return;
 
-            const deletedIds = matchingPlants.map(plant => plant.id);
+            const deletedIds = [];
+            const deletedIdSet = new Set();
+            for (const plant of matchingPlants) {
+                deletedIds.push(plant.id);
+                deletedIdSet.add(String(plant.id));
+            }
             if (deletedIds.length) {
-                const deletedIdSet = new Set(deletedIds.map(String));
                 plants = plants.filter(plant => !deletedIdSet.has(String(plant.id)));
                 saveLocalPlantsForCurrentUser(plants);
                 deletedIds.forEach(id => markFloraSyncPending('plant-delete', id));
