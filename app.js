@@ -732,10 +732,12 @@
             }
         }
 
-        // Prefer the same-origin Cloudflare Pages SDK route so mobile browsers do
-        // not need direct access to a third-party script CDN.
+        // Share an in-flight SDK request so concurrent startup/retry paths do not
+        // append duplicate script elements or race to initialise the same SDK asset.
+        let floraSupabaseSdkLoadPromise = null;
         async function ensureSupabaseSdk() {
             if (window.supabase && typeof window.supabase.createClient === 'function') return true;
+            if (floraSupabaseSdkLoadPromise) return floraSupabaseSdkLoadPromise;
 
             const loadScript = (src, timeoutMs = 10000) => new Promise((resolve, reject) => {
                 const script = document.createElement('script');
@@ -764,8 +766,16 @@
             // The exact pinned SDK is supplied as a same-origin static build asset.
             // Do not fall back to third-party runtime scripts: CSP intentionally
             // restricts executable scripts to this origin.
-            await loadScript('./vendor/supabase-sdk.js?v=2.120.0');
-            return true;
+            const pendingLoad = (async () => {
+                await loadScript('./vendor/supabase-sdk.js?v=2.120.0');
+                return true;
+            })();
+            floraSupabaseSdkLoadPromise = pendingLoad;
+            try {
+                return await pendingLoad;
+            } finally {
+                if (floraSupabaseSdkLoadPromise === pendingLoad) floraSupabaseSdkLoadPromise = null;
+            }
         }
 
         // Initialize Supabase Client using the shared app configuration.
