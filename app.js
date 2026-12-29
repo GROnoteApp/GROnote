@@ -8268,23 +8268,25 @@
             if (!brandName) return;
             const brandObj = NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(String(brandName || '').toLowerCase());
             if (!brandObj) return;
-            const checkedBoxes = Array.from(document.querySelectorAll('input[name="nutrient-product-check"]:checked'));
+            const checkedBoxes = document.querySelectorAll('input[name="nutrient-product-check"]:checked');
             if (!checkedBoxes.length) return;
-            const selectedProducts = checkedBoxes.map(cb => {
+            const selectedProducts = [];
+            for (const cb of checkedBoxes) {
                 const selectedBrandName = cb.dataset.brandName || brandName;
                 const selectedBrand = NUTRIENT_BRAND_BY_NORMALIZED_NAME.get(String(selectedBrandName || '').toLowerCase());
-                if (!selectedBrand) return null;
+                if (!selectedBrand) continue;
                 const idx = Number.isInteger(Number(cb.dataset.productIndex))
                     ? Number(cb.dataset.productIndex)
                     : selectedBrand.products.findIndex(p => p.name === cb.value);
                 const product = selectedBrand.products[idx];
+                if (!product) continue;
                 const doseKey = cb.dataset.doseKey || String(idx);
                 const valInput = document.getElementById('dose-val-' + doseKey);
                 const unitInput = document.getElementById('dose-unit-' + doseKey);
                 const customAmount = valInput ? valInput.value.trim() : '';
                 const customUnit = unitInput ? unitInput.value : 'ml';
-                return product ? { brand: selectedBrand, product, amount: customAmount ? customAmount + ' ' + customUnit : product.dosage } : null;
-            }).filter(Boolean);
+                selectedProducts.push({ brand: selectedBrand, product, amount: customAmount ? customAmount + ' ' + customUnit : product.dosage });
+            }
             if (!selectedProducts.length) return;
 
             const logTextarea = document.getElementById('log-text');
