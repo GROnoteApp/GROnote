@@ -10313,12 +10313,20 @@ function renderJournalLogs(p) {
             if (editId) {
                 const plant = plants.find(item => String(item.id) === String(plantId));
                 if (!plant || !Array.isArray(plant.logs)) return;
-                const matchingLogs = plant.logs.filter(entry => String(entry.id || '') === String(editId));
-                if (matchingLogs.length !== 1) {
+                // Resolve the edited log and detect duplicate IDs in one pass,
+                // without allocating a filtered copy of the journal entries.
+                let existingLog = null;
+                let matchingLogCount = 0;
+                for (const entry of plant.logs) {
+                    if (String(entry.id || '') !== String(editId)) continue;
+                    matchingLogCount++;
+                    if (matchingLogCount > 1) break;
+                    existingLog = entry;
+                }
+                if (matchingLogCount !== 1) {
                     alert('Could not identify the original growth log uniquely. No new entry has been created. Please close and reopen the journal, then try editing again.');
                     return;
                 }
-                const existingLog = matchingLogs[0];
                 existingLog.date = date;
                 existingLog.type = type;
                 existingLog.growthStage = growthStage || existingLog.growthStage || '';
