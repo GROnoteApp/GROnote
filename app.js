@@ -8125,6 +8125,7 @@
                 checkbox.type = 'checkbox';
                 checkbox.name = 'nutrient-product-check';
                 checkbox.value = product.name;
+                checkbox.dataset.productIndex = String(index);
                 checkbox.className = 'mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500';
 
                 const productDetails = document.createElement('div');
@@ -8257,16 +8258,15 @@
             const list = document.getElementById('nutrient-product-list');
             if (!brand || !textarea || !list) return;
 
-            const products = Array.from(list.querySelectorAll('input[name="nutrient-product-check"]:checked'))
-                .map(checkbox => {
-                    const index = brand.products.findIndex(item =>
-                        item.name.trim().toLowerCase() === checkbox.value.trim().toLowerCase()
-                    );
-                    if (index < 0) return null;
-                    const amount = document.getElementById('dose-val-' + index)?.value.trim() || '';
-                    const unit = document.getElementById('dose-unit-' + index)?.value || 'ml';
-                    return checkbox.value.trim() + ' (' + (amount ? amount + ' ' + unit : brand.products[index].dosage) + ')';
-                }).filter(Boolean);
+            const products = [];
+            for (const checkbox of list.querySelectorAll('input[name="nutrient-product-check"]:checked')) {
+                const index = Number(checkbox.dataset.productIndex);
+                const product = Number.isInteger(index) ? brand.products[index] : null;
+                if (!product || product.name.trim().toLowerCase() !== checkbox.value.trim().toLowerCase()) continue;
+                const amount = document.getElementById('dose-val-' + index)?.value.trim() || '';
+                const unit = document.getElementById('dose-unit-' + index)?.value || 'ml';
+                products.push(checkbox.value.trim() + ' (' + (amount ? amount + ' ' + unit : product.dosage) + ')');
+            }
 
             const lines = String(textarea.value || '').replace(/\\n/g, '\n')
                 .split(/\r?\n/).map(line => line.trim()).filter(Boolean);
