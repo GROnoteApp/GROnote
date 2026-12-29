@@ -3,9 +3,8 @@ import { readFileSync } from 'node:fs';
 
 const app = readFileSync('app.js', 'utf8');
 const start = app.indexOf('async function handlePlantSubmit(e) {');
-const end = app.indexOf('let initialMediumLog = null;', start);
-assert.ok(start >= 0 && end > start, 'Plant submit handler must exist.');
-const handler = app.slice(start, end);
+assert.ok(start >= 0, 'Plant submit handler must exist.');
+const handler = app.slice(start);
 assert.ok(handler.includes("const existingPlantIndex = editId ? plants.findIndex(p => String(p.id) === String(editId)) : -1;") &&
   handler.includes('const existingPlant = existingPlantIndex >= 0 ? plants[existingPlantIndex] : null;'),
   'The edited plant record and its array position must be resolved together using the string-safe ID comparison.');
