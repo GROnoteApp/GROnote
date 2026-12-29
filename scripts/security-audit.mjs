@@ -2020,7 +2020,7 @@ if (!nutrientRestore.includes('const productCheckboxes = new Map();') ||
     !nutrientRestore.includes('for (const saved of savedProducts)') ||
     nutrientRestore.includes('const productIndexes = new Map();') ||
     nutrientRestore.includes('brandObj.products.findIndex(') ||
-    nutrientRestore.includes('Array.from(productList.querySelectorAll')) ||
+    nutrientRestore.includes('Array.from(productList.querySelectorAll') ||
     nutrientRestore.includes('for (let index = 0; index < brandObj.products.length; index++)')) {
   failures.push('Nutrient restoration must reuse the rendered checkbox product indexes instead of rebuilding a catalogue index or rescanning the DOM.');
 }
