@@ -70,6 +70,7 @@ const audits = [
   "scripts/journal-photo-render-single-pass-audit.mjs",
   "scripts/nutrient-selection-single-pass-audit.mjs",
   "scripts/journal-tank-fill-direct-line-scan-audit.mjs",
+  "scripts/cloud-plant-index-single-pass-audit.mjs",
   "scripts/compost-render-shared-preparation-audit.mjs",
   "scripts/journal-watering-can-line-single-pass-audit.mjs",
   "scripts/journal-usage-direct-iteration-audit.mjs",
