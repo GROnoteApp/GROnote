@@ -9286,13 +9286,22 @@
             const logType = String(log.type || '').toLowerCase();
             const lines = String(log.text || '').replace(/\\n/g, '\n').split(/\r?\n/);
             if (logType === 'feed') {
-                const match = lines.map(line => line.match(/^\s*Tank fill volume:\s*([\d.]+)\s+(.+?)\.?\s*$/i)).find(Boolean);
+                const pattern = /^\s*Tank fill volume:\s*([\d.]+)\s+(.+?)\.?\s*$/i;
+                let match = null;
+                for (const line of lines) {
+                    match = line.match(pattern);
+                    if (match) break;
+                }
                 if (!match) return '';
                 return '<p class="text-slate-600 dark:text-slate-400 whitespace-pre-line">Tank fill volume: ' + escapeHtml(match[1] + ' ' + match[2]) + '</p>';
             }
             if (logType === 'water') {
                 const pattern = /^\s*(?:Watering can filled with|Filled tank with)\s+([\d.]+)\s+(.+?)(?:\s+pure water)?\.?\s*$/i;
-                const match = lines.map(line => line.match(pattern)).find(Boolean);
+                let match = null;
+                for (const line of lines) {
+                    match = line.match(pattern);
+                    if (match) break;
+                }
                 if (!match) return '';
                 return '<p class="text-slate-600 dark:text-slate-400 whitespace-pre-line">Watering can:</p>';
             }
