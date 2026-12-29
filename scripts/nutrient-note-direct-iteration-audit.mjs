@@ -22,9 +22,12 @@ assert.ok(sync.includes('for (const line of lines) {') &&
   'Nutrient block synchronization must use direct iteration and preserve skipped header lines.');
 
 const apply = section('function applyNutrientSelection()', 'async function unassignJournalPlantTag()');
-assert.ok(apply.includes('for (const line of lines) {') &&
-  apply.includes('const matchedBrand = brandHeader') && !apply.includes('lines.forEach('),
-  'Applying nutrient selections must iterate directly and resolve each brand once.');
+assert.ok(apply.includes('for (const rawLine of currentText.split(/\\r?\\n/)) {') &&
+  apply.includes('const line = rawLine.trim();') &&
+  apply.includes('const matchedBrand = brandHeader') &&
+  !apply.includes('.map(line => line.trim())') &&
+  !apply.includes('.filter(Boolean)') && !apply.includes('lines.forEach('),
+  'Applying nutrient selections must normalize and parse raw lines directly and resolve each brand once.');
 
 const edit = section('function editJournalLog(', 'async function deleteJournalLog(');
 assert.ok(edit.includes('for (let index = feedHeaderIndex + 1; index < feedLines.length; index++) {') &&
