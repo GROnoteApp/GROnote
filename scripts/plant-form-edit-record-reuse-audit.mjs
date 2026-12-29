@@ -10,8 +10,8 @@ assert.ok(handler.includes("const existingPlantIndex = editId ? plants.findIndex
   handler.includes('const existingPlant = existingPlantIndex >= 0 ? plants[existingPlantIndex] : null;'),
   'The edited plant record and its array position must be resolved together using the string-safe ID comparison.');
 assert.ok(handler.includes('const idx = existingPlantIndex;') &&
-  !handler.includes('plants.find(p => String(p.id) === String(editId))') &&
-  !handler.includes('plants.findIndex(p => p.id === editId)'),
+  !/plants\\.find\\(p => String\\(p\\.id\\) === String\\(editId\\)\\)/.test(handler) &&
+  !handler.includes('plants.findIndex(p => p.id === editId'),
   'Saving the edited plant must reuse its initial index rather than scan the plant collection again.');
 assert.ok(handler.includes('nfcTagLinked: editId ? !!existingPlant?.nfcTagLinked : !!pendingNfcId,'),
   'The existing NFC link state must be reused when editing.');
